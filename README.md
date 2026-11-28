@@ -120,3 +120,4 @@ Uma publicação pela Vercel e uma sessão real (mestre + convidados) devem ser 
 ## Documentação técnica
 
 - [Arquitetura do sistema](docs/arquitetura.md)
+-  [Arquitetura multiplayer](docs/multiplayer.md)
