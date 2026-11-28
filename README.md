@@ -127,3 +127,4 @@ Uma publicação pela Vercel e uma sessão real (mestre + convidados) devem ser 
 - [Arquitetura multiplayer](docs/multiplayer.md)
 - [Processo de desenvolvimento](docs/processo-de-desenvolvimento.md)
 - [Segurança e privacidade](docs/seguranca.md)
+- [Testes e homologação](docs/testes-e-homologacao.md)
