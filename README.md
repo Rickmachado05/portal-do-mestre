@@ -116,3 +116,7 @@ Uma publicação pela Vercel e uma sessão real (mestre + convidados) devem ser 
 | :---: | :---: |
 | ![Criador de fichas](docs/screenshots/criador-de-fichas.png) | ![Multiplayer](docs/screenshots/multiplayer.png) |
 | Construção personalizada de personagens | Perspectivas simultâneas do mestre e do jogador |
+
+## Documentação técnica
+
+- [Arquitetura do sistema](docs/arquitetura.md)
