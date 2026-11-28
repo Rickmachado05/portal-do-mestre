@@ -18,6 +18,28 @@ O kit inclui os scripts de hospedagem, sem o frontend React completo. **Node.js 
 
 **Privacidade:** a campanha é armazenada no navegador do mestre e as sessões podem gerar dados locais no computador dele; nenhuma campanha é enviada ao GitHub pelo instalador. Faça backups.
 
+## Do criador de fichas à mesa virtual
+
+Comecei o Portal do Mestre com um criador de fichas para minha campanha de RPG, **Hexatombe: Avatar**. Conforme a campanha cresceu, passei a reunir no mesmo lugar as fichas, o inventário e os mapas. O projeto evoluiu para uma mesa virtual em que o grupo pode jogar junto em 2D e 3D.
+
+Desenvolvi o Portal com o ChatGPT. Eu definia como cada recurso deveria funcionar, revisava a lógica do código gerado, analisava aspectos de segurança e testava as versões como mestre e jogador. Em um teste de inventário, percebi que os jogadores conseguiam concluir uma troca antes da decisão do mestre. Defini então que o pedido deveria ficar pendente até o mestre aprová-lo ou recusá-lo.
+
+## Como os jogadores entram na sessão
+
+O mestre abre o Portal na Vercel e inicia a sessão pelo menu Multiplayer. O Auxiliar executa o servidor no PC do mestre e abre o túnel que permite aos jogadores entrar pelo link de convite.
+
+```mermaid
+flowchart TD
+    V["Portal na Vercel"] -->|Entrega a interface| M["Navegador do mestre"]
+    subgraph PC["PC do mestre"]
+        M -->|Inicia a sessão| A["Auxiliar do Mestre"]
+        A -->|Inicia| S["Servidor multiplayer"]
+        A -->|Abre| T["Cloudflare Tunnel"]
+    end
+    J["Navegador do jogador"] <-->|Link de convite| T
+    T <-->|Dados da sessão| S
+```
+
 ## Organização
 
 - `src/`: aplicação React/TypeScript, componentes e lógica do Portal.
