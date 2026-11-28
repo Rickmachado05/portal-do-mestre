@@ -121,6 +121,24 @@ Uma publicação pela Vercel e uma sessão real (mestre + convidados) devem ser 
 
 - [Arquitetura do sistema](docs/arquitetura.md)
 -  [Arquitetura multiplayer](docs/multiplayer.md)
+
+ ## Licença
+
+O código próprio do Portal do Mestre é disponibilizado sob a licença MIT, permitindo seu estudo, utilização, modificação e distribuição.
+
+Dependências, imagens, marcas e demais materiais de terceiros permanecem sujeitos às suas respectivas licenças e direitos autorais.
+
+Consulte o arquivo [LICENSE](LICENSE) para mais informações.
+
+## Autor
+
+**Henrique Machado Souza**
+
+Desenvolvedor Full Stack com ênfase em Back-end.
+
+- [GitHub](https://github.com/Rickmachado05)
+- [LinkedIn](https://www.linkedin.com/in/henrique-machado-782146297/)
+- Portfólio profissional (em breve)
 ## Documentação técnica
 
 - [Arquitetura do sistema](docs/arquitetura.md)
