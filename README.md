@@ -99,4 +99,20 @@ npm run test:vercel
 npm run test:auxiliar-mestre
 ```
 
-Uma publicação pela Vercel e uma sessão real (mestre + convidados) devem ser verificadas antes de considerar o site publicado e o multiplayer homologados no novo domínio.
+Uma publicação pela Vercel e uma sessão real (mestre + convidados) devem ser verificadas antes de considerar o site publicado e o multiplayer homologados no novo domínio. 
+## Demonstração da plataforma
+
+| Painel principal | Mesa virtual 2D |
+| :---: | :---: |
+| ![Painel principal](docs/screenshots/dashboard.png) | ![Mesa 2D](docs/screenshots/mesa-2d.png) |
+| Gerenciamento de campanhas e ferramentas | Mapas, tokens, iluminação e fichas |
+
+| Mesa virtual 3D | Combate imersivo |
+| :---: | :---: |
+| ![Mesa 3D](docs/screenshots/mesa-3d.png) | ![Combate](docs/screenshots/combate.png) |
+| Visualização tridimensional e câmeras | HUD de combate e seleção de habilidades |
+
+| Criador de fichas Ímpeto RPG | Multiplayer |
+| :---: | :---: |
+| ![Criador de fichas](docs/screenshots/criador-de-fichas.png) | ![Multiplayer](docs/screenshots/multiplayer.png) |
+| Construção personalizada de personagens | Perspectivas simultâneas do mestre e do jogador |
