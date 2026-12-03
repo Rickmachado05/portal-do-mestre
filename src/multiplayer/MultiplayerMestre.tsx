@@ -210,10 +210,11 @@ export default function MultiplayerMestre({campanhaId,campanha,modo='cabecalho'}
         throw new Error('Configure o auxiliar do mestre ou informe o endereço HTTPS do Cloudflare Tunnel.');
       const raizPublica=urlRaizMultiplayer();
       setVerificandoServidorPublico(true);
-      const consultarSaude=()=>solicitar<{ativo?:boolean;recursos?:{fichaImpetoUniversal?:boolean}}>(`${raizPublica}/saude`,{signal:AbortSignal.timeout(4500)});
+      const consultarSaude=()=>solicitar<{ativo?:boolean;recursos?:{fichaImpetoUniversal?:boolean;perfilMestre?:boolean;identidadeMestreV2?:boolean}}>(`${raizPublica}/saude`,{signal:AbortSignal.timeout(4500)});
       const saude=await aguardarServidorPublico(consultarSaude);
       setVerificandoServidorPublico(false);
       if(saude.recursos?.fichaImpetoUniversal!==true)throw new Error('O servidor local está desatualizado e não aceita fichas Ímpeto Universal. Encerre o servidor e Tunnel, baixe o ZIP atualizado do Auxiliar, extraia substituindo os arquivos na pasta atual e inicie novamente.');
+      if(saude.recursos?.identidadeMestreV2!==true)throw new Error("O servidor local está desatualizado para nome e foto do mestre. Desligue servidor e auxiliar, extraia o ZIP atualizado substituindo os arquivos na pasta já instalada e execute novamente o instalador.");
       const resposta=await solicitar<{codigo:string;token:string;sala:ResumoSala}>(`${raizPublica}/salas`,{
         method:'POST',body:JSON.stringify({campanhaId,campanha}),signal:AbortSignal.timeout(15000),
       });
@@ -295,23 +296,23 @@ export default function MultiplayerMestre({campanhaId,campanha,modo='cabecalho'}
           <button type="button" className="pm-mp-encerrar" disabled={processando||desligandoAuxiliar||verificandoAuxiliar} onClick={()=>void desligarServidor()}>{desligandoAuxiliar?'Desligando…':'⏻ Desligar servidor e auxiliar'}</button>
           <label className="pm-mp-link">Link de convite<input readOnly value={urlConvite(credencial.codigo)} onFocus={e=>e.currentTarget.select()} aria-label="Link para os convidados"/></label>
           <button type="button" className="pm-mp-copiar" onClick={()=>void copiar()}>{copiado?'✓ Link copiado':'▣ Copiar link'}</button>
-          {erroPerfil && <p role="status" className="pm-mp-nota">{erroPerfil}</p>}
+          {erroPerfil && <p role="alert" className="pm-mp-erro">{erroPerfil} <a href="/downloads/auxiliar-do-mestre-windows.zip" download>Baixar auxiliar atualizado</a> · <a href="/como-hospedar.html" target="_blank" rel="noopener noreferrer">Como atualizar</a></p>}
           <div className="pm-mp-lista-titulo"><h3>Participantes</h3><span>{convidados.filter(p=>p.conectado).length} online</span></div>
           <ul className="pm-mp-participantes">
             {(sala?.participantes||[]).map(p=><li key={p.id}><i className={p.conectado?'online':''}/>{p.papel==='mestre'&&(fotoMestre||p.foto)&&<img className="pm-mp-avatar-mestre" src={fotoMestre||p.foto} alt=""/>}<span>{p.papel==='mestre'?nomeMestre:p.apelido}</span><small>{p.papel==='mestre'?'Mestre':p.conectado?'Conectado':'Desconectado'}</small></li>)}
           </ul>
           <div className="pm-mp-atribuicoes">
             <h3>Personagens e fichas dos convidados</h3>
-            <p>O mestre decide quem controla cada personagem e quem recebe sua ficha. Um personagem só pode ser atribuído a um convidado por vez.</p>
+            <p>Somente personagens do tipo jogador disponíveis na cena podem ser atribuídos. NPCs e inimigos ficam sob controle do mestre. Cada personagem pode ser atribuído a um convidado por vez.</p>
             {convidados.map(p=><label key={p.id} className="pm-mp-atribuicao">
               <span>{p.apelido}</span>
               <select aria-label={`Personagem de ${p.apelido}`} value={p.personagemId||''}
                 disabled={!mesa||Boolean(atribuindo)} onChange={e=>void atribuir(p.id,e.target.value)}>
                 <option value="">Sem personagem</option>
-                {mesa?.tokens.map(t=><option key={t.id} value={t.id}
+                {mesa?.tokens.filter(t=>t.tipo==='jogador').map(t=><option key={t.id} value={t.id}
                   disabled={convidados.some(outro=>outro.id!==p.id&&outro.personagemId===t.id)}>{t.nome}</option>)}
-                {p.personagemId&&!mesa?.tokens.some(t=>t.id===p.personagemId)&&
-                  <option value={p.personagemId} disabled>Personagem fora da cena atual</option>}
+                {p.personagemId&&!mesa?.tokens.some(t=>t.id===p.personagemId&&t.tipo==='jogador')&&
+                  <option value={p.personagemId} disabled>Personagem indisponível nesta cena</option>}
               </select>
             </label>)}
             {!mesa&&<p className="pm-mp-nota">Abra a Mesa 2D para disponibilizar os personagens da cena.</p>}
@@ -323,7 +324,7 @@ export default function MultiplayerMestre({campanhaId,campanha,modo='cabecalho'}
           <p className="pm-mp-nota">✉ Use o botão <strong>Chat</strong> da Mesa 2D ou 3D para conversar com todos os participantes da sala.</p>
           <HistoricoRolagens rolagens={rolagens} compacto/>
         </>}
-        {erro&&<p role="alert" className="pm-mp-erro">{erro}</p>}
+        {erro&&<p role="alert" className="pm-mp-erro">{erro} {/desatualizado/i.test(erro)&&<a href="/downloads/auxiliar-do-mestre-windows.zip" download>Baixar auxiliar atualizado</a>}</p>}
         {credencial&&erroFichas&&<p role="alert" className="pm-mp-erro">{erroFichas} <a href="/como-hospedar.html" target="_blank" rel="noopener noreferrer">Como atualizar o Auxiliar</a></p>}
         <aside className="pm-mp-aviso-hospedagem" role="note">
           <strong>⚠ Encerre a hospedagem ao terminar</strong>

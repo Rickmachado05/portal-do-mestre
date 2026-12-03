@@ -815,7 +815,7 @@ export function criarAplicacaoMultiplayer({diretorioPersistencia=null,diretorioP
       if(diretorioPublico)return servirSite(req,res,diretorioPublico);
       erro(res,404,'Rota inexistente.');return;
     }
-    if(req.method==='GET' && rota===`${PREFIXO}/saude`){enviar(res,200,{ativo:true,etapa:8,versao:'29.15.28',recursos:{desenhoJogador:true,confirmacaoDesenhos:true,movimentoContinuo:true,fichaImpetoUniversal:true,perfilMestre:true}});return;}
+    if(req.method==='GET' && rota===`${PREFIXO}/saude`){enviar(res,200,{ativo:true,etapa:8,versao:'29.15.28',recursos:{desenhoJogador:true,confirmacaoDesenhos:true,movimentoContinuo:true,fichaImpetoUniversal:true,perfilMestre:true,identidadeMestreV2:true}});return;}
     if(req.method==='POST' && rota===`${PREFIXO}/salas`){
       if(salas.size>=LIMITE_SALAS){erro(res,429,'Limite de salas de teste atingido.');return;}
       try{
@@ -1686,7 +1686,7 @@ export function criarAplicacaoMultiplayer({diretorioPersistencia=null,diretorioP
         const convidado=[...sala.pessoas.values()].find(p=>p.id===pessoaId&&p.papel==='convidado');
         if(!convidado){erro(res,404,'Convidado não encontrado.');return;}
         if(personagemId && !sala.mesa?.tokens.some(t=>t.id===personagemId&&t.tipo==='jogador')){
-          erro(res,409,'O token precisa estar visível na cena publicada.');return;
+          erro(res,409,'Apenas personagens do tipo jogador disponíveis na cena podem ser atribuídos. NPCs e inimigos são exclusivos do mestre.');return;
         }
         if(personagemId && [...sala.pessoas.values()].some(p=>p.id!==pessoaId&&p.personagemId===personagemId)){
           erro(res,409,'Este personagem já está atribuído a outro convidado.');return;

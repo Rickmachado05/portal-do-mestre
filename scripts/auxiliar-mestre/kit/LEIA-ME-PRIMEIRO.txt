@@ -26,11 +26,11 @@ O pacote nao inclui Node.js nem cloudflared.exe. A hospedagem depende
 do PC do mestre, da internet e dos limites do Cloudflare Quick Tunnel.
 O auxiliar atende apenas 127.0.0.1:8790; o servidor fica em 127.0.0.1:8787.
 
-ATUALIZACAO PARA FICHAS IMPETO UNIVERSAL:
+ATUALIZACAO DO AUXILIAR (FICHAS, NOME E FOTO DO MESTRE):
  Clique em Desligar servidor e auxiliar no painel Multiplayer.
  Baixe o ZIP atualizado e extraia na pasta atual, substituindo os arquivos.
  Preserve cloudflared.exe na pasta principal. Rode novamente o instalador nesta atualizacao, para remover a inicializacao automatica e substituir o processo antigo.
- Inicie uma nova sala. Servidores antigos nao reconhecem a ficha universal.
+ Inicie uma nova sala. O Portal verifica se o servidor suporta ficha universal e identidade do mestre. Se a porta 8790 estiver ocupada por uma versao antiga, encerre o auxiliar na pasta antiga.
 
 ENCERRAMENTO COMPLETO:
  Clique em Desligar servidor e auxiliar no Multiplayer.

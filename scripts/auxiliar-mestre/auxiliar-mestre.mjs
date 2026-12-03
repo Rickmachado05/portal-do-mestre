@@ -106,7 +106,7 @@ export function criarAuxiliar({ raiz = RAIZ, portaAuxiliar = PORTA_AUXILIAR, por
   let fechando = false;
   let encerramento = null;
 
-  function status() { return { estado, tunnel, mensagem, encerramentoCompleto: true }; }
+  function status() { return { estado, tunnel, mensagem, encerramentoCompleto: true, identidadeMestreV2: true }; }
   async function terminarFilho(processo) {
     if (!processo || processo.exitCode !== null || processo.signalCode !== null || !processo.pid) return;
     const aguardar = ms => new Promise(ok => {

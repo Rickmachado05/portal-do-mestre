@@ -37,7 +37,7 @@ $Detectado = $false
 for ($Tentativa = 0; $Tentativa -lt 10; $Tentativa++) {
     try {
         $Resposta = Invoke-RestMethod -Uri 'http://127.0.0.1:8790/v1/status' -Headers @{ Origin = $Origem } -Method Get -TimeoutSec 2 -ErrorAction Stop
-        if ($Resposta.estado -in @('parado', 'iniciando', 'pronto', 'erro')) {
+        if ($Resposta.estado -in @('parado', 'iniciando', 'pronto', 'erro') -and $Resposta.identidadeMestreV2 -eq $true) {
             $Detectado = $true
             break
         }
@@ -45,7 +45,7 @@ for ($Tentativa = 0; $Tentativa -lt 10; $Tentativa++) {
 }
 if (-not $Detectado) {
     Write-Host ''
-    Write-Warning 'Instalacao registrada, mas o auxiliar NAO respondeu em 127.0.0.1:8790.'
+    Write-Warning 'O auxiliar atualizado NAO foi detectado em 127.0.0.1:8790. Pode haver uma versao antiga em execucao. Encerre-a na pasta antiga, extraia o ZIP substituindo os arquivos na pasta instalada e execute este instalador novamente.'
     Write-Host 'Abra o PowerShell nesta pasta e execute para visualizar o erro:'
     Write-Host ('  & "{0}" "{1}"' -f $Node, $Agente)
     Write-Host ('Log: {0}' -f (Join-Path $Raiz '.portal-multiplayer-sessoes\auxiliar-mestre.log'))
