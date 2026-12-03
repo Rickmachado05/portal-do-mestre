@@ -1,5 +1,5 @@
 /** Biblioteca de documentos da campanha. Separada do Caderno do Mestre e do histórico de dados. */
-export const MAX_PAGINAS_DIARIO = 120;
+export const MAX_PAGINAS_DIARIO = 500;
 export const MAX_TEXTO_PAGINA = 40000;
 export const MAX_TITULO_PAGINA = 110;
 export const MAX_IMAGEM_DIARIO = 550000; // Base64 compactado para caber no backup local.

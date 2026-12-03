@@ -10,7 +10,7 @@ const LOCK='portal-mestre-edicao-estados-v1';
 type Op={chave:string;blob:Blob|null};
 type Manifesto={tipo:'campanha';cabecalho:Registro;ordem:string[]}|{tipo:'legado'|'cenario3d';valor:Registro};
 type Cache=Map<string,string>;
-type Dono={cache:Cache;persistidos:Cache;janela:Window;vistas:Set<Window>;pendentes:Set<string>;tarefa:Promise<void>|null;erro:string;aviso:boolean};
+type Dono={cache:Cache;persistidos:Cache;janela:Window;vistas:Set<Window>;pendentes:Set<string>;tarefa:Promise<void>|null;erro:string;aviso:boolean;agendar:()=>void};
 type Janela=Window & {__pmEstadoMesaV1?:Dono};
 const json=(v:unknown)=>new Blob([JSON.stringify(v)],{type:'application/json'});
 export const chaveEstadoMigravel=(k:string)=>k==='hexatombe-mesa-v1'||k.startsWith('hexatombe-mesa-v2:')||k.startsWith('portal-mestre-cenario3d-v1:');
@@ -170,13 +170,13 @@ export const estadoMesaStorage={
     if(d.erro)throw new Error(d.erro);
     if(d.cache.get(k)===v)return;
     manifesto(k,v);
-    const anterior=d.cache.get(k)??null;d.cache.set(k,v);d.pendentes.add(k);agendar(d);notificar(d,k,anterior,v);
+    const anterior=d.cache.get(k)??null;d.cache.set(k,v);d.pendentes.add(k);d.agendar();notificar(d,k,anterior,v);
   },
   removeItem(k:string){
     const d=dono();if(!d||!chaveEstadoMigravel(k)){localStorage.removeItem(k);return;}
     if(d.erro)throw new Error(d.erro);
     const anterior=d.cache.get(k);if(anterior===undefined)return;
-    d.cache.delete(k);d.pendentes.add(k);agendar(d);notificar(d,k,anterior,null);
+    d.cache.delete(k);d.pendentes.add(k);d.agendar();notificar(d,k,anterior,null);
   },
   chaves():string[]{return [...new Set([...chavesLegadas(),...(dono()?.cache.keys()??[])])];}
 };
@@ -196,7 +196,7 @@ export async function iniciarEstadosMesa(){
       if(!lock){reject(new Error('Já existe uma janela principal do mestre nesta origem. Feche-a para abrir outra. O navegador do jogador não é afetado.'));return;}
       try{
         const cache=await migrar();
-        const d:Dono={cache,persistidos:new Map(cache),janela:window,vistas:new Set([window]),pendentes:new Set(),tarefa:null,erro:'',aviso:false};
+        const d:Dono={cache,persistidos:new Map(cache),janela:window,vistas:new Set([window]),pendentes:new Set(),tarefa:null,erro:'',aviso:false,agendar:()=>agendar(d)};
         (window as Janela).__pmEstadoMesaV1=d;
         window.addEventListener('beforeunload',e=>{if(d.tarefa||d.pendentes.size||d.erro){e.preventDefault();e.returnValue='';}});
         // Evita reativar um cache congelado via histórico do navegador.

@@ -1,3 +1,4 @@
+import { useArquivosVisiveis } from './lib/useArquivosVisiveis';
 import { estadoMesaStorage } from './lib/estadoMesaStorage';
 import { normalizarModoNomes3D, type ModoNomes3D } from './lib/nomesTokens3D';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -1173,13 +1174,12 @@ function App() {
     }
   }, [corDesenho, espessuraDesenho]);
   const [revisaoToken, setRevisaoToken] = useState(0);
-  const [urlTokens, setUrlTokens] = useState<Record<string, string>>({});
-  const [urlSkins, setUrlSkins] = useState<Record<string, string>>({});
+  const [revisaoRetrato, setRevisaoRetrato] = useState(0);
   const [nomeNovaSkin, setNomeNovaSkin] = useState('');
   const [skinParaExcluir, setSkinParaExcluir] = useState<string | null>(null);
   const [mostrarBibliotecaIdles, setMostrarBibliotecaIdles] = useState(false);
   const [mostrarDicas, setMostrarDicas] = useState(true);
-  const [urlRetratos, setUrlRetratos] = useState<Record<string, string>>({});
+
   const inputRetrato = useRef<HTMLInputElement>(null);
   const inputToken = useRef<HTMLInputElement>(null);
   const inputNovaSkin = useRef<HTMLInputElement>(null);
@@ -1263,18 +1263,6 @@ function App() {
   const [filtroPapelFicha, setFiltroPapelFicha] = useState<PapelFicha | 'todos'>('todos');
   const [mostrarTodasFichas, setMostrarTodasFichas] = useState(false);
   const [paginaFicha, setPaginaFicha] = useState(0);
-  const retratosChave = campanha.unidades
-    .map((u) => `${u.id}:${u.temRetrato ? '1' : '0'}`)
-    .join('|');
-  const tokensChave = campanha.unidades.map((u) => `${u.id}:${u.temToken ? '1' : '0'}`).join('|');
-  const skinsChave = campanha.unidades
-    .map(
-      (u) =>
-        `${u.id}:${skinsValidas(u)
-          .map((s) => s.id)
-          .join(',')}`,
-    )
-    .join('|');
   // A página do Criador compartilha a biblioteca IndexedDB na mesma origem.
   async function atualizarBibliotecaFichas() {
     try {
@@ -1859,85 +1847,18 @@ function App() {
     area.addEventListener('wheel', aoRolar, { passive: false });
     return () => area.removeEventListener('wheel', aoRolar);
   }, []);
-  // Cada biblioteca de imagens usa uma transação IndexedDB e um único setState.
-  // A troca 2D/3D não dispara dezenas de conexões paralelas.
-  useEffect(() => {
-    let ativo = true;
-    const criadas: string[] = [];
-    const elenco = campanha.unidades.filter((u) => u.temRetrato);
-    void carregarArquivos(elenco.map((u) => `retrato:${u.id}`))
-      .then((blobs) => {
-        if (!ativo) return;
-        const urls: Record<string, string> = {};
-        blobs.forEach((blob, i) => {
-          if (blob) {
-            const url = URL.createObjectURL(blob);
-            criadas.push(url);
-            urls[elenco[i].id] = url;
-          }
-        });
-        setUrlRetratos(urls);
-      })
-      .catch(() => {
-        if (ativo) setAlerta('Não foi possível carregar um dos retratos.');
-      });
-    return () => {
-      ativo = false;
-      criadas.forEach((url) => URL.revokeObjectURL(url));
-    };
-  }, [retratosChave]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    let ativo = true;
-    const criadas: string[] = [];
-    const elenco = campanha.unidades.filter((u) => u.temToken);
-    void carregarArquivos(elenco.map((u) => `token:${u.id}`))
-      .then((blobs) => {
-        if (!ativo) return;
-        const urls: Record<string, string> = {};
-        blobs.forEach((blob, i) => {
-          if (blob) {
-            const url = URL.createObjectURL(blob);
-            criadas.push(url);
-            urls[elenco[i].id] = url;
-          }
-        });
-        setUrlTokens(urls);
-      })
-      .catch(() => {
-        if (ativo) setAlerta('Não foi possível carregar um dos tokens.');
-      });
-    return () => {
-      ativo = false;
-      criadas.forEach((url) => URL.revokeObjectURL(url));
-    };
-  }, [tokensChave, revisaoToken]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    let ativo = true;
-    const criadas: string[] = [];
-    const skins = campanha.unidades.flatMap((u) =>
-      skinsValidas(u).map((skin) => ({ unidadeId: u.id, skinId: skin.id })),
-    );
-    void carregarArquivos(skins.map((s) => chaveImagemSkin(s.unidadeId, s.skinId)))
-      .then((blobs) => {
-        if (!ativo) return;
-        const urls: Record<string, string> = {};
-        blobs.forEach((blob, i) => {
-          if (blob) {
-            const url = URL.createObjectURL(blob);
-            criadas.push(url);
-            urls[`${skins[i].unidadeId}:${skins[i].skinId}`] = url;
-          }
-        });
-        setUrlSkins(urls);
-      })
-      .catch(() => {
-        if (ativo) setAlerta('Não foi possível carregar uma skin do token.');
-      });
-    return () => {
-      ativo = false;
-      criadas.forEach((url) => URL.revokeObjectURL(url));
-    };
-  }, [skinsChave, revisaoToken]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Cena, grupo e ficha selecionada têm prioridade. Só o elenco/chat aberto
+  // precisa dos retratos de todos os NPCs. Skins extras ficam sob demanda.
+  const elencoAberto = (janelas.personagens.aberta && !janelas.personagens.minimizada) ||
+    (janelas.chat.aberta && !janelas.chat.minimizada);
+  const unidadesVisuais = campanha.unidades.filter(u=>elencoAberto || u.tipo==='jogador' ||
+    u.id===selectedId || Boolean(cenaAtual.tokens[u.id]) ||
+    (janelas.iniciativa.aberta && participantesDaCena.includes(u.id)));
+  const urlRetratos = useArquivosVisiveis(unidadesVisuais.filter(u=>u.temRetrato).map(u=>({id:u.id,chave:`retrato:${u.id}`})),revisaoRetrato,carregarArquivos);
+  const urlTokens = useArquivosVisiveis(unidadesVisuais.filter(u=>u.temToken).map(u=>({id:u.id,chave:`token:${u.id}`})),revisaoToken,carregarArquivos);
+  const urlSkins = useArquivosVisiveis(unidadesVisuais.flatMap(u=>skinsValidas(u)
+    .filter(s=>s.id===skinAtiva(u,cenaAtual.tokens[u.id]) || (u.id===selectedId && janelas.recursos.aberta && !janelas.recursos.minimizada))
+    .map(s=>({id:`${u.id}:${s.id}`,chave:chaveImagemSkin(u.id,s.id)}))),revisaoToken,carregarArquivos);
   // Usa a skin da cena, senão a skin padrão do personagem, preservando o token original.
   function imagemTokenCena(u: Unidade, token?: TokenCena): string | undefined {
     const escolha = skinAtiva(u, token);
@@ -4599,8 +4520,7 @@ function App() {
       const target = selecionado.id;
       atualizarUnidade(target, (u) => ({ ...u, temRetrato: true }));
       // Caso o retrato já existisse, force a releitura sem apagar nenhum dado.
-      const novo = URL.createObjectURL(arquivo);
-      setUrlRetratos((old) => ({ ...old, [target]: novo }));
+      setRevisaoRetrato((v)=>v+1);
       setAlerta('');
     } catch {
       setAlerta('Não foi possível armazenar o retrato.');

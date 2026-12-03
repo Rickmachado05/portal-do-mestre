@@ -2338,12 +2338,13 @@ export default function Mesa3DPrototipo() {
   const visuaisCena = JSON.stringify({
     id,
     cenaId,
-    unidades: estado.unidades.map((u) => ({
+    unidades: estado.unidades.filter(u=>u.id===id||Boolean(tokensNasCamadas[u.id])).map((u) => ({
       id: u.id,
       nome: u.nome,
       cor: u.cor,
       skins: u.skinPadraoId,
       temToken: u.temToken,
+      temRetrato: u.temRetrato,
     })),
     tokens: Object.entries(tokensNasCamadas).map(([k, v]) => ({
       id: k,

@@ -409,7 +409,7 @@ function normalizarInventarios(entrada){
  * impedir que um convidado consulte páginas de outro personagem alterando a URL.
  */
 function normalizarDiario(entrada){
-  if(!entrada||!Array.isArray(entrada.paginas)||entrada.paginas.length>120)
+  if(!entrada||!Array.isArray(entrada.paginas)||entrada.paginas.length>500)
     throw Error('Publicação do Diário inválida.');
   const ids=new Set();
   return entrada.paginas.map(p=>{
