@@ -112,6 +112,25 @@ export async function carregarArquivo(chave: string): Promise<Blob | null> {
   }
 }
 
+/** Atualiza um conjunto pequeno de Blobs relacionados numa única transação.
+ * Usado pelo perfil para manter original, enquadramento e avatar consistentes.
+ */
+export async function atualizarBlobsAtomico(operacoes: readonly { chave: string; blob: Blob | null }[]): Promise<void> {
+  if (operacoes.some(o => chaveToken(o.chave))) throw new Error('Use a API de tokens para esses arquivos.');
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    const store = tx.objectStore(STORE);
+    for (const op of operacoes) {
+      if (op.blob === null) store.delete(op.chave);
+      else store.put(op.blob, op.chave);
+    }
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
+  });
+}
+
 export async function excluirArquivo(chave: string): Promise<void> {
   const db = await openDb();
   try {

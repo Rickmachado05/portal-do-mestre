@@ -278,3 +278,16 @@
 .gm-perfil-foto-detalhes { display:flex; flex-direction:column; gap:8px; flex:1; min-width:160px; color:#f1e2cc; }
 .gm-perfil-foto-detalhes strong { font-size:17px; overflow-wrap:anywhere; }
 .gm-perfil-nav-foto { width:26px; height:26px; flex-shrink:0; border-radius:50%; object-fit:cover; border:1px solid #b2976b; }
+
+.gm-foto-editor { width:100%; box-sizing:border-box; border:1px solid #8d795c; border-radius:12px; background:#101d29; padding:16px; display:grid; gap:12px; }
+.gm-foto-editor h3 { margin:0; color:#efd9b6; font: 18px Cinzel,Georgia,serif; }
+.gm-foto-editor-layout { display:grid; grid-template-columns:minmax(100px,180px) minmax(0,1fr); gap:16px; align-items:center; }
+.gm-foto-editor-previa { width:100%; aspect-ratio:1; border-radius:50%; position:relative; overflow:hidden; box-shadow:0 0 0 2px #b2976b; background:#263747; cursor:grab; touch-action:none; user-select:none; }
+.gm-foto-editor-previa:active { cursor:grabbing; }
+.gm-foto-editor-previa img { position:absolute; max-width:none; max-height:none; display:block; object-fit:fill; pointer-events:none; }
+.gm-foto-editor-controles { display:grid; gap:8px; min-width:0; }
+.gm-foto-editor-controles label { display:grid; gap:4px; }
+.gm-backup .gm-foto-editor input[type=range] { width:100%; padding:0; border:0; accent-color:#d6b681; }
+.gm-foto-editor-controles button { border:1px solid #687f8e; border-radius:8px; background:#223747; color:#eee5d8; font-size:12px; padding:6px; }
+.gm-foto-editor .gm-foto-editor-salvar { background:#b89a68; color:#17232e; border-color:#d6b681; }
+@media(max-width:520px){.gm-foto-editor-layout{grid-template-columns:1fr}.gm-foto-editor-previa{width:min(180px,100%);justify-self:center;}}

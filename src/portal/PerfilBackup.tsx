@@ -13,7 +13,9 @@ import {
 } from './backupStreaming';
 import './PerfilBackup.css';
 import PainelArmazenamento from './PainelArmazenamento';
-import { useFotoMestre, salvarFotoMestre, removerFotoMestre, EVENTO_PERFIL_MESTRE } from './fotoMestre';
+import { useFotoMestre, salvarFotoMestre, removerFotoMestre, validarFotoMestre, abrirFotoMestre, EVENTO_PERFIL_MESTRE } from './fotoMestre';
+import EditorFotoMestre from './EditorFotoMestre';
+import { FOTO_PADRAO, type EnquadramentoFoto } from './enquadramentoFotoMestre';
 
 export default function PerfilBackup() {
   const [perfil, setPerfil] = useState<PerfilMestre | null>(null);
@@ -27,10 +29,24 @@ export default function PerfilBackup() {
   const arquivoRef = useRef<HTMLInputElement>(null);
   const fotoRef = useRef<HTMLInputElement>(null);
   const foto = useFotoMestre(perfil?.id);
-  const alterarFoto = async (file?: File) => {
+  const [edicaoFoto, setEdicaoFoto] = useState<{original: Blob; ajuste: EnquadramentoFoto}>();
+  const alterarFoto = (file?: File) => {
     if (!perfil || ocupado || !file) return;
+    resetAvisos();
+    try { validarFotoMestre(file); setEdicaoFoto({original:file, ajuste:{...FOTO_PADRAO}}); }
+    catch(e) { setErro(e instanceof Error ? e.message : 'Não foi possível abrir a foto.'); }
+  };
+  const ajustarFoto = async () => {
+    if (!perfil || ocupado) return;
     resetAvisos(); setOcupado(true);
-    try { await salvarFotoMestre(perfil.id, file); setMensagem('Foto do perfil salva.'); }
+    try { setEdicaoFoto(await abrirFotoMestre(perfil.id)); }
+    catch(e) { setErro(e instanceof Error ? e.message : 'Não foi possível abrir a foto.'); }
+    finally { setOcupado(false); }
+  };
+  const salvarAjusteFoto = async (ajuste: EnquadramentoFoto) => {
+    if (!perfil || ocupado || !edicaoFoto) return;
+    resetAvisos(); setOcupado(true);
+    try { await salvarFotoMestre(perfil.id, edicaoFoto.original, ajuste); setEdicaoFoto(undefined); setMensagem('Foto e enquadramento salvos.'); }
     catch(e) { setErro(e instanceof Error ? e.message : 'Não foi possível salvar a foto.'); }
     finally { setOcupado(false); }
   };
@@ -169,12 +185,14 @@ export default function PerfilBackup() {
               <small>Mestre · Perfil local</small>
               <input ref={fotoRef} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={e => { void alterarFoto(e.target.files?.[0]); e.target.value = ''; }} />
               <div className="gm-backup-actions">
-                <button type="button" disabled={!perfil || ocupado} onClick={() => fotoRef.current?.click()}>{foto ? 'Alterar foto' : 'Adicionar foto'}</button>
-                {foto && <button type="button" disabled={ocupado} onClick={() => void excluirFoto()}>Remover</button>}
+                <button type="button" disabled={!perfil || ocupado || !!edicaoFoto} onClick={() => fotoRef.current?.click()}>{foto ? 'Alterar foto' : 'Adicionar foto'}</button>
+                {foto && <button type="button" disabled={ocupado || !!edicaoFoto} onClick={() => void ajustarFoto()}>Ajustar foto</button>}
+                {foto && <button type="button" disabled={ocupado || !!edicaoFoto} onClick={() => void excluirFoto()}>Remover</button>}
               </div>
             </div>
           </div>
-          <p>PNG, JPG ou WebP, até 8 MB. A foto é ajustada para 512 × 512, fica neste navegador e acompanha o backup completo.</p>
+          {edicaoFoto && <EditorFotoMestre original={edicaoFoto.original} ajusteInicial={edicaoFoto.ajuste} ocupado={ocupado} salvar={a => void salvarAjusteFoto(a)} cancelar={()=>setEdicaoFoto(undefined)} />}
+          <p>PNG, JPG ou WebP, até 8 MB. O original e o enquadramento ficam neste navegador e acompanham o backup completo. O avatar exibido tem 512 × 512 pixels.</p>
           <p>Um único perfil de mestre nesta instalação. Não exige e-mail, cadastro ou senha.</p>
           <label htmlFor="gm-backup-name">Nome de exibição</label>
           <div className="gm-backup-name-row">
@@ -209,7 +227,7 @@ export default function PerfilBackup() {
             type="button"
             className="hp-button hp-button-primary"
             onClick={() => void exportar()}
-            disabled={!perfil || ocupado}
+            disabled={!perfil || ocupado || !!edicaoFoto}
           >
             {ocupado ? 'Processando…' : '↓ Fazer backup agora'}
           </button>
@@ -220,7 +238,7 @@ export default function PerfilBackup() {
           </small>
         </article>
       </div>
-      <PainelArmazenamento bloqueado={ocupado} />
+      <PainelArmazenamento bloqueado={ocupado || !!edicaoFoto} />
       <article className="gm-backup-panel gm-backup-restore">
         <span className="hp-eyebrow">03 · RESTAURAÇÃO</span>
         <h2>Restaurar um perfil</h2>
@@ -243,7 +261,7 @@ export default function PerfilBackup() {
         <button
           type="button"
           className="gm-backup-pick"
-          disabled={ocupado}
+          disabled={ocupado || !!edicaoFoto}
           onClick={() => arquivoRef.current?.click()}
         >
           ↑ Escolher arquivo ZIP
