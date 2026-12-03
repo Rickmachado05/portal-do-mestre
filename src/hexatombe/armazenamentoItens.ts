@@ -4,7 +4,8 @@ import { imagemConteudoValida } from './imagensItens.ts';
 // Referência local imutável pelo conteúdo, não pelo ID do catálogo.
 // A edição/exclusão de um modelo não modifica uma cópia já entregue.
 const PREFIXO = 'biblioteca:imagem-item:';
-export const referenciaImagemItem = (v: unknown): v is string =>
+type ReferenciaImagemItem = string & { readonly __referenciaImagemItem: unique symbol };
+export const referenciaImagemItem = (v: unknown): v is ReferenciaImagemItem =>
   typeof v === 'string' && /^biblioteca:imagem-item:[a-f0-9]{64}$/.test(v);
 const pendentes = new Map<string, Promise<string>>();
 export async function arquivarImagemItem(valor?: string): Promise<string | undefined> {
