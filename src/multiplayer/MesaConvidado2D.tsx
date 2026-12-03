@@ -1088,10 +1088,10 @@ export default function MesaConvidado2D(props: Props) {
               aria-pressed={janelas.clima.aberta && !janelas.clima.minimizada}
               className={janelas.clima.aberta && !janelas.clima.minimizada ? 'ativo' : ''}
               onClick={() => abrir('clima')}
-              title="Clima da sessão: pausar apenas neste navegador"
+              title={pausarClima ? 'Clima pausado neste navegador — abra para reativar' : 'Clima da sessão: pausar apenas neste navegador'}
             >
               <span aria-hidden="true">☁</span>
-              <strong>Clima</strong>
+              <strong>{pausarClima ? 'Clima pausado' : 'Clima'}</strong>
             </button>
             <button
               type="button"
@@ -1451,6 +1451,7 @@ export default function MesaConvidado2D(props: Props) {
               <p className="aviso-pequeno">
                 Intensidade: {climaAtual.intensidade}% · Vento: {climaAtual.vento}%
               </p>
+              <p role="status" className="aviso-pequeno">{pausarClima ? 'Efeitos desativados apenas para você. Reative abaixo para ver o clima do mestre.' : climaAtual.tipo === 'nenhum' || climaAtual.intensidade === 0 ? 'Não há efeito climático ativo nesta cena.' : 'Clima ativo neste navegador.'}</p>
               <label className="checkbox-token pm-jogo-clima-pausar">
                 <input
                   type="checkbox"

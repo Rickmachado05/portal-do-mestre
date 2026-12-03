@@ -270,3 +270,11 @@
 .gm-storage-counts { width: 100%; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); }
 .gm-storage-counts strong { font-size: 20px; }
 .gm-armazenamento progress { width: 100%; accent-color: #d6b681; height: 12px; }
+
+.gm-backup-emblem { overflow:hidden; }
+.gm-backup-emblem img,.gm-perfil-foto img { width:100%; height:100%; object-fit:cover; display:block; }
+.gm-perfil-identidade { display:flex; align-items:center; gap:18px; width:100%; padding:10px 0 16px; border-bottom:1px solid #67717a56; flex-wrap:wrap; }
+.gm-perfil-foto { width:104px; height:104px; display:grid; place-items:center; border:2px solid #b2976b; border-radius:50%; overflow:hidden; background:#152331; color:#d7b986; font-size:50px; flex-shrink:0; }
+.gm-perfil-foto-detalhes { display:flex; flex-direction:column; gap:8px; flex:1; min-width:160px; color:#f1e2cc; }
+.gm-perfil-foto-detalhes strong { font-size:17px; overflow-wrap:anywhere; }
+.gm-perfil-nav-foto { width:26px; height:26px; flex-shrink:0; border-radius:50%; object-fit:cover; border:1px solid #b2976b; }

@@ -13,6 +13,7 @@ import {
 } from './backupStreaming';
 import './PerfilBackup.css';
 import PainelArmazenamento from './PainelArmazenamento';
+import { useFotoMestre, salvarFotoMestre, removerFotoMestre, EVENTO_PERFIL_MESTRE } from './fotoMestre';
 
 export default function PerfilBackup() {
   const [perfil, setPerfil] = useState<PerfilMestre | null>(null);
@@ -24,6 +25,22 @@ export default function PerfilBackup() {
   const [progresso, setProgresso] = useState<number | null>(null);
   const [confirmacao, setConfirmacao] = useState('');
   const arquivoRef = useRef<HTMLInputElement>(null);
+  const fotoRef = useRef<HTMLInputElement>(null);
+  const foto = useFotoMestre(perfil?.id);
+  const alterarFoto = async (file?: File) => {
+    if (!perfil || ocupado || !file) return;
+    resetAvisos(); setOcupado(true);
+    try { await salvarFotoMestre(perfil.id, file); setMensagem('Foto do perfil salva.'); }
+    catch(e) { setErro(e instanceof Error ? e.message : 'Não foi possível salvar a foto.'); }
+    finally { setOcupado(false); }
+  };
+  const excluirFoto = async () => {
+    if (!perfil || ocupado) return;
+    resetAvisos(); setOcupado(true);
+    try { await removerFotoMestre(perfil.id); setMensagem('Foto do perfil removida.'); }
+    catch(e) { setErro(e instanceof Error ? e.message : 'Não foi possível remover a foto.'); }
+    finally { setOcupado(false); }
+  };
   useEffect(() => {
     try {
       const current = lerPerfilMestre();
@@ -44,6 +61,7 @@ export default function PerfilBackup() {
       setPerfil(p);
       setNome(p.nome);
       setMensagem('Nome do perfil salvo neste navegador.');
+      window.dispatchEvent(new Event(EVENTO_PERFIL_MESTRE));
     } catch (e) {
       setErro(String(e));
     }
@@ -126,7 +144,7 @@ export default function PerfilBackup() {
           </p>
         </div>
         <div className="gm-backup-emblem" aria-hidden="true">
-          ✥
+          {foto ? <img src={foto} alt="" /> : '✥'}
         </div>
       </div>
       {erro && (
@@ -144,6 +162,19 @@ export default function PerfilBackup() {
         <article className="gm-backup-panel">
           <span className="hp-eyebrow">01 · IDENTIDADE</span>
           <h2>Meu perfil local</h2>
+          <div className="gm-perfil-identidade">
+            <div className="gm-perfil-foto">{foto ? <img src={foto} alt="Foto do perfil do mestre" /> : <span aria-hidden="true">♙</span>}</div>
+            <div className="gm-perfil-foto-detalhes">
+              <strong>{perfil?.nome || 'Meu perfil de mestre'}</strong>
+              <small>Mestre · Perfil local</small>
+              <input ref={fotoRef} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={e => { void alterarFoto(e.target.files?.[0]); e.target.value = ''; }} />
+              <div className="gm-backup-actions">
+                <button type="button" disabled={!perfil || ocupado} onClick={() => fotoRef.current?.click()}>{foto ? 'Alterar foto' : 'Adicionar foto'}</button>
+                {foto && <button type="button" disabled={ocupado} onClick={() => void excluirFoto()}>Remover</button>}
+              </div>
+            </div>
+          </div>
+          <p>PNG, JPG ou WebP, até 8 MB. A foto é ajustada para 512 × 512, fica neste navegador e acompanha o backup completo.</p>
           <p>Um único perfil de mestre nesta instalação. Não exige e-mail, cadastro ou senha.</p>
           <label htmlFor="gm-backup-name">Nome de exibição</label>
           <div className="gm-backup-name-row">

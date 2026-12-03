@@ -193,18 +193,26 @@ export default function Convidado() {
   useEffect(() => {
     if (!credencial) return;
     setStatus('Conectando…');
-    void solicitar<{ mesa: MesaPublica | null }>(`${urlSala(credencial.codigo)}/mesa`, {
-      headers: autorizar(credencial.token),
-    })
-      .then((res) =>
-        setMesa((atual) =>
-          atual?.cenaId === res.mesa?.cenaId && (atual.revisao || 0) > (res.mesa?.revisao || 0)
-            ? atual
-            : res.mesa,
-        ),
-      )
-      .catch(() => undefined);
     let ativo = true;
+    let geracaoMesa = 0;
+    let pedidoMesa: AbortController | null = null;
+    const recuperarMesa = () => {
+      if (!ativo) return;
+      pedidoMesa?.abort();
+      const controlador = new AbortController();
+      pedidoMesa = controlador;
+      const geracao = geracaoMesa;
+      void solicitar<{ mesa: MesaPublica | null }>(`${urlSala(credencial.codigo)}/mesa`, {
+        headers: autorizar(credencial.token), signal: controlador.signal,
+      }).then(res => {
+        if (!ativo || controlador.signal.aborted || geracao !== geracaoMesa) return;
+        setMesa(atual => atual?.cenaId === res.mesa?.cenaId && (atual?.revisao || 0) > (res.mesa?.revisao || 0) ? atual : res.mesa);
+      }).catch(() => undefined);
+    };
+    const aoVoltar = () => { if (!document.hidden) recuperarMesa(); };
+    recuperarMesa();
+    document.addEventListener('visibilitychange', aoVoltar);
+    window.addEventListener('online', recuperarMesa);
     void solicitar<{ rolagens: RolagemCompartilhada[] }>(`${urlSala(credencial.codigo)}/rolagens`, {
       headers: autorizar(credencial.token),
     })
@@ -266,6 +274,7 @@ export default function Convidado() {
           return;
         }
         if (evento.tipo === 'mesa') {
+          geracaoMesa++;
           setMesa((atual) =>
             atual?.cenaId === evento.mesa.cenaId &&
             (atual.revisao || 0) > (evento.mesa.revisao || 0)
@@ -275,6 +284,7 @@ export default function Convidado() {
           return;
         }
         if (evento.tipo === 'ambiente-mesa') {
+          geracaoMesa++;
           setMesa((atual) => {
             if (!atual || atual.cenaId !== evento.cenaId) return atual;
             const cenario =
@@ -307,6 +317,7 @@ export default function Convidado() {
           return;
         }
         if (evento.tipo === 'posicoes-tokens') {
+          geracaoMesa++;
           // Dados leves: não trazem imagens nem identidades ocultas. O servidor
           // só publica IDs que já fazem parte da cena totalmente visível.
           setMesa((atual) => {
@@ -397,10 +408,16 @@ export default function Convidado() {
           if (!idAtual) setPedidoPendente(null);
         }
       },
-      (conexao) => setStatus(conexao === 'conectado' ? 'Conectado' : 'Reconectando…'),
+      (conexao) => {
+        setStatus(conexao === 'conectado' ? 'Conectado' : 'Reconectando…');
+        if (conexao === 'conectado') recuperarMesa();
+      },
     );
     return () => {
       ativo = false;
+      pedidoMesa?.abort();
+      document.removeEventListener('visibilitychange', aoVoltar);
+      window.removeEventListener('online', recuperarMesa);
       desassinar();
       desassinarAoVivo();
     };

@@ -152,10 +152,13 @@ export default function MesaConvidado3D({
   const climaConfiguradoRef = useRef<ConfigClima>(normalizarClima(mesa.ambiente?.clima));
   const climaPausadoRef = useRef(pausarClima);
   climaPausadoRef.current = pausarClima;
-  // Reconfigura o mesmo clima 3D ao pausar/reabrir, sem remontar renderer, câmera ou tokens.
+  // Atualiza o clima diretamente quando a projeção muda, independentemente do carregamento do mapa.
+  const climaRecebido = normalizarClima(mesa.ambiente?.clima);
   useEffect(() => {
-    climaRef.current?.configurar(climaConfiguradoRef.current, pausarClima);
-  }, [pausarClima]);
+    const atual = normalizarClima(mesa.ambiente?.clima);
+    climaConfiguradoRef.current = atual;
+    climaRef.current?.configurar(atual, pausarClima);
+  }, [climaRecebido.tipo, climaRecebido.intensidade, climaRecebido.vento, climaRecebido.direcao, pausarClima]);
   const atualizar = useRef<(projecao: MesaPublica, personagem: string | null) => void>(
     () => undefined,
   );

@@ -1,4 +1,5 @@
 import CapaCampanha from './CapaCampanha';
+import PerfilMestreNav from './PerfilMestreNav';
 import { useImagemItemLocal } from '../hexatombe/useImagemItemLocal';
 import { useCallback, useEffect, useState } from 'react';
 import { listarFichas, papelDaFicha, type FichaRegistro } from '../hexatombe/fichasLibrary';
@@ -163,7 +164,7 @@ export default function Portal() {
         <nav aria-label="Navegação principal" className="hp-navigation">
           {menu.map((m) => (
             <a key={m.url} href={m.url} aria-current={secao === m.secao ? 'page' : undefined}>
-              <span className="hp-nav-icon">{m.simbolo}</span>
+              {m.secao === 'perfil' ? <PerfilMestreNav /> : <span className="hp-nav-icon">{m.simbolo}</span>}
               {m.nome}
             </a>
           ))}
