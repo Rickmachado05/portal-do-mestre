@@ -128,6 +128,8 @@ export default function GestaoItens() {
   const [categoria, setCategoria] = useState('todas');
   const [campanhas, setCampanhas] = useState<CampanhaMeta[]>([]);
   const [filtroCampanha, setFiltroCampanha] = useState('todas');
+  const [pagina, setPagina] = useState(0);
+  useEffect(()=>setPagina(0),[filtroCampanha,filtro,categoria]);
   useEffect(() => { const atualizar = () => { try { setCampanhas(listarCampanhas()); } catch { /* manter lista anterior */ } }; atualizar(); window.addEventListener('focus', atualizar); return () => window.removeEventListener('focus', atualizar); }, []);
   const [processando, setProcessando] = useState(false);
   const [modo, setModo] = useState<Modo>(modoInicial);
@@ -161,6 +163,10 @@ export default function GestaoItens() {
       ),
     [itens, categoria, filtro, filtroCampanha],
   );
+  const porPagina=24;
+  const totalPaginas=Math.max(1,Math.ceil(encontrados.length/porPagina));
+  const paginaAtual=Math.min(pagina,totalPaginas-1);
+  const itensVisiveis=encontrados.slice(paginaAtual*porPagina,(paginaAtual+1)*porPagina);
   function mudar<K extends keyof Rascunho>(chave: K, valor: Rascunho[K]) {
     setRascunho((x) => ({ ...x, [chave]: valor }));
     setMensagem('');
@@ -535,7 +541,7 @@ export default function GestaoItens() {
           </div>
           {encontrados.length ? (
             <div className={`pm-itens-results modo-${modo}`}>
-              {encontrados.map((item) => (
+              {itensVisiveis.map((item) => (
                 <article className="pm-itens-card" key={item.id}>
                   <div className="pm-itens-card-top">
                     <ImagemItem
@@ -604,6 +610,7 @@ export default function GestaoItens() {
               Nenhum item encontrado. Crie seu primeiro item ou escolha um modelo ao lado.
             </p>
           )}
+          {totalPaginas>1&&<nav className="pm-itens-actions pm-itens-paginacao" aria-label="Paginação do catálogo"><button type="button" disabled={paginaAtual===0} onClick={()=>setPagina(paginaAtual-1)}>‹ Anterior</button><small>{paginaAtual+1} / {totalPaginas} · {encontrados.length} itens</small><button type="button" disabled={paginaAtual===totalPaginas-1} onClick={()=>setPagina(paginaAtual+1)}>Próxima ›</button></nav>}
           <div className="pm-itens-note">
             <strong>Como funciona o inventário?</strong>
             <p>

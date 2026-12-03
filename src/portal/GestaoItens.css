@@ -541,3 +541,5 @@
 @media (max-width: 580px) {
   .pm-itens-filtro-campanha { grid-template-columns: 1fr; gap: 6px; }
 }
+
+.pm-itens-paginacao{justify-content:space-between;margin-top:14px}.pm-itens-paginacao small{font-size:11px;color:#cbb48e}

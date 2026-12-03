@@ -35,7 +35,8 @@
     "cloudflare:start": "node scripts/iniciar-cloudflare.mjs",
     "test:musica": "node --test scripts/multiplayer-musica-sessao.test.mjs scripts/multiplayer-musica-websocket.test.mjs",
     "test:vercel": "node --test scripts/multiplayer-vercel-deploy.test.mjs",
-    "test:auxiliar-mestre": "node --test scripts/auxiliar-mestre/auxiliar-mestre.test.mjs"
+    "test:auxiliar-mestre": "node --test scripts/auxiliar-mestre/auxiliar-mestre.test.mjs",
+    "test:escala": "node --test scripts/escala-estados-cenas.test.mjs"
   },
   "dependencies": {
     "@3d-dice/dice-box": "^1.1.4",
