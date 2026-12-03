@@ -1,3 +1,4 @@
+import { normalizarModoNomes3D } from '../lib/nomesTokens3D';
 import { tokenOcultoParaJogador } from '../lib/visibilidadeTokensMestre';
 import {
   useEffect,
@@ -1756,6 +1757,14 @@ export default function Mesa3DPrototipo() {
         raioFogRef.current = Math.max(1, Math.min(15, valor));
         setRaioFog(raioFogRef.current);
       }
+      if (tipo === 'preferencias-cena-atualizadas') {
+        const atual = buscarCampanha();
+        const cena = atual.cenas.find((c) => c.id === leituraCenaId.current);
+        if (cena?.mostrarMarcadoresLuz === false && anotacaoSelecionadaRef.current?.tipo === 'luz')
+          selecionarAnotacao3D(null, null);
+        estadoRef.current = atual;
+        setEstado(atual);
+      }
       if (tipo === 'clima-atualizado') {
         // A Mesa 2D atualiza o armazenamento da campanha; a iframe usa os mesmos dados.
         const atual = buscarCampanha();
@@ -2365,6 +2374,16 @@ export default function Mesa3DPrototipo() {
     cenario.larguraTerreno,
     cenario.profundidadeTerreno,
   ]);
+  useEffect(() => {
+    salaRef.current?.configurarNomesTokens3D(
+      estado.unidades.filter((u) => Boolean(tokensNasCamadas[u.id])).map((u) => ({
+        id: u.id,
+        nome: u.nome,
+        modo: normalizarModoNomes3D(cenaAtual?.modoNomes3D),
+        ocultarNome: tokensNasCamadas[u.id]?.ocultarNome,
+      })),
+    );
+  }, [estado, cenaId, cenaAtual?.modoNomes3D, salaPronta, visuaisCena]);
   // Muda aro e fundo sem reconstruir os standees: preserva skins e câmera.
   const aparenciasCena = JSON.stringify(
     estado.unidades
@@ -4107,8 +4126,16 @@ export default function Mesa3DPrototipo() {
       renderer.domElement.setPointerCapture(ev.pointerId);
       renderer.domElement.classList.add('arrastando');
     };
+    const limparHoverNomes = () => sala.limparHoverNomes3D();
     const pointerMove = (ev: PointerEvent) => {
-      if (!arrastando) return;
+      if (!arrastando) {
+        if (sala.nomesAceitamHover3D()) {
+          coordenadasMouse(ev);
+          sala.atualizarHoverNomes3D(raycaster);
+        }
+        return;
+      }
+      limparHoverNomes();
       const dx = ev.clientX - ultimoX,
         dy = ev.clientY - ultimoY;
       ultimoX = ev.clientX;
@@ -4657,6 +4684,7 @@ export default function Mesa3DPrototipo() {
     };
     renderer.domElement.addEventListener('pointerdown', pointerDown);
     renderer.domElement.addEventListener('pointermove', pointerMove);
+    renderer.domElement.addEventListener('pointerleave', limparHoverNomes);
     renderer.domElement.addEventListener('pointerup', pointerUp);
     renderer.domElement.addEventListener('pointercancel', pointerUp);
     renderer.domElement.addEventListener('wheel', wheel, { passive: false });
@@ -5003,6 +5031,7 @@ export default function Mesa3DPrototipo() {
       document.removeEventListener('visibilitychange', limpar);
       renderer.domElement.removeEventListener('pointerdown', pointerDown);
       renderer.domElement.removeEventListener('pointermove', pointerMove);
+      renderer.domElement.removeEventListener('pointerleave', limparHoverNomes);
       renderer.domElement.removeEventListener('pointerup', pointerUp);
       renderer.domElement.removeEventListener('pointercancel', pointerUp);
       renderer.domElement.removeEventListener('wheel', wheel);
@@ -6297,6 +6326,25 @@ export default function Mesa3DPrototipo() {
                     Exibir marcadores de luz
                   </label>
                   <small>As luzes permanecem ativas. Use a ferramenta Luz ou a lista de fontes para editar.</small>
+                  <label htmlFor="m3d-nomes-tokens">Nomes dos tokens (3D)</label>
+                  <select id="m3d-nomes-tokens" value={normalizarModoNomes3D(cenaAtual?.modoNomes3D)}
+                    onChange={(e) => {
+                      const modo = normalizarModoNomes3D(e.target.value);
+                      const ok = alterarMesaCompartilhada(campanhaId, (raw) => {
+                        const cena = (raw.cenas as Record<string, unknown>[]).find((c) => c.id === leituraCenaId.current);
+                        if (!cena) return false;
+                        cena.modoNomes3D = modo;
+                        return true;
+                      });
+                      if (ok) {
+                        estadoRef.current = buscarCampanha();
+                        setEstado(estadoRef.current);
+                      }
+                    }}>
+                    <option value="sempre">Sempre visíveis</option>
+                    <option value="hover">Ao passar o mouse</option>
+                    <option value="oculto">Ocultos</option>
+                  </select>
                   <p>
                     Uma só campanha. No Modo Mestre, selecione e mova tokens pelo mouse; os móveis
                     também podem ser reposicionados sem abrir o editor.

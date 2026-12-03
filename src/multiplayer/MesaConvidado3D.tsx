@@ -1,3 +1,4 @@
+import { normalizarModoNomes3D } from '../lib/nomesTokens3D';
 /**
  * v29.15.13 — A MESMA cena e o MESMO motor Three.js da Mesa 3D do mestre.
  * O servidor entrega somente a projeção visível; nenhuma leitura de campanha,
@@ -566,6 +567,10 @@ export default function MesaConvidado3D({
           sala.configurarIdleToken(token.id, !!token.idlePausado, token.idleVelocidade ?? 1);
         }
         sala.configurarOcultacaoTokens(remotos, false);
+        sala.configurarNomesTokens3D(dados.tokens.map((t) => ({
+          id: t.id, nome: t.nome, modo: normalizarModoNomes3D(t.modoNome3D),
+          ocultarNome: t.ocultarNome,
+        })));
         sala.configurarMiniaturas(configuracao.miniaturas ?? [], configuracao, remotos, true);
         if (
           caminhadaLocal &&
@@ -660,8 +665,12 @@ export default function MesaConvidado3D({
         if (renderer.domElement.hasPointerCapture(id))
           renderer.domElement.releasePointerCapture(id);
       };
+      const limparHoverNomes = () => sala.limparHoverNomes3D();
       const arrastar = (e: PointerEvent) => {
         if (!inicio) {
+          if (sala.nomesAceitamHover3D() && !desenhoRef.current.ativo && mouseRaycast(e))
+            sala.atualizarHoverNomes3D(raycaster);
+          else limparHoverNomes();
           if (desenhoRef.current.ativo) {
             renderer.domElement.style.cursor = 'crosshair';
             return;
@@ -789,6 +798,7 @@ export default function MesaConvidado3D({
         inicio.y = e.clientY;
       };
       const iniciar = (e: PointerEvent) => {
+        limparHoverNomes();
         const modo = cameraRef.current;
         if (e.button !== 0 && e.button !== 1 && e.button !== 2) return;
         e.preventDefault();
@@ -917,6 +927,7 @@ export default function MesaConvidado3D({
       const perderFoco = () => teclas.clear();
       renderer.domElement.addEventListener('pointerdown', iniciar);
       renderer.domElement.addEventListener('pointermove', arrastar);
+      renderer.domElement.addEventListener('pointerleave', limparHoverNomes);
       renderer.domElement.addEventListener('pointerup', terminar);
       renderer.domElement.addEventListener('pointercancel', cancelar);
       renderer.domElement.addEventListener('wheel', roda, { passive: false });
@@ -1134,6 +1145,7 @@ export default function MesaConvidado3D({
         observer.disconnect();
         renderer.domElement.removeEventListener('pointerdown', iniciar);
         renderer.domElement.removeEventListener('pointermove', arrastar);
+        renderer.domElement.removeEventListener('pointerleave', limparHoverNomes);
         cancelarGestoRef.current = () => undefined;
         renderer.domElement.removeEventListener('pointerup', terminar);
         renderer.domElement.removeEventListener('pointercancel', cancelar);

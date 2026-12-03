@@ -1,3 +1,4 @@
+import type { NomeToken3D } from '../lib/nomesTokens3D';
 import * as THREE from 'three';
 import {
   decodificarBlobGifIdle,
@@ -162,6 +163,10 @@ export type Sala3D = {
     ativo?: () => boolean,
   ) => Promise<void>;
   tokenAtingido: (raycaster: THREE.Raycaster) => string | null;
+  configurarNomesTokens3D: (nomes: readonly NomeToken3D[]) => void;
+  nomesAceitamHover3D: () => boolean;
+  atualizarHoverNomes3D: (raycaster: THREE.Raycaster) => void;
+  limparHoverNomes3D: () => void;
   visualizarToken: (id: string, x: number, z: number) => void;
   selecionarToken: (id: string | null) => void;
   selecionarTokens: (ids: readonly string[]) => void;
@@ -2272,7 +2277,81 @@ export function criarSala3D(
     } else largurasNaturais.set(idAvatar, 1.35);
     dimensionarToken(idAvatar, dimensoes3D.get(idAvatar) ?? { largura3D: 100, altura3D: 100 });
   };
+  // Legendas independentes dos standees: não alteram GIFs, picking ou iluminação.
+  const camadaNomes = new THREE.Group();
+  camadaNomes.name = 'nomes-dos-tokens';
+  cena.add(camadaNomes);
+  const nomes3D = new Map<string, { nome: string; modo: NomeToken3D['modo']; sprite: THREE.Sprite }>();
+  let hoverNome3D: string | null = null;
+  const removerNome3D = (id: string) => {
+    const item = nomes3D.get(id);
+    if (!item) return;
+    item.sprite.removeFromParent();
+    item.sprite.material.map?.dispose();
+    item.sprite.material.dispose();
+    nomes3D.delete(id);
+    if (hoverNome3D === id) hoverNome3D = null;
+  };
+  const configurarNomesTokens3D = (lista: readonly NomeToken3D[]) => {
+    const desejados = new Map(lista.filter((n) => !n.ocultarNome && n.modo !== 'oculto' && n.nome.trim())
+      .map((n) => [n.id, n]));
+    for (const [id, item] of nomes3D) {
+      const novo = desejados.get(id);
+      if (!novo || novo.nome !== item.nome) removerNome3D(id);
+    }
+    for (const [id, n] of desejados) {
+      const existente = nomes3D.get(id);
+      if (existente) {
+        existente.modo = n.modo;
+        continue;
+      }
+      const tela = document.createElement('canvas');
+      tela.width = 512;
+      tela.height = 76;
+      const ctx = tela.getContext('2d');
+      if (!ctx) continue;
+      ctx.font = 'bold 38px system-ui, sans-serif';
+      const texto = n.nome.slice(0, 75);
+      const largura = Math.min(500, Math.ceil(ctx.measureText(texto).width) + 32);
+      ctx.fillStyle = 'rgba(15, 13, 18, 0.88)';
+      ctx.beginPath();
+      ctx.roundRect((512 - largura) / 2, 5, largura, 66, 12);
+      ctx.fill();
+      ctx.fillStyle = '#fff2d9';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(texto, 256, 38, largura - 24);
+      const textura = new THREE.CanvasTexture(tela);
+      textura.colorSpace = THREE.SRGBColorSpace;
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: textura, transparent: true, depthWrite: false, depthTest: true, toneMapped: false,
+      }));
+      sprite.scale.set(1.9, 0.282, 1);
+      sprite.renderOrder = 10;
+      sprite.visible = false;
+      camadaNomes.add(sprite);
+      nomes3D.set(id, { nome: n.nome, modo: n.modo, sprite });
+    }
+  };
+  const nomesAceitamHover3D = () => [...nomes3D.values()].some((n) => n.modo === 'hover');
+  const atualizarHoverNomes3D = (raycaster: THREE.Raycaster) => {
+    hoverNome3D = nomesAceitamHover3D() ? tokenAtingido(raycaster) : null;
+  };
+  const limparHoverNomes3D = () => { hoverNome3D = null; };
   const girarParaCamera = (camera: THREE.Camera) => {
+    for (const [id, n] of nomes3D) {
+      const grupo = id === idAvatar ? avatar : outros.get(id)?.grupo;
+      const visual = id === idAvatar ? figura : outros.get(id)?.figura;
+      n.sprite.visible = Boolean(grupo?.visible && tokenEstaVisivel(id) &&
+        (visual?.visible || camadaMiniaturas.vinculoAtivo(id)) &&
+        (n.modo === 'sempre' || hoverNome3D === id));
+      if (!n.sprite.visible || !grupo) continue;
+      // Posiciona a legenda em frente à base, voltada para a câmera ativa.
+      const dx = camera.position.x - grupo.position.x;
+      const dz = camera.position.z - grupo.position.z;
+      const dist = Math.hypot(dx, dz) || 1;
+      n.sprite.position.set(grupo.position.x + dx / dist * 0.72, 0.22, grupo.position.z + dz / dist * 0.72);
+    }
     const dir = new THREE.Vector3().subVectors(camera.position, avatar.position);
     figura.rotation.y = Math.atan2(dir.x, dir.z);
     for (const { grupo, figura: outra } of outros.values()) {
@@ -2312,6 +2391,8 @@ export function criarSala3D(
     atualizarStandeeMiniatura();
   };
   const dispose = () => {
+    for (const id of [...nomes3D.keys()]) removerNome3D(id);
+    camadaNomes.removeFromParent();
     camadaMiniaturas.dispose();
     liberarBarreiras();
     limparGrupo(camadaLuzes);
@@ -2395,6 +2476,10 @@ export function criarSala3D(
     configurarOcultacaoTokens,
     carregarImagemParticipante,
     tokenAtingido,
+    configurarNomesTokens3D,
+    nomesAceitamHover3D,
+    atualizarHoverNomes3D,
+    limparHoverNomes3D,
     visualizarToken,
     selecionarToken,
     selecionarTokens,

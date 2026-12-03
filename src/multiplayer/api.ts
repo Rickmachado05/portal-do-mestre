@@ -47,6 +47,7 @@ export type TokenPublico = {
   animacao?: string;
   topview?: boolean;
   ocultarNome?: boolean;
+  modoNome3D?: import('../lib/nomesTokens3D').ModoNomes3D;
   tamanho?: number;
   largura3D?: number;
   altura3D?: number;

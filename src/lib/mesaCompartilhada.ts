@@ -1,3 +1,4 @@
+import { normalizarModoNomes3D, type ModoNomes3D } from './nomesTokens3D';
 import type { ItemInventario } from '../hexatombe/itensLibrary';
 import type { EfeitoCombate } from '../hexatombe/efeitosCombate';
 /** Leitura compatível de dados compartilhados da Mesa 2D e da Mesa 3D.
@@ -97,6 +98,7 @@ export type CenaMesa = {
   barreiras: BarreiraMapa[];
   fontesLuz: FonteMesa[];
   mostrarMarcadoresLuz?: boolean;
+  modoNomes3D?: ModoNomes3D;
   iluminacao: { ativa: boolean; ambiente: number; colisao: boolean };
   clima: ConfigClima;
   tokens: Record<string, TokenMesa>;
@@ -274,6 +276,7 @@ export function normalizarEstadoCompartilhado(raw: unknown): EstadoMesa {
         barreiras,
         fontesLuz,
         mostrarMarcadoresLuz: c.mostrarMarcadoresLuz !== false,
+        modoNomes3D: normalizarModoNomes3D(c.modoNomes3D),
         permitirDesenhoJogadores: c.permitirDesenhoJogadores !== false,
         desenhos: normalizarDesenhos(c.desenhos),
         marcadores: normalizarMarcadores(c.marcadores),

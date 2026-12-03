@@ -1,3 +1,4 @@
+import { normalizarModoNomes3D, type ModoNomes3D } from '../lib/nomesTokens3D';
 import { miniaturasParaVisaoIndividual3D } from './miniaturasVisaoIndividual3D';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -43,6 +44,7 @@ type Props = {
     nome: string;
     visibilidade: string;
     permitirDesenhoJogadores?: boolean;
+    modoNomes3D?: ModoNomes3D;
     largura?: number;
     altura?: number;
     camadas?: {
@@ -944,6 +946,7 @@ export default function PublicadorMesa({
                 espelhadoX: Boolean(cena.tokens[u.id].espelhadoX),
                 topview: tokensTopview?.[u.id] === true,
                 ocultarNome: Boolean(cena.tokens[u.id].ocultarNome),
+                modoNome3D: normalizarModoNomes3D(cena.modoNomes3D),
                 enquadramento: enquadramentoTokenAtivo(u, cena.tokens[u.id]),
                 idlePausado: parametrosIdleAtivos(u, cena.tokens[u.id]).pausado,
                 idleVelocidade: parametrosIdleAtivos(u, cena.tokens[u.id]).velocidade,

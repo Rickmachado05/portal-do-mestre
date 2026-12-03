@@ -1,3 +1,4 @@
+import { normalizarModoNomes3D, type ModoNomes3D } from './lib/nomesTokens3D';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, FormEvent, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import {
@@ -315,6 +316,7 @@ type Cena = {
   barreiras?: BarreiraMapa[];
   fontesLuz?: FonteLuz[];
   mostrarMarcadoresLuz?: boolean; // Preferência visual do mestre, independente da iluminação.
+  modoNomes3D?: ModoNomes3D;
   iluminacao?: IluminacaoCena;
   grade?: GradeMapa;
   clima?: ConfigClima; // Efeito puramente visual, independente da névoa de exploração.
@@ -634,6 +636,7 @@ function criarCena(nome: string, unidades: Unidade[], antiga = false): Cena {
     barreiras: [],
     fontesLuz: [],
     mostrarMarcadoresLuz: true,
+    modoNomes3D: 'oculto',
     iluminacao: { ativa: false, ambiente: 40, colisao: false },
     grade: { ...GRADE_PADRAO },
     clima: { ...CLIMA_PADRAO },
@@ -699,6 +702,7 @@ function normalizarCena(c: Cena): Cena {
           }))
       : [],
     mostrarMarcadoresLuz: c.mostrarMarcadoresLuz !== false,
+    modoNomes3D: normalizarModoNomes3D(c.modoNomes3D),
     fontesLuz: Array.isArray(c.fontesLuz)
       ? c.fontesLuz
           .filter((l) => l && Number.isFinite(l.x) && Number.isFinite(l.y))
@@ -1945,6 +1949,10 @@ function App() {
       setAlerta('O armazenamento local está cheio ou indisponível. Faça um backup dos dados.');
     }
   }, [campanha]);
+  // Notificar o iframe depois de persistir as preferências da cena.
+  useEffect(() => {
+    if (MODO_3D) enviar3D('preferencias-cena-atualizadas');
+  }, [MODO_3D, cenaAtual.id, cenaAtual.mostrarMarcadoresLuz, cenaAtual.modoNomes3D]);
   // O visualizador roda dentro de um iframe. Avisamos explicitamente quando
   // uma skin muda ou quando o arquivo de imagem é substituído mantendo o mesmo ID.
   // O estado da campanha já foi salvo no efeito acima antes do postMessage.
@@ -6885,6 +6893,22 @@ function App() {
             >
               {cenaAtual.mostrarMarcadoresLuz !== false ? '◉ Visível' : '◯ Oculto'}
             </button>
+          </div>
+          <div className="linha-camada">
+            <span>♙</span>
+            <strong>Nomes dos tokens (3D)</strong>
+            <select
+              aria-label="Exibição dos nomes na mesa 3D"
+              value={normalizarModoNomes3D(cenaAtual.modoNomes3D)}
+              onChange={(e) => {
+                const modo = normalizarModoNomes3D(e.target.value);
+                atualizarCena((c) => ({ ...c, modoNomes3D: modo }));
+              }}
+            >
+              <option value="sempre">Sempre visíveis</option>
+              <option value="hover">Ao passar o mouse</option>
+              <option value="oculto">Ocultos</option>
+            </select>
           </div>
           <div className="linha-camada">
             <span>▧</span>

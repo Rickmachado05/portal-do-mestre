@@ -199,7 +199,8 @@ function normalizarMesa(entrada,midias=new Map(),modelos3D=new Map()){
     const idleVelocidade=[0.5,1,1.5,2].includes(token.idleVelocidade)?token.idleVelocidade:1;
     return [{id,nome,x,y,cor,tipo:token.tipo,travado:token.travado===true,
       topview:token.topview===true,tamanho,largura3D:limite(token.largura3D,40,300,100),altura3D:limite(token.altura3D,40,300,100),rotacao,espelhadoX:token.espelhadoX===true,
-      ocultarNome:token.ocultarNome===true,fundo,enquadramento,
+      ocultarNome:token.ocultarNome===true,
+      modoNome3D:['sempre','hover'].includes(token.modoNome3D)?token.modoNome3D:'oculto',fundo,enquadramento,
       idlePausado:token.idlePausado===true,idleVelocidade,
       ...(imagemToken?{imagem:imagemToken}:{}),...(animacao?{animacao}:{})}];
   });
