@@ -365,3 +365,9 @@
   padding: 9px;
   cursor: pointer;
 }
+
+/* Filtros de entrega, consistentes com os controles do inventário. */
+.imp-inventario-add .imp-item-filtro-entrega{display:grid;gap:5px;min-width:0}
+.imp-inventario-add select{color-scheme:dark;box-sizing:border-box;font:11px Inter,system-ui,sans-serif;cursor:pointer}
+.imp-inventario-add select option,.imp-inventario-add select optgroup{background:#10151d;color:#f2ddbe}
+.imp-inventario-add select:focus-visible{outline:2px solid #d4ae7c;outline-offset:2px}

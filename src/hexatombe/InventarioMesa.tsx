@@ -117,8 +117,8 @@ export default function InventarioMesa({
       </div>
       <div className="imp-inventario-add">
         <label htmlFor={`${idUnico}-imp-item-catalogo`}>Entregar item do catálogo</label>
-        <label>Acervo <select value={escopoEntrega} onChange={e=>{setEscopoEntrega(e.target.value);setCatalogoId('');}}><option value="disponiveis">Campanha e globais</option><option value="campanha">Somente esta campanha</option><option value="globais">Somente globais</option></select></label>
-        <label>Categoria <select value={categoriaEntrega} onChange={e=>{setCategoriaEntrega(e.target.value);setCatalogoId('');}}><option value="todas">Todas as categorias</option>{Object.entries(CATEGORIAS).map(([id,nome])=><option key={id} value={id}>{nome}</option>)}</select></label>
+        <label className="imp-item-filtro-entrega">Acervo <select value={escopoEntrega} onChange={e=>{setEscopoEntrega(e.target.value);setCatalogoId('');}}><option value="disponiveis">Campanha e globais</option><option value="campanha">Somente esta campanha</option><option value="globais">Somente globais</option></select></label>
+        <label className="imp-item-filtro-entrega">Categoria <select value={categoriaEntrega} onChange={e=>{setCategoriaEntrega(e.target.value);setCatalogoId('');}}><option value="todas">Todas as categorias</option>{Object.entries(CATEGORIAS).map(([id,nome])=><option key={id} value={id}>{nome}</option>)}</select></label>
         <select
           id={`${idUnico}-imp-item-catalogo`}
           value={selecionado?.id || ''}

@@ -323,8 +323,8 @@ export default function GestaoItens() {
               </label>
             </div>
             <fieldset className="pm-itens-vinculos"><legend>Campanhas vinculadas</legend><small>Sem vínculo: item global, disponível em qualquer campanha. Selecione uma ou mais campanhas para restringir a entrega.</small>
-              {campanhas.map(c => <label key={c.id}><input type="checkbox" checked={(rascunho.campanhaIds || []).includes(c.id)} onChange={e => mudar('campanhaIds', e.target.checked ? [...(rascunho.campanhaIds || []), c.id] : (rascunho.campanhaIds || []).filter(id => id !== c.id))} />{c.titulo}{c.arquivada ? ' (arquivada)' : ''}</label>)}
-              {!!rascunho.campanhaIds?.length && <button type="button" onClick={() => mudar('campanhaIds', [])}>Tornar global</button>}
+              <div className="pm-itens-vinculos-lista">{campanhas.map(c => <label key={c.id}><input type="checkbox" checked={(rascunho.campanhaIds || []).includes(c.id)} onChange={e => mudar('campanhaIds', e.target.checked ? [...(rascunho.campanhaIds || []), c.id] : (rascunho.campanhaIds || []).filter(id => id !== c.id))} />{c.titulo}{c.arquivada ? ' (arquivada)' : ''}</label>)}</div>
+              {!!rascunho.campanhaIds?.length && <button type="button" className="pm-itens-global" disabled={processando} onClick={() => mudar('campanhaIds', [])}>Tornar global</button>}
             </fieldset>
             {rascunho.efeito !== 'nenhum' && (
               <label>
