@@ -488,7 +488,8 @@ async function aplicar(snapshot: Snapshot): Promise<void> {
 }
 export async function restaurarBackup(prepared: BackupPreparado): Promise<void> {
   await aguardarEstadosSalvos();
-  await validarRegistrosEstado(prepared.snapshot.databases.find(d=>d.name==='hexatombe-mesa-arquivos')?.stores.arquivos??[]);
+  const migrados = await validarRegistrosEstado(prepared.snapshot.databases.find(d=>d.name==='hexatombe-mesa-arquivos')?.stores.arquivos??[]);
+  for (const chave of migrados.keys()) if (Object.hasOwn(prepared.snapshot.local,chave)) fail('Backup contém versões concorrentes do mesmo estado de mesa.');
   // Novo snapshot antes da mudança: usado para tentativa de rollback em caso de falha.
   const original = await capturar();
   try {
