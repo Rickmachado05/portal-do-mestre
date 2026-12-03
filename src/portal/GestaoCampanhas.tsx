@@ -10,6 +10,9 @@ import {
   sistemaDaFicha,
 } from '../hexatombe/sistemasRpg';
 import { excluirArquivo, excluirArquivosPorPrefixo } from '../lib/storage';
+import { arquivarImagemItem } from '../hexatombe/armazenamentoItens';
+import { useImagemItemLocal } from '../hexatombe/useImagemItemLocal';
+import CapaCampanha from './CapaCampanha';
 import {
   atualizarCampanha,
   chaveEstadoCampanha,
@@ -154,6 +157,7 @@ export default function GestaoCampanhas({
   const [pagina, setPagina] = useState(1);
   const [edicao, setEdicao] = useState<CampanhaMeta | null | false>(false);
   const [form, setForm] = useState<CampanhaEntrada>(DEFAULT);
+  const capaPrevia = useImagemItemLocal(form.capa);
   const [salvando, setSalvando] = useState(false);
   const fichasDoSistema = fichas.filter(
     (f) => Boolean(form.sistemaId) && sistemaDaFicha(f.dados) === form.sistemaId,
@@ -244,7 +248,7 @@ export default function GestaoCampanhas({
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const capa = await coverFromFile(file);
+      const capa = await arquivarImagemItem(await coverFromFile(file));
       setForm((s) => ({ ...s, capa }));
     } catch (err) {
       setErro(err instanceof Error ? err.message : 'Não foi possível carregar a capa.');
@@ -361,16 +365,7 @@ export default function GestaoCampanhas({
             const counts = detalhesCampanha(m);
             return (
               <article className={`hp-campaign-card hp-campaign-${m.tema}`} key={m.id}>
-                <div
-                  className="hp-campaign-cover"
-                  style={
-                    m.capa
-                      ? {
-                          backgroundImage: `linear-gradient(to top,#111923d9,transparent),url(${m.capa})`,
-                        }
-                      : undefined
-                  }
-                >
+                <CapaCampanha className="hp-campaign-cover" capa={m.capa} gradiente="linear-gradient(to top,#111923d9,transparent)">
                   <span className="hp-campaign-element">{rotuloSistemaCampanha(m)}</span>
                   <span className="hp-campaign-icon" aria-hidden="true">
                     {m.tema === 'fogo'
@@ -383,7 +378,7 @@ export default function GestaoCampanhas({
                             ? '✧'
                             : '✺'}
                   </span>
-                </div>
+                </CapaCampanha>
                 <div className="hp-campaign-content">
                   <h2>{m.titulo}</h2>
                   <span className="hp-modo-cartao">
@@ -789,7 +784,7 @@ export default function GestaoCampanhas({
                   </button>
                 )}
               </div>
-              {form.capa && <img src={form.capa} alt="Prévia da capa" />}
+              {capaPrevia && <img src={capaPrevia} alt="Prévia da capa" />}
             </div>
             <fieldset className="hp-campaign-characters">
               <legend>Personagens vinculados ({form.fichaIds.length})</legend>

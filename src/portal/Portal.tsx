@@ -1,3 +1,5 @@
+import CapaCampanha from './CapaCampanha';
+import { useImagemItemLocal } from '../hexatombe/useImagemItemLocal';
 import { useCallback, useEffect, useState } from 'react';
 import { listarFichas, papelDaFicha, type FichaRegistro } from '../hexatombe/fichasLibrary';
 import { listDiceCollections, type SavedDiceCollection } from '../hexatombe/diceCollections';
@@ -144,6 +146,7 @@ export default function Portal() {
     .filter((m) => !m.arquivada)
     .sort((a, b) => ultimaAtividade(b).localeCompare(ultimaAtividade(a)));
   const ultimaMesa = campanhasAtivas[0];
+  const ultimaCapa = useImagemItemLocal(ultimaMesa?.capa);
   const destinoMesa = ultimaMesa ? urlMesaCampanha(ultimaMesa.id) : '/mesas/';
   return (
     <div className="hx-portal gm-portal">
@@ -213,9 +216,9 @@ export default function Portal() {
                 <div
                   className="gm-featured-cover"
                   style={
-                    ultimaMesa?.capa
+                    ultimaCapa
                       ? {
-                          backgroundImage: `linear-gradient(180deg,#121b2260,#10161df5),url(${ultimaMesa.capa})`,
+                          backgroundImage: `linear-gradient(180deg,#121b2260,#10161df5),url(${ultimaCapa})`,
                         }
                       : undefined
                   }
@@ -323,12 +326,7 @@ export default function Portal() {
                 {campanhasAtivas.length ? (
                   campanhasAtivas.slice(0, 3).map((m) => (
                     <article className="gm-campaign-line" key={m.id}>
-                      <div
-                        className="gm-campaign-thumb"
-                        style={m.capa ? { backgroundImage: `url(${m.capa})` } : undefined}
-                      >
-                        ✥
-                      </div>
+                      <CapaCampanha className="gm-campaign-thumb" capa={m.capa}>✥</CapaCampanha>
                       <div>
                         <strong>{m.titulo}</strong>
                         <small>

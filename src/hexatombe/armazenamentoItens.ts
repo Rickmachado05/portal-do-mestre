@@ -42,6 +42,24 @@ export async function prepararImagensInventario<T extends { imagem?: string; ima
   const [imagem, imagemConteudo] = await Promise.all([arquivarImagemItem(item.imagem), arquivarImagemItem(item.imagemConteudo)]);
   return { ...item, imagem, imagemConteudo };
 }
+export async function otimizarCapasLocais(): Promise<number> {
+  const chave = 'hexatombe-campanhas-v1';
+  const original = localStorage.getItem(chave);
+  if (!original) return 0;
+  const indice = JSON.parse(original);
+  if (!Array.isArray(indice?.items)) return 0;
+  let alteradas = 0;
+  for (const campanha of indice.items) {
+    if (!campanha || typeof campanha !== 'object' || !campanha.capa) continue;
+    const capa = await arquivarImagemItem(campanha.capa);
+    if (capa !== campanha.capa) { campanha.capa = capa; alteradas++; }
+  }
+  if (!alteradas) return 0;
+  if (localStorage.getItem(chave) !== original) throw new Error('O índice de campanhas mudou. Feche as outras abas e tente novamente.');
+  localStorage.setItem(chave, JSON.stringify(indice));
+  window.dispatchEvent(new Event('hexatombe-campaigns-changed'));
+  return alteradas;
+}
 export function chavesCampanhasLocais(): string[] {
   return Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i) || '')
     .filter((k) => k === 'hexatombe-mesa-v1' || k.startsWith('hexatombe-mesa-v2:'));

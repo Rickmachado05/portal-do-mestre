@@ -63,8 +63,8 @@ function sanitize(item: unknown): CampanhaMeta | null {
     tema,
     capa:
       typeof item.capa === 'string' &&
-      /^data:image\/(jpeg|png|webp);base64,/.test(item.capa) &&
-      item.capa.length < 700_000
+      (/^biblioteca:imagem-item:[a-f0-9]{64}$/.test(item.capa) ||
+        (/^data:image\/(jpeg|png|webp);base64,/.test(item.capa) && item.capa.length < 700_000))
         ? item.capa
         : undefined,
     criadaEm: typeof item.criadaEm === 'string' ? item.criadaEm : now(),

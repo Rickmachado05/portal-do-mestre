@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { otimizarInventariosLocais, chavesCampanhasLocais } from '../hexatombe/armazenamentoItens';
+import { otimizarTokensLocais } from '../lib/storage';
+import { otimizarCapasLocais } from '../hexatombe/armazenamentoItens';
 type Medicao = { uso?: number; cota?: number; persistente?: boolean; local: number; campanhas: number; dadosMesas: number };
 const formato = (n?: number) => n === undefined ? 'Indisponível' : n >= 1024 ** 3
   ? (n / 1024 ** 3).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + ' GB'
@@ -45,8 +47,12 @@ export default function PainelArmazenamento({ bloqueado }: { bloqueado: boolean 
         if (!window.confirm('Faça um backup e feche as outras abas do Portal, principalmente as mesas. Otimizar as imagens dos inventários e do Diário agora?')) return;
         void executar(async () => { const r = await otimizarInventariosLocais(); return r.campanhas + ' campanha(s) otimizada(s), ' + r.imagens + ' referência(s) criada(s). Espaço estimado liberado no localStorage: ' + formato(r.caracteres * 2) + '. Campanhas alteradas durante a operação e ignoradas: ' + r.ignoradas + '.'; });
       }}>Otimizar inventários e Diário</button>
+      <button type="button" disabled={ocupado || bloqueado} onClick={() => {
+        if (!window.confirm('Faça um backup e feche as demais abas e mesas antes de otimizar os tokens e capas. Continuar?')) return;
+        void executar(async () => { const r = await otimizarTokensLocais(); const capas = await otimizarCapasLocais(); return r.convertidos + ' arquivo(s) de token convertido(s), ' + capas + ' capa(s) arquivada(s). Binários de token sem referência removidos: ' + formato(r.liberados) + '.'; });
+      }}>Otimizar tokens e capas</button>
     </div>
-    <small>A otimização dos inventários e do Diário preserva o conteúdo e só substitui imagens por referências depois de gravá-las no IndexedDB. Feche as outras abas antes de executar. Não remove arquivos antigos automaticamente.</small>
+    <small>A otimização dos inventários e do Diário preserva o conteúdo e só substitui imagens por referências depois de gravá-las no IndexedDB. Feche as outras abas antes de executar. A otimização de tokens remove apenas binários sem referências; os demais arquivos permanecem preservados.</small>
     {mensagem && <p role="status">{mensagem}</p>}
   </article>;
 }

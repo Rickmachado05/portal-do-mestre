@@ -23,6 +23,8 @@ export default function BibliotecaTokens({ onAplicar, onGuardarAtual, tipo = 'to
   const [idPrevia, setIdPrevia] = useState<string | null>(null);
   const [urlPrevia, setUrlPrevia] = useState<string | null>(null);
   const [nome, setNome] = useState('');
+  const [busca, setBusca] = useState('');
+  const [pagina, setPagina] = useState(1);
   const [velocidade, setVelocidade] = useState(1);
   const [pausado, setPausado] = useState(false);
   const [ocupado, setOcupado] = useState(false);
@@ -65,8 +67,11 @@ export default function BibliotecaTokens({ onAplicar, onGuardarAtual, tipo = 'to
     }
   };
   const itens = lista.filter(
-    (t) => filtro === 'todos' || (filtro === 'animados' ? t.animado : !t.animado),
+    (t) => (filtro === 'todos' || (filtro === 'animados' ? t.animado : !t.animado)) && t.nome.toLocaleLowerCase('pt-BR').includes(busca.toLocaleLowerCase('pt-BR').trim()),
   );
+  const totalPaginas = Math.max(1, Math.ceil(itens.length / 24));
+  const paginaAtual = Math.min(pagina, totalPaginas);
+  useEffect(() => { setPagina(1); setIdPrevia(null); }, [busca, filtro]);
   return (
     <section
       className="biblioteca-idle-mestre biblioteca-tokens-mestre"
@@ -142,6 +147,7 @@ export default function BibliotecaTokens({ onAplicar, onGuardarAtual, tipo = 'to
         />
       </div>
       <div className="biblioteca-idle-config">
+        <label>Buscar token <input className="campo" value={busca} placeholder="Nome do token" onChange={e => setBusca(e.target.value)} /></label>
         <label>
           Mostrar{' '}
           <select
@@ -183,7 +189,7 @@ export default function BibliotecaTokens({ onAplicar, onGuardarAtual, tipo = 'to
         </p>
       ) : (
         <div className="biblioteca-idle-lista">
-          {itens.map((token) => (
+          {itens.slice((paginaAtual - 1) * 24, paginaAtual * 24).map((token) => (
             <article className="biblioteca-idle-cartao" key={token.id}>
               <div className="biblioteca-idle-preview">
                 {idPrevia === token.id && urlPrevia ? (
@@ -247,8 +253,9 @@ export default function BibliotecaTokens({ onAplicar, onGuardarAtual, tipo = 'to
           ))}
         </div>
       )}
+      {totalPaginas > 1 && <div className="biblioteca-idle-config"><button type="button" disabled={paginaAtual === 1} onClick={() => { setPagina(paginaAtual - 1); setIdPrevia(null); }}>Anterior</button><span>{paginaAtual} / {totalPaginas} · {itens.length} tokens</span><button type="button" disabled={paginaAtual === totalPaginas} onClick={() => { setPagina(paginaAtual + 1); setIdPrevia(null); }}>Próxima</button></div>}
       <p className="aviso-pequeno">
-        A biblioteca antiga de idles foi preservada. Cada aplicação cria uma cópia própria. GIF: até
+        A biblioteca antiga de idles foi preservada. As aplicações têm referências independentes e compartilham os arquivos idênticos. GIF: até
         4 MB, 512×512 e 40 quadros. Imagens estáticas: até 8 MB. Limite de acervo: 1 GB. Os
         recursos são incluídos no backup completo.
       </p>
