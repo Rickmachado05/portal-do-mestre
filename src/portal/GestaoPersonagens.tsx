@@ -99,6 +99,23 @@ export default function GestaoPersonagens({ fichas, campanhas, onChange }: Props
     papel: PapelFicha;
     registro?: FichaRegistro;
   } | null>(null);
+  // Links antigos do criador devem abrir o registro manual no editor do mestre.
+  const editarPendente = useRef(new URLSearchParams(window.location.search).get('editar'));
+  useEffect(() => {
+    const id = editarPendente.current;
+    if (!id) return;
+    const registro = fichas.find((f) => f.id === id);
+    if (!registro) return;
+    editarPendente.current = null;
+    const url = new URL(window.location.href);
+    url.searchParams.delete('editar');
+    window.history.replaceState(window.history.state, '', url);
+    const papel = papelDaFicha(registro.dados);
+    if (papel !== 'jogador' && !registro.dados.impeto) {
+      setPapelFiltro(papel);
+      setEditorMestre({ papel, registro });
+    }
+  }, [fichas]);
   const [pagina, setPagina] = useState(1);
   const [selecionada, setSelecionada] = useState<FichaRegistro | null>(null);
   const [abaDetalhes, setAbaDetalhes] = useState<AbaDetalhes>('resumo');
@@ -1165,7 +1182,7 @@ export default function GestaoPersonagens({ fichas, campanhas, onChange }: Props
                     setSelecionada(null);
                   }}
                 >
-                  Editar ficha
+                  Editar no Portal do Mestre
                 </button>
               )}
               <button
@@ -1187,7 +1204,7 @@ export default function GestaoPersonagens({ fichas, campanhas, onChange }: Props
                   ↓ JSON original do criador
                 </button>
               )}
-              {sistemaDaFicha(selecionada.dados) === 'impeto' && (!selecionada.dados.impeto || selecionada.dados.impeto.escala==='universal-v1') && (
+              {sistemaDaFicha(selecionada.dados) === 'impeto' && (selecionada.dados.impeto?.escala === 'universal-v1' || (papelDaFicha(selecionada.dados) === 'jogador' && !selecionada.dados.impeto)) && (
                 <a
                   className="hp-button hp-button-primary"
                   href={`/criador/?ficha=${encodeURIComponent(selecionada.id)}`}
