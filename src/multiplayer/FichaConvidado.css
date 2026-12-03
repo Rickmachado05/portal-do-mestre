@@ -251,3 +251,5 @@
     overflow: visible;
   }
 }
+
+.pm-ficha-defesas{display:flex;flex-direction:column;align-items:stretch;gap:4px;flex-shrink:0}.pm-ficha-defesas .selo-ca{white-space:nowrap}.pm-ficha-defesas .pm-ficha-escudo{color:#9ed6e7;border-color:#507e96}.pm-jogo-ficha-mestre .imp-escudo{width:100%;box-sizing:border-box;padding:10px;border:1px solid #507e96;border-radius:9px;background:#17334466}.pm-jogo-ficha-mestre .imp-escudo-cabecalho{display:flex;justify-content:space-between;gap:8px;color:#a7d6e5;font-size:11px}.pm-jogo-ficha-mestre .imp-escudo p{font-size:11px;line-height:1.5;margin:6px 0 0;color:#aabac6}

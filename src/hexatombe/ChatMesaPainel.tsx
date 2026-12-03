@@ -26,6 +26,7 @@ import {
   type ResumoSala,
 } from '../multiplayer/api';
 import './ChatMesa.css';
+import { useFotoMestreLocal } from '../portal/fotoMestre';
 
 type PersonagemChat = {
   id: string;
@@ -93,6 +94,7 @@ export default function ChatMesa({
   );
   const credencial = credencialProp || credencialMestre;
   const online = Boolean(credencial);
+  const fotoMestreLocal = useFotoMestreLocal(credencial?.papel !== 'convidado');
   const [sala, setSala] = useState<ResumoSala | null>(null);
   const [mensagensOnline, setMensagensOnline] = useState<MensagemChatSala[]>([]);
   const [status, setStatus] = useState<'conectado' | 'reconectando'>('reconectando');
@@ -178,17 +180,18 @@ export default function ChatMesa({
   const retrato = (identidade: string) => personagens.find((u) => u.id === identidade);
   const iconeAutor = (identidade: string, nome: string, fotoExtra?: string, corExtra?: string) => {
     const perfil = retrato(identidade);
-    const foto = perfil?.foto || fotoExtra;
+    const mestre = identidade === 'mestre' || participantes.some(p=>p.id===identidade && p.papel==='mestre');
+    const foto = mestre ? (fotoMestreLocal || participantes.find(p=>p.papel==='mestre')?.foto || fotoExtra) : (perfil?.foto || fotoExtra);
     return (
       <span
-        className={`pm-chat-avatar ${identidade === 'mestre' ? 'pm-chat-avatar-mestre' : ''}`}
+        className={`pm-chat-avatar ${mestre ? 'pm-chat-avatar-mestre' : ''}`}
         style={{ borderColor: perfil?.cor || corExtra || '#ae9169' }}
         aria-hidden="true"
       >
         {foto ? (
           <ImagemRetrato src={foto} alt="" ajuste={perfil?.enquadramento} />
         ) : (
-          <span>{identidade === 'mestre' ? '✦' : nome.slice(0, 1).toUpperCase()}</span>
+          <span>{mestre ? '✦' : nome.slice(0, 1).toUpperCase()}</span>
         )}
       </span>
     );
@@ -221,7 +224,7 @@ export default function ChatMesa({
           ...(m.destinatarioId
             ? { destinatarioId: m.destinatarioId, destinatarioNome: m.destinatarioNome }
             : {}),
-          avatarId: m.persona?.id || m.personagemId || autorPessoa?.personagemId || m.autorId,
+          avatarId: m.persona?.id || (autorPessoa?.papel === 'mestre' ? 'mestre' : m.personagemId || autorPessoa?.personagemId || m.autorId),
           avatarFoto: m.persona?.foto,
           avatarCor: m.persona?.cor,
         };

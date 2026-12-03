@@ -2,6 +2,7 @@ import { normalizarModoNomes3D, type ModoNomes3D } from '../lib/nomesTokens3D';
 import { miniaturasParaVisaoIndividual3D } from './miniaturasVisaoIndividual3D';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useFotoMestreLocal, miniaturaFotoMestre } from '../portal/fotoMestre';
 import './Multiplayer.css';
 import {
   assinarPresenca,
@@ -262,6 +263,20 @@ export default function PublicadorMesa({
   const rolagensRef = useRef(onRolagensMultiplayer);
   rolagensRef.current = onRolagensMultiplayer;
   const [revisaoSala, setRevisaoSala] = useState(0);
+  const fotoMestre = useFotoMestreLocal();
+  useEffect(() => {
+    const cred = lerCredencial(chaveMestre(campanhaId));
+    if (!cred || cred.papel !== 'mestre') return;
+    const controlador = new AbortController();
+    void (async () => {
+      try {
+        const foto = fotoMestre ? await miniaturaFotoMestre(fotoMestre) : null;
+        if (controlador.signal.aborted) return;
+        await solicitar(`${urlSala(cred.codigo)}/perfil-mestre`,{method:'POST', headers:autorizar(cred.token),body:JSON.stringify({foto}),signal:controlador.signal});
+      } catch { /* Auxiliares antigos continuam compatíveis, apenas sem avatar remoto. */ }
+    })();
+    return () => controlador.abort();
+  },[campanhaId,revisaoSala,fotoMestre]);
   // A Mesa 3D usa a mesma estrutura de cena do mestre (roomScene.ts).
   // O iframe 3D persiste no mesmo domínio; storage + conferência leve mantém
   // a publicação sincronizada sem recriar a GPU nem retransmitir mapas à toa.

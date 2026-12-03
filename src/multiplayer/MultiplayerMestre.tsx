@@ -1,4 +1,5 @@
 import {useEffect,useState,useRef} from 'react';
+import { useFotoMestreLocal } from '../portal/fotoMestre';
 import {aguardarVideoRolagem} from './videoRolagem';
 import {assinarDadosAoVivo,receberEventoDadosAoVivo,type DadosAoVivoRecebidos} from './dadosAoVivo';
 import DadosAoVivoOverlay from './DadosAoVivoOverlay';
@@ -19,6 +20,7 @@ type Props={campanhaId:string;campanha:string;modo?:'cartao'|'cabecalho'};
 /** O mestre guarda a credencial na sessão da aba; ela acompanha a navegação entre as mesas. */
 export default function MultiplayerMestre({campanhaId,campanha,modo='cabecalho'}:Props){
   const chave=chaveMestre(campanhaId);
+  const fotoMestre = useFotoMestreLocal();
   const [aberto,setAberto]=useState(false);
   const [credencial,setCredencial]=useState<CredencialSala|null>(()=>lerCredencial(chave));
   const [sala,setSala]=useState<ResumoSala|null>(null);
@@ -292,7 +294,7 @@ export default function MultiplayerMestre({campanhaId,campanha,modo='cabecalho'}
           <button type="button" className="pm-mp-copiar" onClick={()=>void copiar()}>{copiado?'✓ Link copiado':'▣ Copiar link'}</button>
           <div className="pm-mp-lista-titulo"><h3>Participantes</h3><span>{convidados.filter(p=>p.conectado).length} online</span></div>
           <ul className="pm-mp-participantes">
-            {(sala?.participantes||[]).map(p=><li key={p.id}><i className={p.conectado?'online':''}/><span>{p.apelido}</span><small>{p.papel==='mestre'?'Mestre':p.conectado?'Conectado':'Desconectado'}</small></li>)}
+            {(sala?.participantes||[]).map(p=><li key={p.id}><i className={p.conectado?'online':''}/>{p.papel==='mestre'&&(fotoMestre||p.foto)&&<img className="pm-mp-avatar-mestre" src={fotoMestre||p.foto} alt=""/>}<span>{p.apelido}</span><small>{p.papel==='mestre'?'Mestre':p.conectado?'Conectado':'Desconectado'}</small></li>)}
           </ul>
           <div className="pm-mp-atribuicoes">
             <h3>Personagens e fichas dos convidados</h3>

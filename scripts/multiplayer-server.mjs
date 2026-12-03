@@ -539,6 +539,7 @@ export function criarAplicacaoMultiplayer({diretorioPersistencia=null,diretorioP
     return [...sala.pessoas.values()].map(p=>({
       id:p.id,apelido:p.apelido,papel:p.papel,conectado:p.conexoes.size>0,
       personagemId:p.personagemId||null,personagemNome:nomePersonagemAtribuido(sala,p),
+      ...(p.papel==='mestre'&&p.foto?{foto:p.foto}:{}),
     }));
   }
   function snapshot(sala){
@@ -832,7 +833,7 @@ export function criarAplicacaoMultiplayer({diretorioPersistencia=null,diretorioP
       }catch(e){erro(res,400,e.message);}
       return;
     }
-    const m=rota.match(/^\/api\/multiplayer\/salas\/([A-Z2-9]{8})(?:\/(entrar|eu|eventos|sair|encerrar|mesa|ambiente|posicoes|ficha|fichas|inventario|inventarios|item|pedidos-itens|validar-item|resultado-item|diario|diario-personagem|atribuir|mover|bloqueio-arrasto|previa-3d|desenho|rolagens|rolar|chat|dados-ao-vivo|musica|musicas\/[a-f0-9-]{36}|midias|midias\/[a-f0-9]{32}|modelos3d\/mini-[a-zA-Z0-9-]{6,90}|rolagens\/[a-zA-Z0-9._-]{1,90}\/video))?$/);
+    const m=rota.match(/^\/api\/multiplayer\/salas\/([A-Z2-9]{8})(?:\/(entrar|eu|eventos|sair|encerrar|mesa|ambiente|posicoes|ficha|fichas|inventario|inventarios|item|pedidos-itens|validar-item|resultado-item|diario|diario-personagem|atribuir|mover|bloqueio-arrasto|previa-3d|desenho|rolagens|rolar|chat|perfil-mestre|dados-ao-vivo|musica|musicas\/[a-f0-9-]{36}|midias|midias\/[a-f0-9]{32}|modelos3d\/mini-[a-zA-Z0-9-]{6,90}|rolagens\/[a-zA-Z0-9._-]{1,90}\/video))?$/);
     if(!m){erro(res,404,'Rota inexistente.');return;}
     const sala=salas.get(m[1]);
     if(!sala){erro(res,404,'Esta sala não existe ou foi encerrada.');return;}
@@ -1391,6 +1392,19 @@ export function criarAplicacaoMultiplayer({diretorioPersistencia=null,diretorioP
         }}
         publicarDiarios(sala);enviar(res,200,{ok:true,pagina:novo});
       }catch(e){erro(res,400,e.message||'Não foi possível editar o documento.');}
+      return;
+    }
+    if(req.method==='POST' && acao==='perfil-mestre'){
+      if(pessoa.papel!=='mestre'){erro(res,403,'Somente o mestre pode atualizar sua foto.');return;}
+      try{
+        const corpo=await lerJson(req,30_000);
+        const foto=corpo?.foto;
+        if(foto!==null&&(typeof foto!=='string'||foto.length>25_000||!/^data:image\/(?:webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(foto))){
+          erro(res,400,'Foto de perfil inválida.');return;
+        }
+        if((pessoa.foto||null)!==foto){pessoa.foto=foto;publicar(sala);}
+        enviar(res,200,{ok:true});
+      }catch(e){erro(res,400,e.message);}
       return;
     }
     if(req.method==='GET' && acao==='chat'){

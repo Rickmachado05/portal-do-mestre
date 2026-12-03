@@ -9,6 +9,7 @@ export type ParticipanteSala = {
   conectado: boolean;
   personagemId: string | null;
   personagemNome?: string | null;
+  foto?: string;
 };
 export type ResumoSala = {
   codigo: string;

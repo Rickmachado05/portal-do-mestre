@@ -47,6 +47,26 @@ export async function removerFotoMestre(id: string) {
   await atualizarBlobsAtomico([chave(id),chaveOriginal(id),chaveAjuste(id)].map(chave => ({chave,blob:null})));
   notificar();
 }
+export function useFotoMestreLocal(ativo = true) {
+  const [id,setId] = useState<string>();
+  useEffect(() => {
+    if (!ativo) { setId(undefined); return; }
+    const atualizar = () => { try { const p = JSON.parse(localStorage.getItem('portal-mestre-perfil-v1') || 'null'); setId(typeof p?.id === 'string' ? p.id : undefined); } catch { setId(undefined); } };
+    atualizar(); window.addEventListener(EVENTO_PERFIL_MESTRE, atualizar); window.addEventListener('storage', atualizar);
+    return () => { window.removeEventListener(EVENTO_PERFIL_MESTRE, atualizar); window.removeEventListener('storage', atualizar); };
+  },[ativo]);
+  return useFotoMestre(ativo ? id : undefined);
+}
+/** Somente o avatar reduzido é enviado à sala, nunca o original ou os ajustes privados. */
+export async function miniaturaFotoMestre(url: string): Promise<string> {
+  const img = new Image(); img.src = url; await img.decode();
+  const canvas = document.createElement('canvas'); canvas.width = canvas.height = 96;
+  const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('Miniatura indisponível.');
+  ctx.drawImage(img,0,0,96,96);
+  const data = canvas.toDataURL('image/webp',.75);
+  if (data.length > 25000 || !/^data:image\/(webp|png|jpeg);base64,/.test(data)) throw new Error('Miniatura inválida.');
+  return data;
+}
 export function useFotoMestre(id?: string) {
   const [foto,setFoto] = useState<{ id: string; url: string }>();
   useEffect(() => {
