@@ -6720,6 +6720,7 @@ export default function Mesa3DPrototipo() {
                       <p>Selecione um personagem cadastrado para administrar itens.</p>
                     ) : (
                       <InventarioMesa
+                        campanhaId={campanhaId}
                         nome={nomeSelecionado.nome}
                         itens={nomeSelecionado.itens}
                         usaRegrasImpeto={usaImpeto}

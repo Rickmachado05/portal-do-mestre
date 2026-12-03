@@ -38,12 +38,13 @@ const inicial: Rascunho = {
 
 type Props = {
   personagemNome: string;
+  campanhaId?: string;
   onCriado: (item: ModeloItem, quantidade: number) => void;
   onFechar: () => void;
 };
 
 /** Editor em portal: não é recortado nem comprimido pela janela de inventário. */
-export default function ModalCriarItem({ personagemNome, onCriado, onFechar }: Props) {
+export default function ModalCriarItem({ personagemNome, campanhaId, onCriado, onFechar }: Props) {
   const tituloId = useId();
   const nomeRef = useRef<HTMLInputElement>(null);
   const [rascunho, setRascunho] = useState<Rascunho>({ ...inicial });
@@ -95,6 +96,7 @@ export default function ModalCriarItem({ personagemNome, onCriado, onFechar }: P
     try {
       const item = await salvarItem({
         ...rascunho,
+        campanhaIds: campanhaId ? [campanhaId] : [],
         nome: rascunho.nome.trim(),
         efeito: rascunho.categoria === 'documento' ? 'nenhum' : rascunho.efeito,
         valor: rascunho.categoria === 'documento' ? '' : rascunho.valor.trim(),

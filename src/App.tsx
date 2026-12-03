@@ -7969,6 +7969,7 @@ function App() {
                 <section aria-label="Inventário da ficha" className="hx-ficha-painel">
                   <InventarioMesa
                     key={`ficha-${selecionado.id}`}
+                    campanhaId={CAMPAIGN_ID}
                     nome={selecionado.nome}
                     itens={selecionado.itens || []}
                     usaRegrasImpeto={usaRegrasImpeto}
@@ -8631,6 +8632,7 @@ function App() {
         {selecionado ? (
           <InventarioMesa
             key={selecionado.id}
+            campanhaId={CAMPAIGN_ID}
             nome={selecionado.nome}
             itens={selecionado.itens || []}
             usaRegrasImpeto={usaRegrasImpeto}

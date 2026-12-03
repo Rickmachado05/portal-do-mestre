@@ -212,9 +212,7 @@ export default function FichaConvidado({
             </div>
           ))}
         </div>
-        <span className="selo-ca">
-          CA <b>{ficha.ca}</b>
-        </span>
+        <div className="pm-ficha-defesas"><span className="selo-ca">CA <b>{ficha.ca}</b></span><span className="selo-ca pm-ficha-escudo" title="Escudo temporário: absorve dano antes do HP">⬡ <b>{ficha.escudo ?? 0}</b></span></div>
       </header>
       <nav className="hx-ficha-abas" aria-label="Abas da ficha do jogador">
         {(
@@ -243,6 +241,7 @@ export default function FichaConvidado({
             className="hx-ficha-painel pm-jogo-atributos-limpos"
             aria-label="Condições e efeitos ativos do personagem"
           >
+            <section className="imp-escudo" aria-label="Escudo temporário"><div className="imp-escudo-cabecalho"><span>⬡ ESCUDO TEMPORÁRIO</span><strong>{ficha.escudo ?? 0}<small> pontos</small></strong></div><p>Proteção absorvida antes do HP. O mestre controla a duração e o valor do escudo.</p></section>
             {ficha.condicoes && ficha.condicoes.length > 0 && (
               <section className="pm-jogo-condicoes">
                 <strong>Buffs, debuffs e condições</strong>

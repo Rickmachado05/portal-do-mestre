@@ -4,6 +4,7 @@ import {
   CATEGORIAS,
   EFEITOS,
   listarItens,
+  itemDisponivelNaCampanha, vinculosItem,
   type CategoriaItem,
   type ItemInventario,
   type ModeloItem,
@@ -14,6 +15,7 @@ import ModalCriarItem from './ModalCriarItem';
 import './InventarioMesa.css';
 
 type Props = {
+  campanhaId: string;
   nome: string;
   itens: ItemInventario[];
   usaRegrasImpeto: boolean;
@@ -25,6 +27,7 @@ type Props = {
   onRemover: (id: string) => void;
 };
 export default function InventarioMesa({
+  campanhaId,
   nome,
   itens,
   usaRegrasImpeto,
@@ -38,6 +41,8 @@ export default function InventarioMesa({
   const idUnico = useId();
   const [catalogo, setCatalogo] = useState<ModeloItem[]>([]);
   const [catalogoId, setCatalogoId] = useState('');
+  const [categoriaEntrega, setCategoriaEntrega] = useState('todas');
+  const [escopoEntrega, setEscopoEntrega] = useState('disponiveis');
   const [entregando, setEntregando] = useState(false);
   const [erroEntrega, setErroEntrega] = useState('');
   const entregaRef = useRef(false);
@@ -99,10 +104,8 @@ export default function InventarioMesa({
       window.removeEventListener('portal-mestre-itens-alterados', refresh);
     };
   }, []);
-  const selecionado = useMemo(
-    () => catalogo.find((x) => x.id === catalogoId),
-    [catalogo, catalogoId],
-  );
+  const disponiveis = useMemo(() => catalogo.filter(x => itemDisponivelNaCampanha(x,campanhaId,escopoEntrega !== 'campanha') && (escopoEntrega !== 'globais' || vinculosItem(x).length === 0) && (categoriaEntrega === 'todas' || x.categoria === categoriaEntrega)).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')), [catalogo,campanhaId,escopoEntrega,categoriaEntrega]);
+  const selecionado = disponiveis.find(x=>x.id===catalogoId);
   return (
     <div className="imp-inventario">
       <div className="imp-inventario-intro">
@@ -114,17 +117,15 @@ export default function InventarioMesa({
       </div>
       <div className="imp-inventario-add">
         <label htmlFor={`${idUnico}-imp-item-catalogo`}>Entregar item do catálogo</label>
+        <label>Acervo <select value={escopoEntrega} onChange={e=>{setEscopoEntrega(e.target.value);setCatalogoId('');}}><option value="disponiveis">Campanha e globais</option><option value="campanha">Somente esta campanha</option><option value="globais">Somente globais</option></select></label>
+        <label>Categoria <select value={categoriaEntrega} onChange={e=>{setCategoriaEntrega(e.target.value);setCatalogoId('');}}><option value="todas">Todas as categorias</option>{Object.entries(CATEGORIAS).map(([id,nome])=><option key={id} value={id}>{nome}</option>)}</select></label>
         <select
           id={`${idUnico}-imp-item-catalogo`}
-          value={catalogoId}
+          value={selecionado?.id || ''}
           onChange={(e) => setCatalogoId(e.target.value)}
         >
           <option value="">Selecione um item…</option>
-          {catalogo.map((x) => (
-            <option value={x.id} key={x.id}>
-              {x.nome} · {CATEGORIAS[x.categoria]}
-            </option>
-          ))}
+          {Object.entries(CATEGORIAS).map(([id,nome])=>{const grupo=disponiveis.filter(x=>x.categoria===id);return grupo.length ? <optgroup key={id} label={nome}>{grupo.map(x=><option value={x.id} key={x.id}>{x.nome}{vinculosItem(x).length===0?' · Global':''}</option>)}</optgroup> : null;})}
         </select>
         {selecionado && (
           <div className="imp-item-previsualizacao">
@@ -370,6 +371,7 @@ export default function InventarioMesa({
       {novoRapido && (
         <ModalCriarItem
           personagemNome={nome}
+          campanhaId={campanhaId}
           onCriado={(item, quantidade) => {
             setCatalogo((lista) => [...lista.filter((x) => x.id !== item.id), item]);
             setCatalogoId(item.id);

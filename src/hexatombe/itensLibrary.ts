@@ -31,6 +31,8 @@ export type ModeloItem = {
   /** Vínculo de origem para atualizar o item do catálogo sem gerar duplicatas. */
   origemDiarioId?: string;
   origemCampanhaId?: string;
+  /** Ausente = item global; vínculos restringem o catálogo de entrega. */
+  campanhaIds?: string[];
   criadoEm: string;
   atualizadoEm: string;
 };
@@ -103,6 +105,7 @@ function validar(value: unknown): ModeloItem | null {
     ...(typeof value.origemCampanhaId === 'string' && value.origemCampanhaId.length <= 140
       ? { origemCampanhaId: value.origemCampanhaId }
       : {}),
+    ...(Array.isArray(value.campanhaIds) ? { campanhaIds: [...new Set(value.campanhaIds.filter((id): id is string => typeof id === 'string' && /^(principal|camp-[a-zA-Z0-9-]+)$/.test(id)))] } : {}),
     criadoEm: texto(value.criadoEm, 40) || new Date().toISOString(),
     atualizadoEm: texto(value.atualizadoEm, 40) || new Date().toISOString(),
   };
@@ -171,7 +174,7 @@ export async function salvarItem(
     | 'conteudo'
     | 'imagemConteudo'
   > &
-    Partial<Pick<ModeloItem, 'origemDiarioId' | 'origemCampanhaId'>>,
+    Partial<Pick<ModeloItem, 'origemDiarioId' | 'origemCampanhaId' | 'campanhaIds'>>,
   itemId?: string,
 ): Promise<ModeloItem> {
   return comCatalogo(async () => {
@@ -194,6 +197,7 @@ export async function salvarItem(
     ...dadosValidados,
     origemDiarioId: dados.origemDiarioId ?? anterior?.origemDiarioId,
     origemCampanhaId: dados.origemCampanhaId ?? anterior?.origemCampanhaId,
+    campanhaIds: dados.campanhaIds ?? anterior?.campanhaIds ?? (dados.origemCampanhaId ? [dados.origemCampanhaId] : undefined),
     id: anterior?.id || novoId(),
     criadoEm: anterior?.criadoEm || agora,
     atualizadoEm: agora,
@@ -217,6 +221,11 @@ export function excluirItem(id: string): Promise<void> {
     await gravarCatalogo((await carregarCatalogo()).filter((x) => x.id !== id));
     notificarCatalogo();
   });
+}
+export function vinculosItem(item: ModeloItem): string[] { return item.campanhaIds ?? (item.origemCampanhaId ? [item.origemCampanhaId] : []); }
+export function itemDisponivelNaCampanha(item: ModeloItem, campanhaId: string, incluirGlobais = true): boolean {
+  const ids = vinculosItem(item);
+  return ids.includes(campanhaId) || (incluirGlobais && ids.length === 0);
 }
 export function copiarParaInventario(item: ModeloItem, quantidade = 1): ItemInventario {
   return {

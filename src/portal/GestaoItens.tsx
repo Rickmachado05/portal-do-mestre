@@ -5,11 +5,13 @@ import {
   excluirItem,
   listarItens,
   salvarItem,
+  vinculosItem, itemDisponivelNaCampanha,
   type CategoriaItem,
   type EfeitoItem,
   type ModeloItem,
 } from '../hexatombe/itensLibrary';
 import ImagemItem from '../hexatombe/ImagemItem';
+import { listarCampanhas, type CampanhaMeta } from '../hexatombe/campaignLibrary';
 import VisualizadorItem from '../hexatombe/VisualizadorItem';
 import { processarImagemItem, processarImagemConteudoItem } from '../hexatombe/imagensItens';
 import './GestaoItens.css';
@@ -26,6 +28,7 @@ type Rascunho = Pick<
   | 'imagem'
   | 'conteudo'
   | 'imagemConteudo'
+  | 'campanhaIds'
 >;
 const vazio: Rascunho = {
   nome: '',
@@ -123,6 +126,9 @@ export default function GestaoItens() {
   const [filtro, setFiltro] = useState('');
   const [mensagem, setMensagem] = useState('');
   const [categoria, setCategoria] = useState('todas');
+  const [campanhas, setCampanhas] = useState<CampanhaMeta[]>([]);
+  const [filtroCampanha, setFiltroCampanha] = useState('todas');
+  useEffect(() => { const atualizar = () => { try { setCampanhas(listarCampanhas()); } catch { /* manter lista anterior */ } }; atualizar(); window.addEventListener('focus', atualizar); return () => window.removeEventListener('focus', atualizar); }, []);
   const [processando, setProcessando] = useState(false);
   const [modo, setModo] = useState<Modo>(modoInicial);
   const [visualizando, setVisualizando] = useState<ModeloItem | null>(null);
@@ -147,12 +153,13 @@ export default function GestaoItens() {
       itens.filter(
         (item) =>
           (categoria === 'todas' || item.categoria === categoria) &&
+          (filtroCampanha === 'todas' || (filtroCampanha === 'global' ? vinculosItem(item).length === 0 : itemDisponivelNaCampanha(item, filtroCampanha, false))) &&
           [item.nome, item.descricao, CATEGORIAS[item.categoria]]
             .join(' ')
             .toLowerCase()
             .includes(filtro.toLowerCase()),
       ),
-    [itens, categoria, filtro],
+    [itens, categoria, filtro, filtroCampanha],
   );
   function mudar<K extends keyof Rascunho>(chave: K, valor: Rascunho[K]) {
     setRascunho((x) => ({ ...x, [chave]: valor }));
@@ -210,7 +217,7 @@ export default function GestaoItens() {
     if (processando) return;
     setProcessando(true);
     try {
-      const salvo = await salvarItem(rascunho, editando || undefined);
+      const salvo = await salvarItem({ ...rascunho, campanhaIds: rascunho.campanhaIds ?? [] }, editando || undefined);
       setMensagem(`${salvo.nome} ${editando ? 'atualizado' : 'adicionado'} na biblioteca.`);
       limpar();
       setItens(await listarItens());
@@ -240,6 +247,7 @@ export default function GestaoItens() {
       imagem,
       conteudo,
       imagemConteudo,
+      campanhaIds: vinculosItem(item),
     });
     setEditando(item.id);
     setMensagem('');
@@ -314,6 +322,10 @@ export default function GestaoItens() {
                 </select>
               </label>
             </div>
+            <fieldset className="pm-itens-vinculos"><legend>Campanhas vinculadas</legend><small>Sem vínculo: item global, disponível em qualquer campanha. Selecione uma ou mais campanhas para restringir a entrega.</small>
+              {campanhas.map(c => <label key={c.id}><input type="checkbox" checked={(rascunho.campanhaIds || []).includes(c.id)} onChange={e => mudar('campanhaIds', e.target.checked ? [...(rascunho.campanhaIds || []), c.id] : (rascunho.campanhaIds || []).filter(id => id !== c.id))} />{c.titulo}{c.arquivada ? ' (arquivada)' : ''}</label>)}
+              {!!rascunho.campanhaIds?.length && <button type="button" onClick={() => mudar('campanhaIds', [])}>Tornar global</button>}
+            </fieldset>
             {rascunho.efeito !== 'nenhum' && (
               <label>
                 Valor ou dados
@@ -461,7 +473,7 @@ export default function GestaoItens() {
                   type="button"
                   disabled={processando}
                   onClick={() => {
-                    setRascunho(item);
+                    setRascunho({ ...item, campanhaIds: rascunho.campanhaIds });
                     setEditando(null);
                     setMensagem('');
                     if (arquivoRef.current) arquivoRef.current.value = '';
@@ -498,6 +510,7 @@ export default function GestaoItens() {
               ))}
             </select>
           </div>
+          <label className="pm-itens-filtro-campanha">Campanha <select value={filtroCampanha} onChange={e=>setFiltroCampanha(e.target.value)}><option value="todas">Todas</option><option value="global">Itens globais</option>{campanhas.map(c=><option key={c.id} value={c.id}>{c.titulo}</option>)}</select></label>
           <div
             className="pm-itens-view-switch"
             role="group"
@@ -543,6 +556,7 @@ export default function GestaoItens() {
                       </small>
                     </div>
                   </div>
+                  <small className="pm-itens-vinculo-info">{vinculosItem(item).length ? vinculosItem(item).map(id => campanhas.find(c=>c.id===id)?.titulo || 'Campanha indisponível').join(' · ') : 'Global'}</small>
                   {item.descricao && <p>{item.descricao}</p>}
                   <div className="pm-itens-actions">
                     <button type="button" onClick={() => setVisualizando(item)}>

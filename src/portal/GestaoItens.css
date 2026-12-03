@@ -414,3 +414,5 @@
   object-fit: contain;
   background: #0c1018;
 }
+
+.pm-itens-vinculos{display:flex;flex-direction:column;gap:8px;border:1px solid #61717d;border-radius:9px;padding:12px;max-height:230px;overflow:auto}.pm-itens-vinculos label{display:flex!important;flex-direction:row!important;align-items:center;gap:8px}.pm-itens-vinculos input[type=checkbox]{width:auto!important}.pm-itens-vinculo-info{color:#cbb48e}.pm-itens-filtro-campanha{display:flex;gap:8px;align-items:center;margin:10px 0}.pm-itens-filtro-campanha select{flex:1;min-width:0}
