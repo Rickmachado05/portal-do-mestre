@@ -72,7 +72,7 @@ function sanitize(item: unknown): CampanhaMeta | null {
     acessadaEm: typeof item.acessadaEm === 'string' ? item.acessadaEm : undefined,
     arquivada: Boolean(item.arquivada),
     fichaIds: Array.isArray(item.fichaIds)
-      ? item.fichaIds.filter((s): s is string => typeof s === 'string').slice(0, 100)
+      ? item.fichaIds.filter((s): s is string => typeof s === 'string').slice(0, 500)
       : [],
     colecaoId: typeof item.colecaoId === 'string' ? item.colecaoId : undefined,
     sistema: typeof item.sistema === 'string' ? item.sistema.slice(0, 80) : undefined,
@@ -181,7 +181,7 @@ export function criarCampanha(value: CampanhaEntrada): CampanhaMeta {
     criadaEm: stamp,
     atualizadaEm: stamp,
     arquivada: false,
-    fichaIds: [...new Set(value.fichaIds)].slice(0, 100),
+    fichaIds: [...new Set(value.fichaIds)].slice(0, 500),
   };
   persist([registro, ...items]);
   return registro;
@@ -212,7 +212,7 @@ export function atualizarCampanha(
       capa: 'capa' in value ? value.capa : m.capa,
       colecaoId: 'colecaoId' in value ? value.colecaoId : m.colecaoId,
       fichaIds: Array.isArray(value.fichaIds)
-        ? [...new Set(value.fichaIds)].slice(0, 100)
+        ? [...new Set(value.fichaIds)].slice(0, 500)
         : m.fichaIds,
       arquivada: typeof value.arquivada === 'boolean' ? value.arquivada : m.arquivada,
       atualizadaEm: now(),

@@ -66,6 +66,13 @@ export async function otimizarInventariosLocais(): Promise<{ campanhas: number; 
         }
       }
     }
+    if (Array.isArray(estado.paginasDiario)) {
+      for (const pagina of estado.paginasDiario) {
+        if (!pagina || typeof pagina !== 'object' || !pagina.imagem) continue;
+        const imagem = await arquivarImagemItem(pagina.imagem);
+        if (imagem !== pagina.imagem) { pagina.imagem = imagem; alteradas++; }
+      }
+    }
     if (!alteradas) continue;
     // Não sobrescrever uma mesa alterada durante a preparação dos anexos.
     if (localStorage.getItem(chave) !== original) { ignoradas++; continue; }

@@ -249,7 +249,7 @@ export default function BibliotecaTokens({ onAplicar, onGuardarAtual, tipo = 'to
       )}
       <p className="aviso-pequeno">
         A biblioteca antiga de idles foi preservada. Cada aplicação cria uma cópia própria. GIF: até
-        4 MB, 512×512 e 40 quadros. Imagens estáticas: até 8 MB. Limite de acervo: 160 MB. Os
+        4 MB, 512×512 e 40 quadros. Imagens estáticas: até 8 MB. Limite de acervo: 1 GB. Os
         recursos são incluídos no backup completo.
       </p>
     </section>

@@ -26,6 +26,8 @@ import {
 } from './registrosDiario';
 import { limparHtmlDiario, textoLegadoParaHtml } from './htmlDiario';
 import './DiarioCampanha.css';
+import { arquivarImagemItem } from './armazenamentoItens';
+import { useImagemItemLocal } from './useImagemItemLocal';
 
 type PersonagemDiario = { id: string; nome: string; foto?: string; cor?: string };
 export type PaginaExternaDiario = PaginaDiario & {
@@ -229,6 +231,7 @@ export default function DiarioCampanha({
       : (paginasExternas ??
         conteudosCompartilhadosDiario(paginas, selecionadoPersonagem?.id || ''));
   const ativa = (dono ? paginas : listaBase).find((p) => p.id === ativaId) || null;
+  const imagemAtiva = useImagemItemLocal(ativa?.imagem);
   const acesso =
     !dono && ativa
       ? paginasExternas
@@ -372,8 +375,10 @@ export default function DiarioCampanha({
     if (!file || !ativa || !podeEditar) return;
     const idPagina = ativa.id;
     try {
-      const imagem = await prepararImagem(file);
-      mudar({ tipo: 'alterar', id: idPagina, campos: { tipo: 'imagem', imagem } });
+      const original = await prepararImagem(file);
+      const imagem = !pessoalJogador && dono ? await arquivarImagemItem(original) : original;
+      if (dono) mudar({ tipo: 'alterar', id: idPagina, campos: { tipo: 'imagem', imagem } });
+      else if (onEditarExterno) await onEditarExterno(idPagina, { imagem });
       setAviso(
         pessoalJogador
           ? 'Imagem salva neste navegador.'
@@ -738,8 +743,8 @@ export default function DiarioCampanha({
             <div className="pm-bib-documento-conteudo" key={`${ativa.id}-${modo}`}>
               {modo === 'visualizar' && (
                 <div className="pm-bib-leitura">
-                  {ativa.imagem && (
-                    <img className="pm-bib-imagem-leitura" src={ativa.imagem} alt={ativa.titulo} />
+                  {imagemAtiva && (
+                    <img className="pm-bib-imagem-leitura" src={imagemAtiva} alt={ativa.titulo} />
                   )}
                   {ativa.tipo === 'pasta' && (
                     <p className="pm-bib-aviso">
@@ -818,7 +823,7 @@ export default function DiarioCampanha({
                   )}
                   {ativa.tipo === 'imagem' && (
                     <div className="pm-bib-imagem-editar">
-                      {ativa.imagem && <img src={ativa.imagem} alt="Prévia da imagem" />}
+                      {imagemAtiva && <img src={imagemAtiva} alt="Prévia da imagem" />}
                       <input
                         ref={inputImagem}
                         type="file"

@@ -42,11 +42,11 @@ export default function PainelArmazenamento({ bloqueado }: { bloqueado: boolean 
       <button type="button" disabled={ocupado || bloqueado} onClick={() => void atualizar()}>Atualizar medição</button>
       <button type="button" disabled={ocupado || bloqueado || !navigator.storage?.persist || dados?.persistente === true} onClick={() => void executar(async () => await navigator.storage.persist() ? 'Armazenamento persistente concedido.' : 'O navegador não concedeu persistência. Mantenha backups.')}>Solicitar persistência</button>
       <button type="button" disabled={ocupado || bloqueado} onClick={() => {
-        if (!window.confirm('Faça um backup e feche as outras abas do Portal, principalmente as mesas. Otimizar as imagens dos inventários agora?')) return;
+        if (!window.confirm('Faça um backup e feche as outras abas do Portal, principalmente as mesas. Otimizar as imagens dos inventários e do Diário agora?')) return;
         void executar(async () => { const r = await otimizarInventariosLocais(); return r.campanhas + ' campanha(s) otimizada(s), ' + r.imagens + ' referência(s) criada(s). Espaço estimado liberado no localStorage: ' + formato(r.caracteres * 2) + '. Campanhas alteradas durante a operação e ignoradas: ' + r.ignoradas + '.'; });
-      }}>Otimizar inventários existentes</button>
+      }}>Otimizar inventários e Diário</button>
     </div>
-    <small>A otimização preserva o conteúdo e só substitui imagens por referências depois de gravá-las no IndexedDB. Feche as outras abas antes de executar. Não remove arquivos antigos automaticamente.</small>
+    <small>A otimização dos inventários e do Diário preserva o conteúdo e só substitui imagens por referências depois de gravá-las no IndexedDB. Feche as outras abas antes de executar. Não remove arquivos antigos automaticamente.</small>
     {mensagem && <p role="status">{mensagem}</p>}
   </article>;
 }

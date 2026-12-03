@@ -11,8 +11,8 @@ import { validarImagemSkin, otimizarImagemSkin } from './tokenSkins';
 import { decodificarGifIdle } from './tokenIdleGif.mjs';
 
 export const CHAVE_BIBLIOTECA_TOKENS = 'portal-mestre-biblioteca-tokens-v1';
-export const MAX_TOKENS_BIBLIOTECA = 120;
-export const MAX_BYTES_BIBLIOTECA_TOKENS = 160 * 1024 * 1024;
+export const MAX_TOKENS_BIBLIOTECA = 1000;
+export const MAX_BYTES_BIBLIOTECA_TOKENS = 1024 * 1024 * 1024;
 export type TokenBiblioteca = {
   id: string;
   nome: string;
@@ -105,7 +105,7 @@ export async function adicionarTokenBiblioteca(
   const usados = lerBibliotecaTokens().reduce((s, t) => s + t.tamanho, 0);
   if (usados + blob.size > MAX_BYTES_BIBLIOTECA_TOKENS)
     throw Error(
-      'A biblioteca de tokens atingiu 160 MB. Remova arquivos não usados para preservar os backups.',
+      'A biblioteca de tokens atingiu 1 GB. Remova arquivos não usados para preservar os backups.',
     );
   const registro: TokenBiblioteca = {
     id: `token-${crypto.randomUUID()}`,

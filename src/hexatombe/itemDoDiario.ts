@@ -1,6 +1,7 @@
 import type { PaginaDiario } from './registrosDiario';
 import { listarItens, salvarItem, type ModeloItem } from './itensLibrary.ts';
 import { imagemConteudoValida } from './imagensItens.ts';
+import { referenciaImagemItem } from './armazenamentoItens.ts';
 
 export type DadosItemDiario = Pick<
   ModeloItem,
@@ -61,7 +62,7 @@ export function criarDadosItemDoDiario(pagina: PaginaDiario): DadosItemDiario {
     throw new Error(
       'O texto ultrapassa 18.000 caracteres. Resuma ou divida o documento antes de criar o item.',
     );
-  if (pagina.imagem && !imagemConteudoValida(pagina.imagem))
+  if (pagina.imagem && !imagemConteudoValida(pagina.imagem) && !referenciaImagemItem(pagina.imagem))
     throw new Error(
       'A imagem do Diário não é compatível com o inventário. Importe novamente a imagem.',
     );

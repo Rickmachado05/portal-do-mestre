@@ -1,5 +1,7 @@
 import { imagemItemValida, imagemConteudoValida } from './imagensItens.ts';
 import { carregarArquivo, salvarArquivo } from '../lib/storage.ts';
+import { prepararImagensInventario, referenciaImagemItem } from './armazenamentoItens.ts';
+export const MAX_ITENS_CATALOGO = 2000;
 /** Biblioteca de itens do mestre (IndexedDB, incluída no backup do perfil).
  * Os inventários são cópias dos itens armazenadas nos personagens de cada campanha.
  */
@@ -90,11 +92,11 @@ function validar(value: unknown): ModeloItem | null {
     valor: texto(value.valor, 32).trim(),
     descricao: texto(value.descricao, 650),
     consumivel: Boolean(value.consumivel),
-    ...(imagemItemValida(value.imagem) ? { imagem: value.imagem } : {}),
+    ...((imagemItemValida(value.imagem) || referenciaImagemItem(value.imagem)) ? { imagem: value.imagem } : {}),
     ...(typeof value.conteudo === 'string' && value.conteudo.trim()
       ? { conteudo: value.conteudo.slice(0, 18000) }
       : {}),
-    ...(imagemConteudoValida(value.imagemConteudo) ? { imagemConteudo: value.imagemConteudo } : {}),
+    ...((imagemConteudoValida(value.imagemConteudo) || referenciaImagemItem(value.imagemConteudo)) ? { imagemConteudo: value.imagemConteudo } : {}),
     ...(typeof value.origemDiarioId === 'string' && value.origemDiarioId.length <= 140
       ? { origemDiarioId: value.origemDiarioId }
       : {}),
@@ -120,15 +122,23 @@ function comCatalogo<T>(acao: () => Promise<T>): Promise<T> {
 function lerCatalogo(raw: string): ModeloItem[] {
   const dados = JSON.parse(raw) as unknown;
   if (!Array.isArray(dados)) throw new Error('Catálogo inválido. Preserve seu backup.');
-  return dados.slice(0, 500).map(validar).filter((x): x is ModeloItem => x !== null);
+  return dados.map(validar).filter((x): x is ModeloItem => x !== null);
 }
 async function gravarCatalogo(itens: ModeloItem[]): Promise<void> {
-  await salvarArquivo(ITENS_ARQUIVO, new Blob([JSON.stringify(itens)], { type: 'application/json' }));
+  const compactos: ModeloItem[] = [];
+  for (const item of itens) compactos.push(await prepararImagensInventario(item));
+  await salvarArquivo(ITENS_ARQUIVO, new Blob([JSON.stringify(compactos)], { type: 'application/json' }));
 }
 async function carregarCatalogo(): Promise<ModeloItem[]> {
   const arquivo = await carregarArquivo(ITENS_ARQUIVO);
   if (arquivo) {
-    const itens = lerCatalogo(await arquivo.text());
+    let itens = lerCatalogo(await arquivo.text());
+    if (itens.some((i) => imagemItemValida(i.imagem) || imagemConteudoValida(i.imagemConteudo))) {
+      const compactos: ModeloItem[] = [];
+      for (const item of itens) compactos.push(await prepararImagensInventario(item));
+      await gravarCatalogo(compactos);
+      itens = compactos;
+    }
     // A migração já foi confirmada pela transação do IndexedDB.
     if (localStorage.getItem(ITENS_KEY) !== null) localStorage.removeItem(ITENS_KEY);
     return itens;
@@ -139,7 +149,7 @@ async function carregarCatalogo(): Promise<ModeloItem[]> {
   await gravarCatalogo(itens);
   // Só libera a cota antiga depois de a gravação nova estar confirmada.
   localStorage.removeItem(ITENS_KEY);
-  return itens;
+  return lerCatalogo(await (await carregarArquivo(ITENS_ARQUIVO))!.text());
 }
 function notificarCatalogo() {
   try { localStorage.setItem(ITENS_REVISAO, novoId()); } catch { /* aviso entre abas é opcional */ }
@@ -165,9 +175,9 @@ export async function salvarItem(
   itemId?: string,
 ): Promise<ModeloItem> {
   return comCatalogo(async () => {
-  if (dados.imagem && !imagemItemValida(dados.imagem))
+  if (dados.imagem && !imagemItemValida(dados.imagem) && !referenciaImagemItem(dados.imagem))
     throw new Error('Imagem inválida: escolha PNG, JPG ou WebP pelo formulário.');
-  if (dados.imagemConteudo && !imagemConteudoValida(dados.imagemConteudo))
+  if (dados.imagemConteudo && !imagemConteudoValida(dados.imagemConteudo) && !referenciaImagemItem(dados.imagemConteudo))
     throw new Error('Imagem de leitura inválida: use PNG, JPG ou WebP.');
   if (dados.conteudo && dados.conteudo.length > 18000)
     throw new Error('O texto do documento deve ter até 18.000 caracteres.');
@@ -178,7 +188,7 @@ export async function salvarItem(
   const itens = await carregarCatalogo();
   const anterior = itemId ? itens.find((x) => x.id === itemId) : undefined;
   if (itemId && !anterior) throw new Error('O item não foi encontrado para edição.');
-  if (!itemId && itens.length >= 500) throw new Error('Limite de 500 itens na biblioteca.');
+  if (!itemId && itens.length >= MAX_ITENS_CATALOGO) throw new Error(`Limite de ${MAX_ITENS_CATALOGO} itens na biblioteca.`);
   const agora = new Date().toISOString();
   const item = validar({
     ...dadosValidados,
@@ -191,14 +201,15 @@ export async function salvarItem(
   if (!item) throw new Error('Informe o nome do item.');
   if (item.efeito !== 'nenhum' && item.valor && !analisarValorItem(item.valor))
     throw new Error('Efeito inválido: informe um número ou dados como 1d6+2 (máximo 8 dados).');
-  const atualizados = itemId ? itens.map((x) => (x.id === itemId ? item : x)) : [...itens, item];
+  const compacto = await prepararImagensInventario(item);
+  const atualizados = itemId ? itens.map((x) => (x.id === itemId ? compacto : x)) : [...itens, compacto];
   try {
     await gravarCatalogo(atualizados);
   } catch {
     throw new Error('Não foi possível salvar o item no IndexedDB. Os itens anteriores foram preservados.');
   }
   notificarCatalogo();
-  return item;
+  return compacto;
   });
 }
 export function excluirItem(id: string): Promise<void> {

@@ -16,7 +16,7 @@ import {
 } from './api';
 import { montarFichasCompartilhadas } from './fichaCompartilhada';
 import { montarInventariosParaPublicacao } from './inventarioCompartilhado';
-import { montarDiarioParaSala } from './diarioCompartilhado';
+import { montarDiarioParaSala, resolverDiarioParaPublicacao } from './diarioCompartilhado';
 import type { PaginaDiario } from '../hexatombe/registrosDiario';
 import type { FichaDados } from '../hexatombe/fichasLibrary';
 import { normalizarAjusteRetrato, type AjusteRetrato } from '../lib/retratoAjuste';
@@ -1524,11 +1524,14 @@ export default function PublicadorMesa({
     if (!cred || cred.papel !== 'mestre') return;
     const controlador = new AbortController();
     const atraso = window.setTimeout(() => {
-      void solicitar(`${urlSala(cred.codigo)}/diario`, {
-        method: 'POST',
-        headers: autorizar(cred.token),
-        body: payloadDiario,
-        signal: controlador.signal,
+      void resolverDiarioParaPublicacao(JSON.parse(payloadDiario)).then((diario) => {
+        if (controlador.signal.aborted) return;
+        return solicitar(`${urlSala(cred.codigo)}/diario`, {
+          method: 'POST',
+          headers: autorizar(cred.token),
+          body: JSON.stringify(diario),
+          signal: controlador.signal,
+        });
       }).catch(() => {
         /* A próxima edição ou reabertura repete a publicação. */
       });

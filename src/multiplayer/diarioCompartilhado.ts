@@ -3,6 +3,7 @@
  * O servidor refiltra por personagem autenticado.
  */
 import type { PaginaDiario } from '../hexatombe/registrosDiario';
+import { resolverImagemItem } from '../hexatombe/armazenamentoItens';
 export function montarDiarioParaSala(paginas: PaginaDiario[]) {
   const pastasCompartilhadas = new Set(
     paginas
@@ -30,4 +31,10 @@ export function montarDiarioParaSala(paginas: PaginaDiario[]) {
       compartilhadoCom: p.compartilhadoCom || {},
     })),
   };
+}
+/** Resolve somente imagens de documentos já autorizados, nunca o acervo privado. */
+export async function resolverDiarioParaPublicacao(projecao: ReturnType<typeof montarDiarioParaSala>) {
+  const paginas = [];
+  for (const pagina of projecao.paginas) paginas.push({ ...pagina, imagem: await resolverImagemItem(pagina.imagem) || '' });
+  return { paginas };
 }

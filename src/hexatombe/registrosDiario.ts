@@ -63,8 +63,8 @@ const idSeguro = (s: unknown): string => textoSeguro(s, 140).trim();
 const formato = (s: unknown): 'html' | 'texto' => (s === 'html' ? 'html' : 'texto');
 const imagemSegura = (v: unknown): string =>
   typeof v === 'string' &&
-  v.length <= MAX_IMAGEM_DIARIO &&
-  /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(v)
+  (/^biblioteca:imagem-item:[a-f0-9]{64}$/.test(v) ||
+    (v.length <= MAX_IMAGEM_DIARIO && /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(v)))
     ? v
     : '';
 export function normalizarPermissoesDiario(valor: unknown): Record<string, PermissaoDiario> {

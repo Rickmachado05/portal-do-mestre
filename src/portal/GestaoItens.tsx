@@ -13,6 +13,7 @@ import ImagemItem from '../hexatombe/ImagemItem';
 import VisualizadorItem from '../hexatombe/VisualizadorItem';
 import { processarImagemItem, processarImagemConteudoItem } from '../hexatombe/imagensItens';
 import './GestaoItens.css';
+import { useImagemItemLocal } from '../hexatombe/useImagemItemLocal';
 
 type Rascunho = Pick<
   ModeloItem,
@@ -116,6 +117,7 @@ const modoInicial = (): Modo => {
 export default function GestaoItens() {
   const [itens, setItens] = useState<ModeloItem[]>([]);
   const [rascunho, setRascunho] = useState<Rascunho>(vazio);
+  const previaConteudo = useImagemItemLocal(rascunho.imagemConteudo);
   const [editando, setEditando] = useState<string | null>(null);
   const [excluindo, setExcluindo] = useState<string | null>(null);
   const [filtro, setFiltro] = useState('');
@@ -398,7 +400,7 @@ export default function GestaoItens() {
                 </small>
                 {rascunho.imagemConteudo && (
                   <div className="pm-documento-editor-previa">
-                    <img src={rascunho.imagemConteudo} alt="Prévia da página do documento" />
+                    {previaConteudo && <img src={previaConteudo} alt="Prévia da página do documento" />}
                     <button
                       type="button"
                       onClick={() => mudar('imagemConteudo', undefined)}
