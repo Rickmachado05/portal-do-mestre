@@ -1,5 +1,5 @@
 import {useEffect,useState,useRef} from 'react';
-import { useFotoMestreLocal } from '../portal/fotoMestre';
+import { useFotoMestreLocal, useNomeMestreLocal } from '../portal/fotoMestre';
 import {aguardarVideoRolagem} from './videoRolagem';
 import {assinarDadosAoVivo,receberEventoDadosAoVivo,type DadosAoVivoRecebidos} from './dadosAoVivo';
 import DadosAoVivoOverlay from './DadosAoVivoOverlay';
@@ -21,6 +21,9 @@ type Props={campanhaId:string;campanha:string;modo?:'cartao'|'cabecalho'};
 export default function MultiplayerMestre({campanhaId,campanha,modo='cabecalho'}:Props){
   const chave=chaveMestre(campanhaId);
   const fotoMestre = useFotoMestreLocal();
+  const nomeMestre = useNomeMestreLocal();
+  const [erroPerfil,setErroPerfil]=useState('');
+  useEffect(()=>{const receber=(e:Event)=>{const d=(e as CustomEvent<{campanhaId:string;mensagem:string}>).detail;if(d?.campanhaId===campanhaId)setErroPerfil(d.mensagem);};window.addEventListener('portal-mp-perfil-status',receber);return()=>window.removeEventListener('portal-mp-perfil-status',receber);},[campanhaId]);
   const [aberto,setAberto]=useState(false);
   const [credencial,setCredencial]=useState<CredencialSala|null>(()=>lerCredencial(chave));
   const [sala,setSala]=useState<ResumoSala|null>(null);
@@ -292,9 +295,10 @@ export default function MultiplayerMestre({campanhaId,campanha,modo='cabecalho'}
           <button type="button" className="pm-mp-encerrar" disabled={processando||desligandoAuxiliar||verificandoAuxiliar} onClick={()=>void desligarServidor()}>{desligandoAuxiliar?'Desligando…':'⏻ Desligar servidor e auxiliar'}</button>
           <label className="pm-mp-link">Link de convite<input readOnly value={urlConvite(credencial.codigo)} onFocus={e=>e.currentTarget.select()} aria-label="Link para os convidados"/></label>
           <button type="button" className="pm-mp-copiar" onClick={()=>void copiar()}>{copiado?'✓ Link copiado':'▣ Copiar link'}</button>
+          {erroPerfil && <p role="status" className="pm-mp-nota">{erroPerfil}</p>}
           <div className="pm-mp-lista-titulo"><h3>Participantes</h3><span>{convidados.filter(p=>p.conectado).length} online</span></div>
           <ul className="pm-mp-participantes">
-            {(sala?.participantes||[]).map(p=><li key={p.id}><i className={p.conectado?'online':''}/>{p.papel==='mestre'&&(fotoMestre||p.foto)&&<img className="pm-mp-avatar-mestre" src={fotoMestre||p.foto} alt=""/>}<span>{p.apelido}</span><small>{p.papel==='mestre'?'Mestre':p.conectado?'Conectado':'Desconectado'}</small></li>)}
+            {(sala?.participantes||[]).map(p=><li key={p.id}><i className={p.conectado?'online':''}/>{p.papel==='mestre'&&(fotoMestre||p.foto)&&<img className="pm-mp-avatar-mestre" src={fotoMestre||p.foto} alt=""/>}<span>{p.papel==='mestre'?nomeMestre:p.apelido}</span><small>{p.papel==='mestre'?'Mestre':p.conectado?'Conectado':'Desconectado'}</small></li>)}
           </ul>
           <div className="pm-mp-atribuicoes">
             <h3>Personagens e fichas dos convidados</h3>

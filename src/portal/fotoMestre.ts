@@ -47,6 +47,34 @@ export async function removerFotoMestre(id: string) {
   await atualizarBlobsAtomico([chave(id),chaveOriginal(id),chaveAjuste(id)].map(chave => ({chave,blob:null})));
   notificar();
 }
+export function nomeMestreLocal(): string {
+  try {
+    const p = JSON.parse(localStorage.getItem('portal-mestre-perfil-v1') || 'null');
+    const nome = typeof p?.nome === 'string' ? p.nome.trim().slice(0,70) : '';
+    return nome && nome !== 'Meu perfil de mestre' && nome.toLowerCase() !== 'mestre' ? nome + ' (Mestre)' : 'Mestre';
+  } catch { return 'Mestre'; }
+}
+export function useNomeMestreLocal(ativo = true): string {
+  const [nome,setNome] = useState(() => ativo ? nomeMestreLocal() : 'Mestre');
+  useEffect(() => {
+    if (!ativo) { setNome('Mestre'); return; }
+    const atualizar = () => setNome(nomeMestreLocal());
+    const storage = (e: StorageEvent) => { if (e.key === 'portal-mestre-perfil-v1' || e.key === null) atualizar(); };
+    atualizar(); window.addEventListener(EVENTO_PERFIL_MESTRE,atualizar); window.addEventListener('storage',storage);
+    return () => { window.removeEventListener(EVENTO_PERFIL_MESTRE,atualizar); window.removeEventListener('storage',storage); };
+  },[ativo]);
+  return ativo ? nome : 'Mestre';
+}
+/** Lê a imagem efetivamente persistida; evita publicar null enquanto o hook carrega. */
+export async function identidadeMestreParaSala(): Promise<{nome:string;foto:string|null}> {
+  const raw = JSON.parse(localStorage.getItem('portal-mestre-perfil-v1') || 'null');
+  const nome = nomeMestreLocal();
+  const blob = typeof raw?.id === 'string' ? await carregarArquivo(chave(raw.id)) : null;
+  if (!blob) return {nome,foto:null};
+  const url = URL.createObjectURL(blob);
+  try { return {nome,foto:await miniaturaFotoMestre(url)}; }
+  finally { URL.revokeObjectURL(url); }
+}
 export function useFotoMestreLocal(ativo = true) {
   const [id,setId] = useState<string>();
   useEffect(() => {

@@ -815,7 +815,7 @@ export function criarAplicacaoMultiplayer({diretorioPersistencia=null,diretorioP
       if(diretorioPublico)return servirSite(req,res,diretorioPublico);
       erro(res,404,'Rota inexistente.');return;
     }
-    if(req.method==='GET' && rota===`${PREFIXO}/saude`){enviar(res,200,{ativo:true,etapa:8,versao:'29.15.28',recursos:{desenhoJogador:true,confirmacaoDesenhos:true,movimentoContinuo:true,fichaImpetoUniversal:true}});return;}
+    if(req.method==='GET' && rota===`${PREFIXO}/saude`){enviar(res,200,{ativo:true,etapa:8,versao:'29.15.28',recursos:{desenhoJogador:true,confirmacaoDesenhos:true,movimentoContinuo:true,fichaImpetoUniversal:true,perfilMestre:true}});return;}
     if(req.method==='POST' && rota===`${PREFIXO}/salas`){
       if(salas.size>=LIMITE_SALAS){erro(res,429,'Limite de salas de teste atingido.');return;}
       try{
@@ -1402,7 +1402,12 @@ export function criarAplicacaoMultiplayer({diretorioPersistencia=null,diretorioP
         if(foto!==null&&(typeof foto!=='string'||foto.length>25_000||!/^data:image\/(?:webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(foto))){
           erro(res,400,'Foto de perfil inválida.');return;
         }
-        if((pessoa.foto||null)!==foto){pessoa.foto=foto;publicar(sala);}
+        let nome=pessoa.apelido;
+        if(corpo?.nome!==undefined){
+          if(typeof corpo.nome!=='string'||!corpo.nome.trim()||corpo.nome.length>80){erro(res,400,'Nome do perfil inválido.');return;}
+          nome=padrao(corpo.nome,80);
+        }
+        if((pessoa.foto||null)!==foto||pessoa.apelido!==nome){pessoa.foto=foto;pessoa.apelido=nome;publicar(sala);}
         enviar(res,200,{ok:true});
       }catch(e){erro(res,400,e.message);}
       return;

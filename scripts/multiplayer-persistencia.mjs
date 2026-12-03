@@ -25,7 +25,7 @@ function escreverAtomico(destino,dados){
 function pasta(dir,codigo){if(!CODIGO.test(codigo))throw Error('Código de sala inválido.');return join(dir,codigo);}
 function serializar(sala){
   const pessoa=p=>({id:p.id,apelido:p.apelido,papel:p.papel,token:p.token,
-    ...(p.personagemId?{personagemId:p.personagemId}:{})});
+    ...(p.personagemId?{personagemId:p.personagemId}:{}),...(p.papel==='mestre'&&p.foto?{foto:p.foto}:{})});
   return {
     versao:1,codigo:sala.codigo,campanha:sala.campanha,campanhaId:sala.campanhaId,
     criadaEm:sala.criadaEm,ultimaAtividade:sala.ultimaAtividade,
@@ -43,7 +43,8 @@ function reconstruir(valor,dir){
   const construir=(p,papel)=>{
     if(!p||typeof p.id!=='string'||typeof p.token!=='string'||p.token.length<20||
       typeof p.apelido!=='string'||p.papel!==papel)return null;
-    return {id:p.id,papel,apelido:p.apelido,token:p.token,conexoes:new Set(),
+    const foto=papel==='mestre'&&typeof p.foto==='string'&&p.foto.length<=25000&&/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(p.foto)?p.foto:undefined;
+    return {id:p.id,papel,apelido:p.apelido,token:p.token,conexoes:new Set(),...(foto?{foto}:{}),
       ...(papel==='convidado'&&typeof p.personagemId==='string'?{personagemId:p.personagemId}:{})};
   };
   const host=construir(valor.host,'mestre');if(!host)return null;

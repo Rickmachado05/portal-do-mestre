@@ -26,7 +26,7 @@ import {
   type ResumoSala,
 } from '../multiplayer/api';
 import './ChatMesa.css';
-import { useFotoMestreLocal } from '../portal/fotoMestre';
+import { useFotoMestreLocal, useNomeMestreLocal } from '../portal/fotoMestre';
 
 type PersonagemChat = {
   id: string;
@@ -95,6 +95,7 @@ export default function ChatMesa({
   const credencial = credencialProp || credencialMestre;
   const online = Boolean(credencial);
   const fotoMestreLocal = useFotoMestreLocal(credencial?.papel !== 'convidado');
+  const nomeMestreLocal = useNomeMestreLocal(credencial?.papel !== 'convidado');
   const [sala, setSala] = useState<ResumoSala | null>(null);
   const [mensagensOnline, setMensagensOnline] = useState<MensagemChatSala[]>([]);
   const [status, setStatus] = useState<'conectado' | 'reconectando'>('reconectando');
@@ -136,19 +137,19 @@ export default function ChatMesa({
   const possoFalarComoPersonagem = credencial?.papel === 'mestre';
   const autoresLocais = useMemo<AutorChat[]>(
     () => [
-      { id: 'mestre', nome: 'Mestre', tipo: 'mestre' },
+      { id: 'mestre', nome: nomeMestreLocal, tipo: 'mestre' },
       ...personagens.map((u) => ({ id: u.id, nome: u.nome, tipo: u.tipo })),
     ],
-    [personagens],
+    [personagens, nomeMestreLocal],
   );
   const autoresOnline = useMemo<AutorChat[]>(
     () => [
-      { id: 'mestre', nome: 'Mestre', tipo: 'mestre' },
+      { id: 'mestre', nome: nomeMestreLocal, tipo: 'mestre' },
       ...personagens
         .filter((p) => p.tipo === 'npc' || p.tipo === 'inimigo')
         .map((p) => ({ id: p.id, nome: p.nome, tipo: p.tipo })),
     ],
-    [personagens],
+    [personagens, nomeMestreLocal],
   );
   const autores = online ? autoresOnline : autoresLocais;
   const participanteAtual = participantes.find((p) => p.id === proprioId);
@@ -202,7 +203,7 @@ export default function ChatMesa({
         mensagensLocais,
         autorAtual.id,
         particular ? destinatarioAtual?.id : undefined,
-      );
+      ).map(m => m.tipo === 'mestre' ? {...m,nome:nomeMestreLocal} : m);
     if (particular && !destinatarioAtual) return [];
     return mensagensOnline
       .filter((m) =>
@@ -217,7 +218,7 @@ export default function ChatMesa({
         return {
           mensagemId: m.id,
           id: m.autorId,
-          nome: m.persona?.nome || m.autorNome,
+          nome: m.persona?.nome || (autorPessoa?.papel === 'mestre' ? autorPessoa.apelido : m.autorNome),
           tipo: m.persona?.tipo || (autorPessoa?.papel === 'mestre' ? 'mestre' : 'jogador'),
           texto: m.texto,
           criadaEm: m.criadaEm,
@@ -238,6 +239,7 @@ export default function ChatMesa({
     destinatarioAtual?.id,
     proprioId,
     sala,
+    nomeMestreLocal,
   ]);
 
   useEffect(() => {

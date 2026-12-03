@@ -1,8 +1,8 @@
 import { normalizarModoNomes3D, type ModoNomes3D } from '../lib/nomesTokens3D';
 import { miniaturasParaVisaoIndividual3D } from './miniaturasVisaoIndividual3D';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { useFotoMestreLocal, miniaturaFotoMestre } from '../portal/fotoMestre';
+import { createPortal, flushSync } from 'react-dom';
+import { identidadeMestreParaSala, EVENTO_PERFIL_MESTRE } from '../portal/fotoMestre';
 import './Multiplayer.css';
 import {
   assinarPresenca,
@@ -263,20 +263,36 @@ export default function PublicadorMesa({
   const rolagensRef = useRef(onRolagensMultiplayer);
   rolagensRef.current = onRolagensMultiplayer;
   const [revisaoSala, setRevisaoSala] = useState(0);
-  const fotoMestre = useFotoMestreLocal();
   useEffect(() => {
     const cred = lerCredencial(chaveMestre(campanhaId));
     if (!cred || cred.papel !== 'mestre') return;
     const controlador = new AbortController();
-    void (async () => {
+    let ocupado = false, pendente = false;
+    const avisar = (mensagem: string) => window.dispatchEvent(new CustomEvent('portal-mp-perfil-status',{detail:{campanhaId,mensagem}}));
+    const publicar = async () => {
+      if (controlador.signal.aborted) return;
+      if (ocupado) { pendente = true; return; }
+      ocupado = true;
       try {
-        const foto = fotoMestre ? await miniaturaFotoMestre(fotoMestre) : null;
+        const identidade = await identidadeMestreParaSala();
         if (controlador.signal.aborted) return;
-        await solicitar(`${urlSala(cred.codigo)}/perfil-mestre`,{method:'POST', headers:autorizar(cred.token),body:JSON.stringify({foto}),signal:controlador.signal});
-      } catch { /* Auxiliares antigos continuam compatíveis, apenas sem avatar remoto. */ }
-    })();
-    return () => controlador.abort();
-  },[campanhaId,revisaoSala,fotoMestre]);
+        await solicitar(`${urlSala(cred.codigo)}/perfil-mestre`, {method:'POST', headers:autorizar(cred.token),body:JSON.stringify(identidade),signal:controlador.signal});
+        if (!controlador.signal.aborted) avisar('');
+      } catch(e) {
+        if (!controlador.signal.aborted) avisar('Nome e foto do mestre não sincronizados. Atualize o Auxiliar do Mestre e reinicie a hospedagem. ' + (e instanceof Error ? e.message : ''));
+      } finally {
+        ocupado = false;
+        if (pendente && !controlador.signal.aborted) { pendente = false; void publicar(); }
+      }
+    };
+    const storage = (e: StorageEvent) => { if (e.key === 'portal-mestre-perfil-v1' || e.key === 'portal-mestre-perfil-revisao-v1' || e.key === null) void publicar(); };
+    void publicar();
+    window.addEventListener(EVENTO_PERFIL_MESTRE,publicar);
+    window.addEventListener('portal-mp-perfil-reconectar',publicar);
+    window.addEventListener('online',publicar);
+    window.addEventListener('storage',storage);
+    return () => { controlador.abort(); window.removeEventListener(EVENTO_PERFIL_MESTRE,publicar); window.removeEventListener('portal-mp-perfil-reconectar',publicar); window.removeEventListener('online',publicar); window.removeEventListener('storage',storage); };
+  },[campanhaId,revisaoSala]);
   // A Mesa 3D usa a mesma estrutura de cena do mestre (roomScene.ts).
   // O iframe 3D persiste no mesmo domínio; storage + conferência leve mantém
   // a publicação sincronizada sem recriar a GPU nem retransmitir mapas à toa.
@@ -555,7 +571,11 @@ export default function PublicadorMesa({
             gestosInterrompidosRef.current.get(evento.personagemId) === evento.gestoId
           )
             return;
-          const aceito = moverRef.current(evento);
+          // Eventos de rede continuam chegando com a aba oculta. Evitar esperar
+          // pelo agendador visual do React para confirmar um movimento validado.
+          let aceito = false;
+          if (document.hidden) flushSync(() => { aceito = moverRef.current(evento); });
+          else aceito = moverRef.current(evento);
           if (!aceito && evento.gestoId) {
             gestosInterrompidosRef.current.set(evento.personagemId, evento.gestoId);
             // Encerrar a captura do mouse do convidado, não apenas congelar o token.
@@ -588,6 +608,7 @@ export default function PublicadorMesa({
         if (estado === 'conectado') {
           recuperarRolagens();
           recuperarPedidos();
+          window.dispatchEvent(new Event('portal-mp-perfil-reconectar'));
         }
       },
       true,
@@ -1213,6 +1234,8 @@ export default function PublicadorMesa({
       .catch(() => undefined)
       .finally(() => {
         emVoo = false;
+        pendente = false;
+        if (ativo) void publicar();
       });
     // Máximo 10 publicações/s; a resposta anterior precisa concluir antes
     // da próxima. Se atrasar, publica a posição MAIS RECENTE na próxima janela.
@@ -1225,11 +1248,13 @@ export default function PublicadorMesa({
       void publicar();
     };
     window.addEventListener('portal-mp-recalcular-visao', publicarPorEvento);
+    document.addEventListener('visibilitychange', publicarPorEvento);
     return () => {
       ativo = false;
       window.clearInterval(intervalo);
       controlador.abort();
       window.removeEventListener('portal-mp-recalcular-visao', publicarPorEvento);
+      document.removeEventListener('visibilitychange', publicarPorEvento);
     };
   }, [modoMesa, modoVisao, campanhaId, cena.id, revisaoSala]);
   // Ao entrar em cena restrita, a publicação SEM recortes deve ocultar
@@ -1320,6 +1345,7 @@ export default function PublicadorMesa({
     revisao,
     posicoes: publico.tokens.map((token) => ({ id: token.id, x: token.x, y: token.y })),
   };
+  const publicarPosicoesRef = useRef<() => void>(() => {});
   useEffect(() => {
     if (cena.visibilidade !== 'total') return;
     const cred = lerCredencial(chaveMestre(campanhaId));
@@ -1341,6 +1367,7 @@ export default function PublicadorMesa({
       emVoo = true;
       const anterior = ultimaEnviada;
       ultimaEnviada = atual.assinatura;
+      let sucesso = false;
       try {
         await solicitar(`${urlSala(cred.codigo)}/posicoes`, {
           method: 'POST',
@@ -1352,6 +1379,7 @@ export default function PublicadorMesa({
             posicoes: atual.posicoes,
           }),
         });
+        sucesso = true;
       } catch (erro) {
         if (!ativo || controle.signal.aborted) return;
         ultimaEnviada = anterior; // Reenvia a posição mais recente na próxima janela.
@@ -1374,18 +1402,26 @@ export default function PublicadorMesa({
         } else console.warn('[Portal multiplayer] Movimento em tempo real:', motivo);
       } finally {
         emVoo = false;
+        // Coalescer o último estado sem esperar o próximo timer de uma aba oculta.
+        if (sucesso && ativo && document.hidden && posicoesAoVivoRef.current.assinatura !== ultimaEnviada)
+          queueMicrotask(() => { void transmitir(); });
       }
     };
-    // Intervalo fixo ~60 atualizações/s: NÃO reinicia durante pointermove.
-    const intervalo = window.setInterval(() => {
-      void transmitir();
-    }, 16);
+    const disparar = () => { void transmitir(); };
+    publicarPosicoesRef.current = disparar;
+    const intervalo = window.setInterval(disparar, 16);
+    document.addEventListener('visibilitychange', disparar);
     return () => {
       ativo = false;
+      publicarPosicoesRef.current = () => {};
+      document.removeEventListener('visibilitychange', disparar);
       window.clearInterval(intervalo);
       controle.abort();
     };
   }, [cena.id, cena.visibilidade, campanhaId, revisaoSala]);
+  useEffect(() => {
+    if (document.hidden) publicarPosicoesRef.current();
+  }, [assinaturaPosicoes]);
 
   // Prévia de arrasto 3D do mestre: rota autenticada, visibilidade total e
   // somente IDs presentes na projeção pública. Não salva coordenadas na ficha.
