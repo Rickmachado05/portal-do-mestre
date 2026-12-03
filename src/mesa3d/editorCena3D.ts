@@ -1,3 +1,4 @@
+import { estadoMesaStorage } from '../lib/estadoMesaStorage';
 /** Editor de cenários 3D do mestre — dados locais, isolados do estado da mesa 2D.
  * O prefixo portal-mestre- garante inclusão no backup completo do perfil.
  */
@@ -392,7 +393,7 @@ export function posicaoLivre3D(
 }
 export function carregarCenario3D(campanhaId: string, cenaId: string): Cenario3D {
   try {
-    const s = localStorage.getItem(chaveCena3D(campanhaId, cenaId));
+    const s = estadoMesaStorage.getItem(chaveCena3D(campanhaId, cenaId));
     // Novas cenas são uma mesa plana desde o primeiro acesso. As cenas salvas
     // continuam com suas medidas e objetos legados, sem migração silenciosa.
     return s
@@ -412,7 +413,7 @@ export function carregarCenario3D(campanhaId: string, cenaId: string): Cenario3D
 }
 export function salvarCenario3D(campanhaId: string, cenaId: string, valor: Cenario3D): Cenario3D {
   const validado = normalizarCenario3D(valor);
-  localStorage.setItem(chaveCena3D(campanhaId, cenaId), JSON.stringify(validado));
+  estadoMesaStorage.setItem(chaveCena3D(campanhaId, cenaId), JSON.stringify(validado));
   // O evento storage não dispara na mesma aba que gravou o cenário.
   // O publicador multiplayer precisa receber alterações de luz/céu sem polling.
   if (typeof window !== 'undefined')

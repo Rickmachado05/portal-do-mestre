@@ -1,3 +1,4 @@
+import { estadoMesaStorage } from '../lib/estadoMesaStorage';
 /** Ponte de leitura/posicionamento da mesa 2D para sua projeção 2.5D.
  * O mesmo registro de campanha é utilizado pelos dois modos. */
 import { bloqueiaPassagem, type BarreiraMapa } from '../lib/lighting';
@@ -217,7 +218,7 @@ export function salvarPosicaoToken25D(
   cenaId: string,
   tokenId: string,
   p: PontoPct,
-  storage: Pick<Storage, 'getItem' | 'setItem'> = localStorage,
+  storage: Pick<Storage, 'getItem' | 'setItem'> = estadoMesaStorage,
 ): boolean {
   const key = chaveEstadoCampanha(campanhaId);
   const original = storage.getItem(key);

@@ -1,3 +1,4 @@
+import { estadoMesaStorage } from '../lib/estadoMesaStorage';
 /** Biblioteca local de campanhas v1.1.
  * O índice é pequeno (metadados e capas comprimidas); a mesa continua guardando
  * o estado no localStorage e as imagens grandes no IndexedDB de arquivos.
@@ -114,7 +115,7 @@ export function listarCampanhas(): CampanhaMeta[] {
   }
   let existing: unknown;
   try {
-    existing = JSON.parse(localStorage.getItem(LEGACY) || 'null');
+    existing = JSON.parse(estadoMesaStorage.getItem(LEGACY) || 'null');
   } catch {
     existing = null;
   }
@@ -233,7 +234,7 @@ export function removerCampanha(id: string): void {
   if (!items.some((m) => m.id === id)) throw Error('Campanha não encontrada.');
   // Primeiro remove do índice; em seguida, a aplicação apaga o estado e os anexos.
   persist(items.filter((m) => m.id !== id));
-  localStorage.removeItem(chaveEstadoCampanha(id));
+  estadoMesaStorage.removeItem(chaveEstadoCampanha(id));
   if (id === 'principal') localStorage.removeItem('hexatombe-mesa-janelas-v2');
   else localStorage.removeItem(`hexatombe-mesa-janelas-v2:${id}`);
   localStorage.removeItem(
@@ -241,8 +242,7 @@ export function removerCampanha(id: string): void {
   );
   localStorage.removeItem(`rpg-painel-mestre-preparacao-v1:${id}`);
   localStorage.removeItem(`rpg-painel-mestre-caderno-v2:${id}`);
-  for (let i = localStorage.length - 1; i >= 0; i--) {
-    const chave = localStorage.key(i);
-    if (chave?.startsWith(`portal-mestre-cenario3d-v1:${id}:`)) localStorage.removeItem(chave);
+  for (const chave of estadoMesaStorage.chaves()) {
+    if (chave.startsWith(`portal-mestre-cenario3d-v1:${id}:`)) estadoMesaStorage.removeItem(chave);
   }
 }

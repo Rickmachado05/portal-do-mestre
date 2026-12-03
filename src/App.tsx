@@ -1,3 +1,4 @@
+import { estadoMesaStorage } from './lib/estadoMesaStorage';
 import { normalizarModoNomes3D, type ModoNomes3D } from './lib/nomesTokens3D';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, FormEvent, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
@@ -905,7 +906,7 @@ function campanhaNova(nome: string): Campanha {
 }
 function estadoInicial(): Campanha {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = estadoMesaStorage.getItem(STORAGE_KEY);
     if (raw) {
       const value = JSON.parse(raw) as Campanha;
       if (Array.isArray(value.unidades) && Array.isArray(value.registros)) {
@@ -1947,8 +1948,8 @@ function App() {
   useEffect(() => {
     try {
       const atualizado = JSON.stringify(campanha);
-      if (localStorage.getItem(STORAGE_KEY) !== atualizado)
-        localStorage.setItem(STORAGE_KEY, atualizado);
+      if (estadoMesaStorage.getItem(STORAGE_KEY) !== atualizado)
+        estadoMesaStorage.setItem(STORAGE_KEY, atualizado);
     } catch {
       setAlerta('O armazenamento local está cheio ou indisponível. Faça um backup dos dados.');
     }
@@ -2116,7 +2117,7 @@ function App() {
         }));
       }
       if (e.data.tipo === 'marcador-editar' && typeof e.data.valor === 'string') {
-        const atual = JSON.parse(localStorage.getItem(chaveEstadoCampanha(CAMPAIGN_ID)) || '{}');
+        const atual = JSON.parse(estadoMesaStorage.getItem(chaveEstadoCampanha(CAMPAIGN_ID)) || '{}');
         const cena = atual.cenas?.find((v: { id: string }) => v.id === atual.cenaAtivaId);
         const marcador = cena?.marcadores?.find((v: { id: string }) => v.id === e.data.valor);
         if (marcador) {
@@ -2807,7 +2808,7 @@ function App() {
     setFerramentaMapa('mover');
     setPreverJogador(false);
     setTokenEmEdicaoId(null);
-    localStorage.removeItem(`portal-mestre-cenario3d-v1:${CAMPAIGN_ID}:${idRemover}`);
+    estadoMesaStorage.removeItem(`portal-mestre-cenario3d-v1:${CAMPAIGN_ID}:${idRemover}`);
     await excluirArquivo(chaveMapa(idRemover)).catch(() => undefined);
   }
   function atualizarGrade(changes: Partial<GradeMapa>) {

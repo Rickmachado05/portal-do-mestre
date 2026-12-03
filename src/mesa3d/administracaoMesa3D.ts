@@ -1,3 +1,4 @@
+import { estadoMesaStorage } from '../lib/estadoMesaStorage';
 /** Camada compartilhada: a Mesa 3D escreve no MESMO registro da Mesa 2D.
  * Não regrava cenas, fichas ou inventários que não estejam sendo alterados.
  */
@@ -16,7 +17,7 @@ type Registro = Record<string, unknown>;
 type StorageApi = Pick<Storage, 'getItem' | 'setItem'>;
 const objeto = (x: unknown): x is Registro =>
   Boolean(x) && typeof x === 'object' && !Array.isArray(x);
-export function carregarMesaCompartilhada(campanhaId: string, storage: StorageApi = localStorage) {
+export function carregarMesaCompartilhada(campanhaId: string, storage: StorageApi = estadoMesaStorage) {
   const raw = storage.getItem(chaveEstadoCampanha(campanhaId));
   try {
     return normalizarEstadoCompartilhado(raw ? JSON.parse(raw) : null);
@@ -27,7 +28,7 @@ export function carregarMesaCompartilhada(campanhaId: string, storage: StorageAp
 export function alterarMesaCompartilhada(
   campanhaId: string,
   acao: (estado: Registro) => boolean,
-  storage: StorageApi = localStorage,
+  storage: StorageApi = estadoMesaStorage,
 ): boolean {
   const key = chaveEstadoCampanha(campanhaId),
     original = storage.getItem(key);

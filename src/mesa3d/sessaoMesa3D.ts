@@ -1,3 +1,4 @@
+import { estadoMesaStorage } from '../lib/estadoMesaStorage';
 /** Ferramentas de sessão compartilhadas com a Mesa 2D.
  * Nenhum estado de fichas ou cenário é copiado para uma segunda base. */
 import { chaveEstadoCampanha } from '../hexatombe/campaignLibrary';
@@ -51,7 +52,7 @@ const id = () =>
 const hora = () => new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 export function lerSessaoMesa3D(
   campanhaId: string,
-  storage: StorageApi = localStorage,
+  storage: StorageApi = estadoMesaStorage,
 ): SessaoMesa3D {
   let raw: unknown;
   try {

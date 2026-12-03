@@ -57,6 +57,21 @@ function openDb(): Promise<IDBDatabase> {
   return conexao;
 }
 
+/** Enumera apenas chaves, sem materializar imagens, GIFs ou GLBs na RAM. */
+export async function listarChavesArquivos(prefixo: string): Promise<string[]> {
+  if (!prefixo) throw new Error('Informe o prefixo dos arquivos.');
+  const db = await openDb();
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction(STORE,'readonly');
+    const req=tx.objectStore(STORE).getAllKeys(IDBKeyRange.bound(prefixo,prefixo+'\uffff'));
+    let chaves:string[]=[];
+    req.onsuccess=()=>{chaves=req.result.filter((k):k is string=>typeof k==='string'&&k.startsWith(prefixo));};
+    tx.oncomplete=()=>resolve(chaves);
+    tx.onerror=()=>reject(tx.error);
+    tx.onabort=()=>reject(tx.error);
+  });
+}
+
 /** Busca muitas imagens numa única transação; preserva a ordem das chaves. */
 export async function carregarArquivos(chaves: readonly string[]): Promise<(Blob | null)[]> {
   if (!chaves.length) return [];

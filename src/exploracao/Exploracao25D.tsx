@@ -1,3 +1,4 @@
+import { estadoMesaStorage } from '../lib/estadoMesaStorage';
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import {
@@ -25,7 +26,7 @@ const idCampanha = resolverCampanhaId(new URLSearchParams(window.location.search
 const lerEstado = () => {
   try {
     return normalizarEstadoMesa25D(
-      JSON.parse(localStorage.getItem(chaveEstadoCampanha(idCampanha)) || 'null'),
+      JSON.parse(estadoMesaStorage.getItem(chaveEstadoCampanha(idCampanha)) || 'null'),
     );
   } catch {
     return normalizarEstadoMesa25D(null);
@@ -93,14 +94,14 @@ export default function Exploracao25D() {
     setAviso('');
     try {
       const key = chaveEstadoCampanha(idCampanha);
-      const salvo = JSON.parse(localStorage.getItem(key) || 'null');
+      const salvo = JSON.parse(estadoMesaStorage.getItem(key) || 'null');
       if (
         salvo &&
         Array.isArray(salvo.cenas) &&
         salvo.cenas.some((c: { id: string }) => c.id === id)
       ) {
         salvo.cenaAtivaId = id;
-        localStorage.setItem(key, JSON.stringify(salvo));
+        estadoMesaStorage.setItem(key, JSON.stringify(salvo));
       }
     } catch {
       /* escolher cena não pode destruir dados */

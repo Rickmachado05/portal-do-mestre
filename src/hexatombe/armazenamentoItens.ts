@@ -1,3 +1,4 @@
+import { estadoMesaStorage, aguardarEstadosSalvos } from '../lib/estadoMesaStorage';
 import { carregarArquivo, salvarArquivo } from '../lib/storage.ts';
 import { imagemConteudoValida } from './imagensItens.ts';
 
@@ -61,13 +62,12 @@ export async function otimizarCapasLocais(): Promise<number> {
   return alteradas;
 }
 export function chavesCampanhasLocais(): string[] {
-  return Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i) || '')
-    .filter((k) => k === 'hexatombe-mesa-v1' || k.startsWith('hexatombe-mesa-v2:'));
+  return estadoMesaStorage.chaves().filter((k) => k === 'hexatombe-mesa-v1' || k.startsWith('hexatombe-mesa-v2:'));
 }
 export async function otimizarInventariosLocais(): Promise<{ campanhas: number; imagens: number; caracteres: number; ignoradas: number }> {
   let campanhas = 0, imagens = 0, caracteres = 0, ignoradas = 0;
   for (const chave of chavesCampanhasLocais()) {
-    const original = localStorage.getItem(chave);
+    const original = estadoMesaStorage.getItem(chave);
     if (!original) continue;
     const estado = JSON.parse(original);
     if (!Array.isArray(estado?.unidades)) continue;
@@ -93,9 +93,10 @@ export async function otimizarInventariosLocais(): Promise<{ campanhas: number; 
     }
     if (!alteradas) continue;
     // Não sobrescrever uma mesa alterada durante a preparação dos anexos.
-    if (localStorage.getItem(chave) !== original) { ignoradas++; continue; }
+    if (estadoMesaStorage.getItem(chave) !== original) { ignoradas++; continue; }
     const compacto = JSON.stringify(estado);
-    localStorage.setItem(chave, compacto);
+    estadoMesaStorage.setItem(chave, compacto);
+    await aguardarEstadosSalvos();
     campanhas++; imagens += alteradas; caracteres += original.length - compacto.length;
   }
   return { campanhas, imagens, caracteres, ignoradas };

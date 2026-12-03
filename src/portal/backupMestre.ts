@@ -1,3 +1,4 @@
+import { aguardarEstadosSalvos, validarRegistrosEstado } from '../lib/estadoMesaStorage';
 /** Backup portátil do PERFIL DO MESTRE v1.3.9.
  * Salva as bibliotecas locais conhecidas, inclusive Blobs originais do IndexedDB.
  * Não cria contas de jogador, servidor ou sincronização online.
@@ -136,6 +137,7 @@ function getRows(db: IDBDatabase, storeName: string): Promise<Item[]> {
   });
 }
 export async function capturar(): Promise<Snapshot> {
+  await aguardarEstadosSalvos();
   const local: Record<string, string> = {};
   for (let i = 0; i < localStorage.length; i++) {
     const key = localStorage.key(i);
@@ -485,6 +487,8 @@ async function aplicar(snapshot: Snapshot): Promise<void> {
   escreverLocal(snapshot.local);
 }
 export async function restaurarBackup(prepared: BackupPreparado): Promise<void> {
+  await aguardarEstadosSalvos();
+  await validarRegistrosEstado(prepared.snapshot.databases.find(d=>d.name==='hexatombe-mesa-arquivos')?.stores.arquivos??[]);
   // Novo snapshot antes da mudança: usado para tentativa de rollback em caso de falha.
   const original = await capturar();
   try {

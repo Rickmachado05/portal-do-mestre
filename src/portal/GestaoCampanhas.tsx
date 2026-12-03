@@ -1,3 +1,4 @@
+import { estadoMesaStorage, aguardarEstadosSalvos } from '../lib/estadoMesaStorage';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import MultiplayerMestre from '../multiplayer/MultiplayerMestre';
 import type { ChangeEvent, FormEvent } from 'react';
@@ -55,7 +56,7 @@ const dataHora = (value?: string) => {
 };
 function detalhesCampanha(m: CampanhaMeta) {
   try {
-    const raw = localStorage.getItem(chaveEstadoCampanha(m.id));
+    const raw = estadoMesaStorage.getItem(chaveEstadoCampanha(m.id));
     if (raw) {
       const state: unknown = JSON.parse(raw);
       if (state && typeof state === 'object' && 'cenas' in state && 'unidades' in state) {
@@ -106,7 +107,7 @@ async function limparAnexos(m: CampanhaMeta) {
   let idsUnidades: string[] = [];
   let idsCenas: string[] = [];
   try {
-    const raw = localStorage.getItem(chaveEstadoCampanha(m.id));
+    const raw = estadoMesaStorage.getItem(chaveEstadoCampanha(m.id));
     const s = JSON.parse(raw || 'null') as {
       unidades?: { id: string }[];
       cenas?: { id: string }[];
@@ -309,6 +310,7 @@ export default function GestaoCampanhas({
       // Apaga binários antes do índice: se falhar, não perde a referência à campanha.
       await limparAnexos(campanhaParaExcluir);
       removerCampanha(campanhaParaExcluir.id);
+      await aguardarEstadosSalvos();
       setCampanhaParaExcluir(null);
       setTextoExclusao('');
       atualizar();
