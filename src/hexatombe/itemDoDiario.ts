@@ -78,10 +78,10 @@ export function criarDadosItemDoDiario(pagina: PaginaDiario): DadosItemDiario {
 }
 
 /** Reexportar a mesma página atualiza o item correspondente no catálogo. */
-export function publicarItemDoDiario(pagina: PaginaDiario, campanhaId: string): ModeloItem {
+export async function publicarItemDoDiario(pagina: PaginaDiario, campanhaId: string): Promise<ModeloItem> {
   if (!campanhaId.trim()) throw new Error('Campanha inválida para a publicação do documento.');
   const dados = criarDadosItemDoDiario(pagina);
-  const anterior = listarItens().find(
+  const anterior = (await listarItens()).find(
     (x) => x.origemCampanhaId === campanhaId && x.origemDiarioId === pagina.id,
   );
   return salvarItem(

@@ -3563,7 +3563,7 @@ function App() {
     setAlerta('');
   }
   /** Publica uma nota/imagem no catálogo e opcionalmente entrega uma cópia ao personagem escolhido. */
-  function criarItemDoDiario(pagina: PaginaDiario, destinatarioId?: string): string {
+  async function criarItemDoDiario(pagina: PaginaDiario, destinatarioId?: string): Promise<string> {
     const documento = campanha.paginasDiario.find((p) => p.id === pagina.id);
     if (!documento || documento.tipo === 'pasta')
       throw new Error('Este documento não está disponível no Diário da campanha.');
@@ -3572,7 +3572,7 @@ function App() {
       : null;
     if (destinatarioId && !destinatario)
       throw new Error('O personagem escolhido não está disponível para receber itens.');
-    const item = publicarItemDoDiario(documento, CAMPAIGN_ID);
+    const item = await publicarItemDoDiario(documento, CAMPAIGN_ID);
     if (destinatario) {
       setCampanha((c) => ({
         ...c,

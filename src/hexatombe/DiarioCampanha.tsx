@@ -36,7 +36,7 @@ type Props = {
   paginas: PaginaDiario[];
   nomeCampanha: string;
   onOperacao: (op: OperacaoDiario) => void;
-  onCriarItem?: (pagina: PaginaDiario, destinatarioId?: string) => string;
+  onCriarItem?: (pagina: PaginaDiario, destinatarioId?: string) => string | Promise<string>;
   compacto?: boolean;
   personagens?: PersonagemDiario[];
   pessoalJogador?: boolean;
@@ -384,11 +384,11 @@ export default function DiarioCampanha({
     }
     if (inputImagem.current) inputImagem.current.value = '';
   }
-  function criarItemDaPagina() {
+  async function criarItemDaPagina() {
     if (!ativa || !dono || ativa.tipo === 'pasta' || !onCriarItem) return;
     setResultadoItem('');
     try {
-      const nome = onCriarItem(ativa, destinoItemId || undefined);
+      const nome = await onCriarItem(ativa, destinoItemId || undefined);
       const destino = personagens.find((p) => p.id === destinoItemId);
       setResultadoItem(
         destino

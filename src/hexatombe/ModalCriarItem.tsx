@@ -88,11 +88,12 @@ export default function ModalCriarItem({ personagemNome, onCriado, onFechar }: P
       setProcessando(false);
     }
   }
-  function salvar(event: FormEvent<HTMLFormElement>) {
+  async function salvar(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (processando) return;
+    setProcessando(true);
     try {
-      const item = salvarItem({
+      const item = await salvarItem({
         ...rascunho,
         nome: rascunho.nome.trim(),
         efeito: rascunho.categoria === 'documento' ? 'nenhum' : rascunho.efeito,
@@ -104,7 +105,7 @@ export default function ModalCriarItem({ personagemNome, onCriado, onFechar }: P
       onFechar();
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não foi possível salvar o item.');
-    }
+    } finally { setProcessando(false); }
   }
   return createPortal(
     <div

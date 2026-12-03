@@ -114,7 +114,7 @@ const modoInicial = (): Modo => {
 };
 
 export default function GestaoItens() {
-  const [itens, setItens] = useState<ModeloItem[]>(listarItens);
+  const [itens, setItens] = useState<ModeloItem[]>([]);
   const [rascunho, setRascunho] = useState<Rascunho>(vazio);
   const [editando, setEditando] = useState<string | null>(null);
   const [excluindo, setExcluindo] = useState<string | null>(null);
@@ -127,10 +127,15 @@ export default function GestaoItens() {
   const arquivoRef = useRef<HTMLInputElement>(null);
   const arquivoConteudoRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    const atualizar = () => setItens(listarItens());
+    let ativo = true;
+    const atualizar = () => { void listarItens().then((lista) => { if (ativo) setItens(lista); }).catch((e) => { if (ativo) setMensagem(e instanceof Error ? e.message : 'Não foi possível abrir o catálogo.'); }); };
+    atualizar();
+    window.addEventListener('focus', atualizar);
     window.addEventListener('storage', atualizar);
     window.addEventListener('portal-mestre-itens-alterados', atualizar);
     return () => {
+      ativo = false;
+      window.removeEventListener('focus', atualizar);
       window.removeEventListener('storage', atualizar);
       window.removeEventListener('portal-mestre-itens-alterados', atualizar);
     };
@@ -198,17 +203,18 @@ export default function GestaoItens() {
       event.target.value = '';
     }
   }
-  function salvar(event: FormEvent) {
+  async function salvar(event: FormEvent) {
     event.preventDefault();
     if (processando) return;
+    setProcessando(true);
     try {
-      const salvo = salvarItem(rascunho, editando || undefined);
+      const salvo = await salvarItem(rascunho, editando || undefined);
       setMensagem(`${salvo.nome} ${editando ? 'atualizado' : 'adicionado'} na biblioteca.`);
       limpar();
-      setItens(listarItens());
+      setItens(await listarItens());
     } catch (erro) {
       setMensagem(erro instanceof Error ? erro.message : 'Não foi possível salvar o item.');
-    }
+    } finally { setProcessando(false); }
   }
   function editar(item: ModeloItem) {
     const {
@@ -548,14 +554,18 @@ export default function GestaoItens() {
                         <button
                           type="button"
                           className="pm-itens-danger"
-                          onClick={() => {
-                            excluirItem(item.id);
-                            setItens(listarItens());
-                            setExcluindo(null);
-                            if (editando === item.id) limpar();
-                            setMensagem(
-                              'Item excluído do catálogo. Inventários existentes foram preservados.',
-                            );
+                          disabled={processando}
+                          onClick={async () => {
+                            setProcessando(true);
+                            try {
+                              await excluirItem(item.id);
+                              setItens(await listarItens());
+                              setExcluindo(null);
+                              if (editando === item.id) limpar();
+                              setMensagem('Item excluído do catálogo. Inventários existentes foram preservados.');
+                            } catch (e) {
+                              setMensagem(e instanceof Error ? e.message : 'Não foi possível excluir o item.');
+                            } finally { setProcessando(false); }
                           }}
                         >
                           Confirmar exclusão

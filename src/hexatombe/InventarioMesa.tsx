@@ -35,7 +35,7 @@ export default function InventarioMesa({
   onRemover,
 }: Props) {
   const idUnico = useId();
-  const [catalogo, setCatalogo] = useState<ModeloItem[]>(listarItens);
+  const [catalogo, setCatalogo] = useState<ModeloItem[]>([]);
   const [catalogoId, setCatalogoId] = useState('');
   const [quantidade, setQuantidade] = useState(1);
   const [confirmar, setConfirmar] = useState<string | null>(null);
@@ -68,11 +68,14 @@ export default function InventarioMesa({
     }
   }
   useEffect(() => {
-    const refresh = () => setCatalogo(listarItens());
+    let ativo = true;
+    const refresh = () => { void listarItens().then((lista) => { if (ativo) setCatalogo(lista); }).catch(console.error); };
+    refresh();
     window.addEventListener('focus', refresh);
     window.addEventListener('storage', refresh);
     window.addEventListener('portal-mestre-itens-alterados', refresh);
     return () => {
+      ativo = false;
       window.removeEventListener('focus', refresh);
       window.removeEventListener('storage', refresh);
       window.removeEventListener('portal-mestre-itens-alterados', refresh);
@@ -349,7 +352,7 @@ export default function InventarioMesa({
         <ModalCriarItem
           personagemNome={nome}
           onCriado={(item, quantidade) => {
-            setCatalogo(listarItens());
+            setCatalogo((lista) => [...lista.filter((x) => x.id !== item.id), item]);
             setCatalogoId(item.id);
             onAdicionar(item, quantidade);
           }}

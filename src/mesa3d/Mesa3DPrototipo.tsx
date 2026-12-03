@@ -6850,7 +6850,7 @@ export default function Mesa3DPrototipo() {
                       .filter((u) => u.tipo === 'jogador')
                       .map((u) => ({ id: u.id, nome: u.nome, foto: retratos[u.id], cor: u.cor }))}
                     onOperacao={editarDiario3D}
-                    onCriarItem={(pagina, destinatarioId) => {
+                    onCriarItem={async (pagina, destinatarioId) => {
                       const atual = lerSessaoMesa3D(campanhaId).paginasDiario.find(
                         (p) => p.id === pagina.id,
                       );
@@ -6863,7 +6863,7 @@ export default function Mesa3DPrototipo() {
                         )
                       )
                         throw new Error('Destinatário inválido para entrega.');
-                      const item = publicarItemDoDiario(atual, campanhaId);
+                      const item = await publicarItemDoDiario(atual, campanhaId);
                       if (destinatarioId) {
                         if (!adicionarItem3D(campanhaId, destinatarioId, item, 1))
                           throw new Error('Não foi possível entregar o item na campanha.');
