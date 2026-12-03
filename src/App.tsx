@@ -316,6 +316,7 @@ type Cena = {
   barreiras?: BarreiraMapa[];
   fontesLuz?: FonteLuz[];
   mostrarMarcadoresLuz?: boolean; // Preferência visual do mestre, independente da iluminação.
+  mostrarMarcadoresBarreiras?: boolean; // Só os traços de edição, nunca a colisão ou a visão.
   modoNomes3D?: ModoNomes3D;
   iluminacao?: IluminacaoCena;
   grade?: GradeMapa;
@@ -636,6 +637,7 @@ function criarCena(nome: string, unidades: Unidade[], antiga = false): Cena {
     barreiras: [],
     fontesLuz: [],
     mostrarMarcadoresLuz: true,
+    mostrarMarcadoresBarreiras: true,
     modoNomes3D: 'oculto',
     iluminacao: { ativa: false, ambiente: 40, colisao: false },
     grade: { ...GRADE_PADRAO },
@@ -702,6 +704,7 @@ function normalizarCena(c: Cena): Cena {
           }))
       : [],
     mostrarMarcadoresLuz: c.mostrarMarcadoresLuz !== false,
+    mostrarMarcadoresBarreiras: c.mostrarMarcadoresBarreiras !== false,
     modoNomes3D: normalizarModoNomes3D(c.modoNomes3D),
     fontesLuz: Array.isArray(c.fontesLuz)
       ? c.fontesLuz
@@ -1952,7 +1955,7 @@ function App() {
   // Notificar o iframe depois de persistir as preferências da cena.
   useEffect(() => {
     if (MODO_3D) enviar3D('preferencias-cena-atualizadas');
-  }, [MODO_3D, cenaAtual.id, cenaAtual.mostrarMarcadoresLuz, cenaAtual.modoNomes3D]);
+  }, [MODO_3D, cenaAtual.id, cenaAtual.mostrarMarcadoresLuz, cenaAtual.mostrarMarcadoresBarreiras, cenaAtual.modoNomes3D]);
   // O visualizador roda dentro de um iframe. Avisamos explicitamente quando
   // uma skin muda ou quando o arquivo de imagem é substituído mantendo o mesmo ID.
   // O estado da campanha já foi salvo no efeito acima antes do postMessage.
@@ -5842,7 +5845,11 @@ function App() {
                 preserveAspectRatio="none"
                 aria-label="Paredes, portas e pontos de luz da cena"
               >
-                {barreirasVisuais.map((b) => (
+                {barreirasVisuais.filter(() =>
+                  cenaAtual.mostrarMarcadoresBarreiras !== false ||
+                  ferramentaMapa === 'parede' || ferramentaMapa === 'porta' ||
+                  Boolean(barreiraSelecionadaId),
+                ).map((b) => (
                   <g
                     key={b.id}
                     className={`barreira-${b.tipo} ${b.aberta ? 'aberta' : ''} ${barreiraSelecionadaId === b.id ? 'barreira-selecionada' : ''} ${selecoesMapa.includes(`barreira:${b.id}`) ? 'hx-multi-selecionado' : ''}`}
@@ -6893,6 +6900,23 @@ function App() {
               }}
             >
               {cenaAtual.mostrarMarcadoresLuz !== false ? '◉ Visível' : '◯ Oculto'}
+            </button>
+          </div>
+          <div className="linha-camada">
+            <span>▥</span>
+            <strong>Traços de barreiras</strong>
+            <button
+              type="button"
+              aria-pressed={cenaAtual.mostrarMarcadoresBarreiras !== false}
+              title="Oculta os traços de paredes, portas, janelas e muretas, sem afetar colisão, névoa ou iluminação. As ferramentas Parede e Porta e a seleção pela lista revelam os traços durante a edição."
+              onClick={() => {
+                setBarreiraSelecionadaId(null);
+                setBarreiraPrevia(null);
+                setSelecoesMapa((s) => s.filter((v) => !v.startsWith('barreira:')));
+                atualizarCena((c) => ({ ...c, mostrarMarcadoresBarreiras: c.mostrarMarcadoresBarreiras === false }));
+              }}
+            >
+              {cenaAtual.mostrarMarcadoresBarreiras !== false ? '◉ Visível' : '◯ Oculto'}
             </button>
           </div>
           <div className="linha-camada">

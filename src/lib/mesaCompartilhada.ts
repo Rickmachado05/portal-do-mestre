@@ -98,6 +98,7 @@ export type CenaMesa = {
   barreiras: BarreiraMapa[];
   fontesLuz: FonteMesa[];
   mostrarMarcadoresLuz?: boolean;
+  mostrarMarcadoresBarreiras?: boolean;
   modoNomes3D?: ModoNomes3D;
   iluminacao: { ativa: boolean; ambiente: number; colisao: boolean };
   clima: ConfigClima;
@@ -276,6 +277,7 @@ export function normalizarEstadoCompartilhado(raw: unknown): EstadoMesa {
         barreiras,
         fontesLuz,
         mostrarMarcadoresLuz: c.mostrarMarcadoresLuz !== false,
+        mostrarMarcadoresBarreiras: c.mostrarMarcadoresBarreiras !== false,
         modoNomes3D: normalizarModoNomes3D(c.modoNomes3D),
         permitirDesenhoJogadores: c.permitirDesenhoJogadores !== false,
         desenhos: normalizarDesenhos(c.desenhos),

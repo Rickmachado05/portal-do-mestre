@@ -1760,6 +1760,11 @@ export default function Mesa3DPrototipo() {
       if (tipo === 'preferencias-cena-atualizadas') {
         const atual = buscarCampanha();
         const cena = atual.cenas.find((c) => c.id === leituraCenaId.current);
+        if (cena?.mostrarMarcadoresBarreiras === false && estadoRef.current.cenas.find((c) => c.id === leituraCenaId.current)?.mostrarMarcadoresBarreiras !== false) {
+          barreiraSelecionadaRef.current = null;
+          setBarreiraSelecionada(null);
+          limparSelecoes3D();
+        }
         if (cena?.mostrarMarcadoresLuz === false && anotacaoSelecionadaRef.current?.tipo === 'luz')
           selecionarAnotacao3D(null, null);
         estadoRef.current = atual;
@@ -2557,11 +2562,15 @@ export default function Mesa3DPrototipo() {
     if (miniaturaSelecionadaId) sala.selecionarMiniatura(miniaturaSelecionadaId);
     else sala.selecionarToken(tokenSelecionadoId);
   }, [miniaturaSelecionadaId, tokenSelecionadoId, cenario, salaPronta]);
+  const mostrarTracosBarreiras3D =
+    modoMestre && !visaoIndividualId &&
+    (cenaAtual?.mostrarMarcadoresBarreiras !== false ||
+      ferramenta === 'parede' || ferramenta === 'porta' || Boolean(barreiraSelecionada));
   useEffect(() => {
     salaRef.current?.configurarBarreiras(
       barreirasCena,
       cenario,
-      modoMestre && !visaoIndividualId,
+      mostrarTracosBarreiras3D,
       visaoIndividualId ? null : barreiraSelecionada,
       selecoes3D.filter((v) => v.startsWith('barreira:')).map((v) => v.slice(9)),
     );
@@ -2569,7 +2578,7 @@ export default function Mesa3DPrototipo() {
     assinaturaBarreiras,
     cenaId,
     cenario,
-    modoMestre,
+    mostrarTracosBarreiras3D,
     barreiraSelecionada,
     visaoIndividualId,
     salaPronta,
@@ -6326,6 +6335,30 @@ export default function Mesa3DPrototipo() {
                     Exibir marcadores de luz
                   </label>
                   <small>As luzes permanecem ativas. Use a ferramenta Luz ou a lista de fontes para editar.</small>
+                  <label className="checkbox-token" title="Oculta somente os traços de paredes, portas, janelas e muretas.">
+                    <input
+                      type="checkbox"
+                      checked={cenaAtual?.mostrarMarcadoresBarreiras !== false}
+                      onChange={(e) => {
+                        const mostrar = e.target.checked;
+                        const ok = alterarMesaCompartilhada(campanhaId, (raw) => {
+                          const cena = (raw.cenas as Record<string, unknown>[]).find((c) => c.id === leituraCenaId.current);
+                          if (!cena) return false;
+                          cena.mostrarMarcadoresBarreiras = mostrar;
+                          return true;
+                        });
+                        if (ok) {
+                          barreiraSelecionadaRef.current = null;
+                          setBarreiraSelecionada(null);
+                          limparSelecoes3D();
+                          estadoRef.current = buscarCampanha();
+                          setEstado(estadoRef.current);
+                        } else setMensagemMesa('Não foi possível salvar a visibilidade das barreiras.');
+                      }}
+                    />
+                    Exibir traços de barreiras
+                  </label>
+                  <small>Colisão, visão e iluminação continuam funcionando. Use Parede, Porta ou a lista de obstáculos para editar.</small>
                   <label htmlFor="m3d-nomes-tokens">Nomes dos tokens (2D e 3D)</label>
                   <select id="m3d-nomes-tokens" className="campo seletor-nomes-tokens" value={normalizarModoNomes3D(cenaAtual?.modoNomes3D)}
                     onChange={(e) => {
