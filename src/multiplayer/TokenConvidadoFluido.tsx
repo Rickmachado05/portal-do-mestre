@@ -9,6 +9,7 @@ import type { AmostraPosicao } from './interpolacaoRemota.mjs';
 import { assinarArrasto } from './arrastoRemoto.mjs';
 import type { ArrastoRemoto } from './arrastoRemoto.mjs';
 import type { TokenPublico } from './api';
+import { normalizarModoNomes3D } from '../lib/nomesTokens3D';
 import { CorpoTokenCena2D } from '../lib/CenaVisual2D';
 import '../lib/tokenIdle.css';
 
@@ -259,7 +260,7 @@ export default function TokenConvidadoFluido({
           ? controlavel
             ? 'Arraste seu personagem para mover'
             : 'Seu token está bloqueado para movimento'
-          : token.nome
+          : !token.ocultarNome && normalizarModoNomes3D(token.modoNome3D) === 'sempre' ? token.nome : undefined
       }
       onPointerDown={(e) => onTokenDown(e, token.id)}
       onPointerMove={onTokenMove}
@@ -274,6 +275,7 @@ export default function TokenConvidadoFluido({
         pausado={token.idlePausado === true}
         velocidade={token.idleVelocidade ?? 1}
         ocultarNome={token.ocultarNome}
+        modoNome={normalizarModoNomes3D(token.modoNome3D)}
       />
     </div>
   );

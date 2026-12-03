@@ -4633,3 +4633,8 @@ button:active:not(:disabled) {
 
 /* Tamanho real comum; a arte continua recortada, mas as alças ficam fora do círculo. */
 .token-tamanho-2d{display:grid;gap:8px;margin:8px 0;padding:10px;border:1px solid #76634c66;border-radius:6px}.token-tamanho-2d label{display:grid;gap:6px}.token-tamanho-2d input[type=range]{width:100%;min-width:0}.token:not(.token-topview) .token-transform-box{z-index:4}
+
+/* Nomes dos tokens no modo sob o ponteiro, sem alterar a geometria ao passar o mouse. */
+.token > .token-nome-hover { visibility: hidden; }
+.token:hover > .token-nome-hover,
+.token:focus-visible > .token-nome-hover { visibility: visible; }

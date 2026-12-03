@@ -5533,9 +5533,9 @@ function App() {
                   return (
                     <button
                       key={u.id}
-                      title={p.ocultarNome ? 'Token sem nome' : u.nome}
+                      title={p.ocultarNome || normalizarModoNomes3D(cenaAtual.modoNomes3D) !== 'sempre' ? undefined : u.nome}
                       aria-label={
-                        p.ocultarNome
+                        p.ocultarNome || normalizarModoNomes3D(cenaAtual.modoNomes3D) === 'oculto'
                           ? 'Selecionar token sem nome'
                           : `Selecionar token de ${u.nome}`
                       }
@@ -5594,6 +5594,7 @@ function App() {
                         animado={tokenIdleAtivo(u, p)}
                         {...parametrosIdleAtivos(u, p)}
                         ocultarNome={p.ocultarNome}
+                        modoNome={normalizarModoNomes3D(cenaAtual.modoNomes3D)}
                         sufixoNome={ocultoDoJogador && !preverJogador ? ' · oculto' : ''}
                         controles={
                           tokenEmEdicaoId === u.id &&
@@ -6896,9 +6897,9 @@ function App() {
           </div>
           <div className="linha-camada">
             <span>♙</span>
-            <strong>Nomes dos tokens (3D)</strong>
+            <strong>Nomes dos tokens</strong>
             <select
-              aria-label="Exibição dos nomes na mesa 3D"
+              aria-label="Exibição dos nomes nas mesas 2D e 3D"
               value={normalizarModoNomes3D(cenaAtual.modoNomes3D)}
               onChange={(e) => {
                 const modo = normalizarModoNomes3D(e.target.value);

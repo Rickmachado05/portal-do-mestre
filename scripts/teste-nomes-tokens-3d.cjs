@@ -18,3 +18,12 @@ test('nomes 3D respeitam modo, ocultação individual e visibilidade', () => {
  assert.match(g,/configurarNomesTokens3D\(dados.tokens.map/);
  assert.match(s,/modoNome3D:\['sempre','hover'\].includes/);
 });
+
+test('nomes 2D usam a mesma preferência da cena e respeitam ocultação individual', () => {
+ const a=ler('src/App.tsx'), c=ler('src/lib/CenaVisual2D.tsx'), g=ler('src/multiplayer/TokenConvidadoFluido.tsx'), css=ler('src/App.css');
+ assert.ok(a.includes('modoNome={normalizarModoNomes3D(cenaAtual.modoNomes3D)}'));
+ assert.ok(g.includes('modoNome={normalizarModoNomes3D(token.modoNome3D)}'));
+ assert.ok(c.includes("!ocultarNome && modoNome !== 'oculto'"));
+ assert.ok(c.includes("modoNome === 'hover'"));
+ assert.ok(css.includes('.token:hover > .token-nome-hover'));
+});

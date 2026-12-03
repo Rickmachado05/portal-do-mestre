@@ -137,6 +137,7 @@ export function CorpoTokenCena2D({
   velocidade = 1,
   enquadramento,
   ocultarNome = false,
+  modoNome = 'sempre',
   sufixoNome,
   controles,
 }: {
@@ -148,6 +149,7 @@ export function CorpoTokenCena2D({
   velocidade?: number;
   enquadramento?: Partial<EnquadramentoImagem> | null;
   ocultarNome?: boolean;
+  modoNome?: import('./nomesTokens3D').ModoNomes3D;
   sufixoNome?: string;
   controles?: ReactNode;
 }) {
@@ -171,8 +173,8 @@ export function CorpoTokenCena2D({
         </span>
         {controles}
       </span>
-      {!ocultarNome && (
-        <span className="token-nome">
+      {!ocultarNome && modoNome !== 'oculto' && (
+        <span className={`token-nome${modoNome === 'hover' ? ' token-nome-hover' : ''}`}>
           {nome}
           {sufixoNome || ''}
         </span>

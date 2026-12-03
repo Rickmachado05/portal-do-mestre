@@ -6326,7 +6326,7 @@ export default function Mesa3DPrototipo() {
                     Exibir marcadores de luz
                   </label>
                   <small>As luzes permanecem ativas. Use a ferramenta Luz ou a lista de fontes para editar.</small>
-                  <label htmlFor="m3d-nomes-tokens">Nomes dos tokens (3D)</label>
+                  <label htmlFor="m3d-nomes-tokens">Nomes dos tokens (2D e 3D)</label>
                   <select id="m3d-nomes-tokens" value={normalizarModoNomes3D(cenaAtual?.modoNomes3D)}
                     onChange={(e) => {
                       const modo = normalizarModoNomes3D(e.target.value);
