@@ -266,3 +266,7 @@
     flex: 1;
   }
 }
+
+.gm-storage-counts { width: 100%; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); }
+.gm-storage-counts strong { font-size: 20px; }
+.gm-armazenamento progress { width: 100%; accent-color: #d6b681; height: 12px; }

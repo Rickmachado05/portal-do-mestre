@@ -3,6 +3,7 @@ import type { PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { CATEGORIAS, type ModeloItem } from './itensLibrary';
 import { imagemConteudoValida, imagemItemValida } from './imagensItens';
+import { useImagemItemLocal } from './useImagemItemLocal';
 import {
   VISAO_IMAGEM_INICIAL,
   ZOOM_MAXIMO_ITEM,
@@ -31,10 +32,12 @@ export default function VisualizadorItem({ item, onFechar }: Props) {
   const visorRef = useRef<HTMLDivElement>(null);
   const imagemRef = useRef<HTMLImageElement>(null);
   const gestoRef = useRef<{ id: number; x: number; y: number } | null>(null);
-  const imagem = imagemConteudoValida(item.imagemConteudo)
-    ? item.imagemConteudo
-    : imagemItemValida(item.imagem)
-      ? item.imagem
+  const pagina = useImagemItemLocal(item.imagemConteudo);
+  const icone = useImagemItemLocal(item.imagem);
+  const imagem = imagemConteudoValida(pagina)
+    ? pagina
+    : imagemItemValida(icone)
+      ? icone
       : null;
   const conteudo = item.conteudo?.trim() || '';
 

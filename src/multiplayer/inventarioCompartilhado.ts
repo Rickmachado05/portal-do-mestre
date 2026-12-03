@@ -1,5 +1,6 @@
 /** Projeção privada do inventário. Nunca publica o catálogo global ou campos do Diário. */
 import type { ItemInventario } from '../hexatombe/itensLibrary';
+import { resolverImagemItem } from '../hexatombe/armazenamentoItens';
 import type { InventarioCompartilhado, ItemCompartilhado } from './api';
 
 type UnidadeInventario = { id: string; nome: string; tipo: string; itens?: ItemInventario[] };
@@ -50,6 +51,7 @@ export async function imagemCompartilhavel(
   valor?: string,
   documento = false,
 ): Promise<string | undefined> {
+  valor = await resolverImagemItem(valor);
   if (!valor || !valueIsImage(valor)) return undefined;
   if (valor.length <= 180_000) return valor;
   const chave = `${documento ? 'documento' : 'icone'}:${valor}`;

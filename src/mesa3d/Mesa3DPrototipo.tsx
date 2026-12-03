@@ -45,6 +45,7 @@ import InventarioMesa from '../hexatombe/InventarioMesa';
 import ChatMesa from '../hexatombe/ChatMesaPainel';
 import DiarioMestreMultiplayer from '../multiplayer/DiarioMestreMultiplayer';
 import { publicarItemDoDiario } from '../hexatombe/itemDoDiario';
+import { prepararImagensInventario } from '../hexatombe/armazenamentoItens';
 import type { OperacaoDiario } from '../hexatombe/registrosDiario';
 import Dados3D from '../Dados3D';
 import { publicarRolagemMestre } from '../multiplayer/publicarRolagemMestre';
@@ -6863,7 +6864,7 @@ export default function Mesa3DPrototipo() {
                         )
                       )
                         throw new Error('Destinatário inválido para entrega.');
-                      const item = await publicarItemDoDiario(atual, campanhaId);
+                      const item = await prepararImagensInventario(await publicarItemDoDiario(atual, campanhaId));
                       if (destinatarioId) {
                         if (!adicionarItem3D(campanhaId, destinatarioId, item, 1))
                           throw new Error('Não foi possível entregar o item na campanha.');

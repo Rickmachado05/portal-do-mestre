@@ -146,6 +146,7 @@ import {
   type OperacaoDiario,
 } from './hexatombe/registrosDiario';
 import { publicarItemDoDiario } from './hexatombe/itemDoDiario';
+import { prepararImagensInventario } from './hexatombe/armazenamentoItens';
 import {
   type EfeitoCombate,
   type TipoEfeitoCombate,
@@ -3572,7 +3573,7 @@ function App() {
       : null;
     if (destinatarioId && !destinatario)
       throw new Error('O personagem escolhido não está disponível para receber itens.');
-    const item = await publicarItemDoDiario(documento, CAMPAIGN_ID);
+    const item = await prepararImagensInventario(await publicarItemDoDiario(documento, CAMPAIGN_ID));
     if (destinatario) {
       setCampanha((c) => ({
         ...c,

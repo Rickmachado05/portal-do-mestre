@@ -12,6 +12,7 @@ import {
   salvarBackupStreaming,
 } from './backupStreaming';
 import './PerfilBackup.css';
+import PainelArmazenamento from './PainelArmazenamento';
 
 export default function PerfilBackup() {
   const [perfil, setPerfil] = useState<PerfilMestre | null>(null);
@@ -188,6 +189,7 @@ export default function PerfilBackup() {
           </small>
         </article>
       </div>
+      <PainelArmazenamento bloqueado={ocupado} />
       <article className="gm-backup-panel gm-backup-restore">
         <span className="hp-eyebrow">03 · RESTAURAÇÃO</span>
         <h2>Restaurar um perfil</h2>

@@ -1,4 +1,5 @@
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { prepararImagensInventario } from './armazenamentoItens';
 import {
   CATEGORIAS,
   EFEITOS,
@@ -37,6 +38,23 @@ export default function InventarioMesa({
   const idUnico = useId();
   const [catalogo, setCatalogo] = useState<ModeloItem[]>([]);
   const [catalogoId, setCatalogoId] = useState('');
+  const [entregando, setEntregando] = useState(false);
+  const [erroEntrega, setErroEntrega] = useState('');
+  const entregaRef = useRef(false);
+  const nomeAtual = useRef(nome);
+  nomeAtual.current = nome;
+  async function entregar(item: ModeloItem, q: number) {
+    if (entregaRef.current) return;
+    entregaRef.current = true;
+    setEntregando(true);
+    setErroEntrega('');
+    try {
+      const pronto = await prepararImagensInventario(item);
+      if (nomeAtual.current !== nome) throw new Error('O personagem mudou durante a entrega. Tente novamente.');
+      onAdicionar(pronto, q);
+    } catch (e) { setErroEntrega(e instanceof Error ? e.message : 'Não foi possível entregar o item.'); }
+    finally { entregaRef.current = false; setEntregando(false); }
+  }
   const [quantidade, setQuantidade] = useState(1);
   const [confirmar, setConfirmar] = useState<string | null>(null);
   const [categoriaFiltro, setCategoriaFiltro] = useState<CategoriaItem | 'todas'>('todas');
@@ -140,12 +158,12 @@ export default function InventarioMesa({
           <button
             type="button"
             className="imp-item-add-button"
-            disabled={!selecionado}
+            disabled={!selecionado || entregando}
             onClick={() => {
-              if (selecionado) onAdicionar(selecionado, quantidade);
+              if (selecionado) void entregar(selecionado, quantidade);
             }}
           >
-            ＋ Entregar
+            {entregando ? 'Preparando…' : '＋ Entregar'}
           </button>
         </div>
         <button
@@ -155,6 +173,7 @@ export default function InventarioMesa({
         >
           ＋ Criar item
         </button>
+        {erroEntrega && <p role="alert">{erroEntrega}</p>}
         <a href="/itens/" target="_self">
           ⚒ Biblioteca completa de itens
         </a>
@@ -354,7 +373,7 @@ export default function InventarioMesa({
           onCriado={(item, quantidade) => {
             setCatalogo((lista) => [...lista.filter((x) => x.id !== item.id), item]);
             setCatalogoId(item.id);
-            onAdicionar(item, quantidade);
+            void entregar(item, quantidade);
           }}
           onFechar={() => setNovoRapido(false)}
         />
