@@ -965,6 +965,37 @@ button:active:not(:disabled) {
   padding: 5px;
   font-size: 10px;
 }
+/* Mesmo acabamento dos campos do painel, em formato compacto na lista de camadas. */
+select.seletor-nomes-tokens {
+  color-scheme: dark;
+  background-color: #101218;
+  color: #eee2d1;
+  border: 1px solid #77654f;
+  border-radius: 5px;
+  cursor: pointer;
+  font: inherit;
+  transition: border-color 120ms ease;
+}
+select.seletor-nomes-tokens:hover,
+select.seletor-nomes-tokens:focus {
+  border-color: #c69b66;
+}
+select.seletor-nomes-tokens:focus-visible {
+  outline: 2px solid var(--ouro-claro, #c69b66);
+  outline-offset: 2px;
+}
+select.seletor-nomes-tokens option {
+  background: #101218;
+  color: #eee2d1;
+}
+.linha-camada > select.seletor-nomes-tokens {
+  width: 132px;
+  max-width: 55%;
+  min-width: 0;
+  flex-shrink: 0;
+  padding: 5px 4px;
+  font-size: 10px;
+}
 .acoes-cena {
   display: flex;
   gap: 7px;

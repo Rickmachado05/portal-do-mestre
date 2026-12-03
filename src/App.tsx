@@ -6899,6 +6899,7 @@ function App() {
             <span>♙</span>
             <strong>Nomes dos tokens</strong>
             <select
+              className="campo seletor-nomes-tokens"
               aria-label="Exibição dos nomes nas mesas 2D e 3D"
               value={normalizarModoNomes3D(cenaAtual.modoNomes3D)}
               onChange={(e) => {
