@@ -2561,9 +2561,13 @@ export default function Mesa3DPrototipo() {
     cenaAtual?.marcadores ?? [],
     cenaAtual?.desenhos ?? [],
   ]);
+  const mostrarIconesLuz3D =
+    modoMestre && !visaoIndividualId &&
+    (cenaAtual?.mostrarMarcadoresLuz !== false ||
+      ferramenta === 'luz' || anotacaoSelecionada?.tipo === 'luz');
   useEffect(() => {
-    salaRef.current?.configurarFontesLuz(cenaAtual?.fontesLuz ?? [], cenario, modoMestre);
-  }, [assinaturaLuzes, cenario, cenaId, modoMestre, salaPronta]);
+    salaRef.current?.configurarFontesLuz(cenaAtual?.fontesLuz ?? [], cenario, mostrarIconesLuz3D);
+  }, [assinaturaLuzes, cenario, cenaId, mostrarIconesLuz3D, salaPronta]);
   useEffect(() => {
     salaRef.current?.configurarAnotacoes(
       cenaAtual?.marcadores ?? [],
@@ -2585,7 +2589,7 @@ export default function Mesa3DPrototipo() {
       anotacaoSelecionada?.id ?? null,
       selecoes3D,
     );
-  }, [assinaturaAnotacoes, assinaturaLuzes, anotacaoSelecionada, selecoes3D, salaPronta]);
+  }, [assinaturaAnotacoes, assinaturaLuzes, anotacaoSelecionada, selecoes3D, mostrarIconesLuz3D, salaPronta]);
   // Migra lâmpadas 3D antigas somente após salvar as correspondentes fontes
   // no estado compartilhado. IDs determinísticos impedem duplicação no reload.
   useEffect(() => {
@@ -6268,6 +6272,31 @@ export default function Mesa3DPrototipo() {
               {painelAtivo === 'cenas' && (
                 <div className="m3d-panel">
                   <div className="m3d-kicker">CENAS · MESMA CAMPANHA</div>
+                  <label className="checkbox-token" title="Oculta apenas as esferas de edição, sem apagar as luzes.">
+                    <input
+                      type="checkbox"
+                      checked={cenaAtual?.mostrarMarcadoresLuz !== false}
+                      onChange={(e) => {
+                        const mostrar = e.target.checked;
+                        const ok = alterarMesaCompartilhada(campanhaId, (raw) => {
+                          const cena = (raw.cenas as Record<string, unknown>[]).find(
+                            (c) => c.id === leituraCenaId.current,
+                          );
+                          if (!cena) return false;
+                          cena.mostrarMarcadoresLuz = mostrar;
+                          return true;
+                        });
+                        if (ok) {
+                          if (anotacaoSelecionadaRef.current?.tipo === 'luz')
+                            selecionarAnotacao3D(null, null);
+                          estadoRef.current = buscarCampanha();
+                          setEstado(estadoRef.current);
+                        } else setMensagemMesa('Não foi possível salvar a visibilidade dos marcadores de luz.');
+                      }}
+                    />
+                    Exibir marcadores de luz
+                  </label>
+                  <small>As luzes permanecem ativas. Use a ferramenta Luz ou a lista de fontes para editar.</small>
                   <p>
                     Uma só campanha. No Modo Mestre, selecione e mova tokens pelo mouse; os móveis
                     também podem ser reposicionados sem abrir o editor.

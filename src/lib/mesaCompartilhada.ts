@@ -96,6 +96,7 @@ export type CenaMesa = {
   exploracaoPorToken: MemoriaFog;
   barreiras: BarreiraMapa[];
   fontesLuz: FonteMesa[];
+  mostrarMarcadoresLuz?: boolean;
   iluminacao: { ativa: boolean; ambiente: number; colisao: boolean };
   clima: ConfigClima;
   tokens: Record<string, TokenMesa>;
@@ -272,6 +273,7 @@ export function normalizarEstadoCompartilhado(raw: unknown): EstadoMesa {
         nevoa,
         barreiras,
         fontesLuz,
+        mostrarMarcadoresLuz: c.mostrarMarcadoresLuz !== false,
         permitirDesenhoJogadores: c.permitirDesenhoJogadores !== false,
         desenhos: normalizarDesenhos(c.desenhos),
         marcadores: normalizarMarcadores(c.marcadores),

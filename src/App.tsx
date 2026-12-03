@@ -314,6 +314,7 @@ type Cena = {
   permitirDesenhoJogadores?: boolean; // Permissão por cena para convidados, mesas 2D e 3D.
   barreiras?: BarreiraMapa[];
   fontesLuz?: FonteLuz[];
+  mostrarMarcadoresLuz?: boolean; // Preferência visual do mestre, independente da iluminação.
   iluminacao?: IluminacaoCena;
   grade?: GradeMapa;
   clima?: ConfigClima; // Efeito puramente visual, independente da névoa de exploração.
@@ -632,6 +633,7 @@ function criarCena(nome: string, unidades: Unidade[], antiga = false): Cena {
     permitirDesenhoJogadores: true,
     barreiras: [],
     fontesLuz: [],
+    mostrarMarcadoresLuz: true,
     iluminacao: { ativa: false, ambiente: 40, colisao: false },
     grade: { ...GRADE_PADRAO },
     clima: { ...CLIMA_PADRAO },
@@ -696,6 +698,7 @@ function normalizarCena(c: Cena): Cena {
             bloqueiaVisao: typeof b.bloqueiaVisao === 'boolean' ? b.bloqueiaVisao : undefined,
           }))
       : [],
+    mostrarMarcadoresLuz: c.mostrarMarcadoresLuz !== false,
     fontesLuz: Array.isArray(c.fontesLuz)
       ? c.fontesLuz
           .filter((l) => l && Number.isFinite(l.x) && Number.isFinite(l.y))
@@ -5885,7 +5888,11 @@ function App() {
                     y2={(barreiraRascunho.fim.y * palcoAltura) / 100}
                   />
                 )}
-                {fontesLuz.map((f) => (
+                {fontesLuz.filter((f) =>
+                  cenaAtual.mostrarMarcadoresLuz !== false ||
+                  ferramentaMapa === 'luz' ||
+                  (luzEdicaoId === f.id && luzSelecionadaId === f.id),
+                ).map((f) => (
                   <g
                     key={f.id}
                     className={`luz-ponto ${!f.ativa ? 'inativa' : ''} ${selecoesMapa.includes(`luz:${f.id}`) || luzSelecionadaId === f.id ? 'hx-multi-selecionado' : ''}`}
@@ -6861,6 +6868,22 @@ function App() {
             <strong>Marcadores</strong>
             <button onClick={() => alterarCamada('marcadores')}>
               {cenaAtual.camadas.marcadores ? '◉ Visível' : '◯ Oculto'}
+            </button>
+          </div>
+          <div className="linha-camada">
+            <span>☼</span>
+            <strong>Marcadores de luz</strong>
+            <button
+              type="button"
+              aria-pressed={cenaAtual.mostrarMarcadoresLuz !== false}
+              title="Mostra ou oculta apenas os indicadores; a iluminação permanece ativa. A ferramenta Luz revela os marcadores durante a edição."
+              onClick={() => {
+                setLuzSelecionadaId(null);
+                setLuzEdicaoId(null);
+                atualizarCena((c) => ({ ...c, mostrarMarcadoresLuz: c.mostrarMarcadoresLuz === false }));
+              }}
+            >
+              {cenaAtual.mostrarMarcadoresLuz !== false ? '◉ Visível' : '◯ Oculto'}
             </button>
           </div>
           <div className="linha-camada">
