@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import ts from 'typescript';
+import { stripTypeScriptTypes } from 'node:module';
 
 // Exercita o handler real da mesa com um armazenamento em memória, sem rede ou GPU.
 const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
@@ -13,7 +13,7 @@ const trecho = (a, b) => {
 const fonte = trecho('function rolar(formula: string)', '\nfunction App()') +
   trecho('  async function atenderPedidoItemMultiplayer(', '  function lancarDados(') +
   '\nreturn { atenderPedidoItemMultiplayer, concluirRolagemFisica, cancelarPedidoRolado };';
-const js = ts.transpileModule(fonte, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } }).outputText;
+const js = stripTypeScriptTypes('function criarTeste(){\n' + fonte + '\n}');
 function preparar(valor = '2d8+2') {
   const unidade = { id:'p', tipo:'jogador', nome:'Herói', hp:20, hpMax:50, mana:5, itens:[
     { id:'i', nome:'Poção', efeito:'cura', categoria:'consumivel', valor, quantidade:2, consumivel:true }
@@ -33,7 +33,7 @@ function preparar(valor = '2d8+2') {
     publicarRolagemMestre:async(...args)=>{publicados.push(args)},adicionarRegistro:(...args)=>historico.push(args),
     get rolagemDestacada(){return ativa;},
   };
-  const engine = new Function('ctx', 'with(ctx){'+js+'}')(ctx);
+  const engine = new Function('ctx', 'with(ctx){'+js+';return criarTeste();}')(ctx);
   const pedido={operacao:'usar',pedidoId:'req',personagemId:'p',itemId:'i',quantidade:1};
   return {estado,engine,pedido,publicados,historico,
     iniciar:()=>{ativa=fila.shift();assert.ok(ativa);return ativa.id;},
