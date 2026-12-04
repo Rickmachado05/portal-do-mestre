@@ -31,12 +31,13 @@
     "test:editor-luz": "node scripts/teste-editor-luz-compacto-v29-8-2.cjs",
     "test:backup": "node scripts/teste-backup-v29-15-4.cjs",
     "test:homologacao-seis": "node --test scripts/multiplayer-homologacao-seis-v29-15-28.test.mjs",
-    "cloudflare:build": "npm run test:escala && npm run test:homologacao-seis && node scripts/gerar-kit-publico.mjs && vite build",
+    "cloudflare:build": "npm run test:itens-dados-fisicos && npm run test:escala && npm run test:homologacao-seis && node scripts/gerar-kit-publico.mjs && vite build",
     "cloudflare:start": "node scripts/iniciar-cloudflare.mjs",
     "test:musica": "node --test scripts/multiplayer-musica-sessao.test.mjs scripts/multiplayer-musica-websocket.test.mjs",
     "test:vercel": "node --test scripts/multiplayer-vercel-deploy.test.mjs",
     "test:auxiliar-mestre": "node --test scripts/auxiliar-mestre/auxiliar-mestre.test.mjs",
-    "test:escala": "node --test scripts/escala-estados-cenas.test.mjs"
+    "test:escala": "node --test scripts/escala-estados-cenas.test.mjs",
+    "test:itens-dados-fisicos": "node --test scripts/multiplayer-itens-dados-fisicos.test.mjs"
   },
   "dependencies": {
     "@3d-dice/dice-box": "^1.1.4",

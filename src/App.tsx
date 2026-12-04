@@ -344,6 +344,17 @@ type ResultadoDados = {
   modificador: number;
 };
 type UsoItemPendente = { unidadeId: string; itemId: string };
+type ResultadoPedidoItem = { ok: boolean; mensagem: string };
+type DadosPedidoItem = { formula: string; efeito: ItemInventario['efeito']; dados: number[] };
+type PedidoItemEmRolagem = {
+  pedido: PedidoItemCompartilhado;
+  formula: string;
+  efeito: ItemInventario['efeito'];
+  nomePersonagem: string;
+  nomeItem: string;
+  resolver: (resultado: ResultadoPedidoItem) => void;
+  timeout: number;
+};
 type CameraDestaque = {
   personagemId: string;
   modo: ModoCameraCinematica;
@@ -357,6 +368,7 @@ type ResultadoVisual = ResultadoDados & {
   pendente: boolean;
   iniciativaId?: string;
   usoItem?: UsoItemPendente;
+  pedidoItem?: boolean;
   iconeAcao?: string;
 };
 type Campanha = {
@@ -1185,6 +1197,7 @@ function App() {
   const inputNovaSkin = useRef<HTMLInputElement>(null);
   const [rolagemDestacada, setRolagemDestacada] = useState<ResultadoVisual | null>(null);
   const [filaRolagens, setFilaRolagens] = useState<ResultadoVisual[]>([]);
+  const pedidosItemEmRolagem = useRef(new Map<string, PedidoItemEmRolagem>());
   const [visibilidadeRolagem, setVisibilidadeRolagem] = useState<VisibilidadeRolagem>('publica');
   const [ajusteHp, setAjusteHp] = useState('');
   const [ajusteMana, setAjusteMana] = useState('');
@@ -2082,6 +2095,13 @@ function App() {
       window.removeEventListener('storage', sincronizar);
       window.removeEventListener('message', receberSelecao);
     };
+  }, []);
+  useEffect(() => () => {
+    for (const pendente of pedidosItemEmRolagem.current.values()) {
+      window.clearTimeout(pendente.timeout);
+      pendente.resolver({ ok: false, mensagem: 'A mesa foi fechada antes de concluir a rolagem.' });
+    }
+    pedidosItemEmRolagem.current.clear();
   }, []);
   // Uma rolagem por vez: protege a iniciativa de varios personagens.
   useEffect(() => {
@@ -3663,7 +3683,48 @@ function App() {
    */
   async function atenderPedidoItemMultiplayer(
     pedido: PedidoItemCompartilhado,
-  ): Promise<{ ok: boolean; mensagem: string }> {
+  ): Promise<ResultadoPedidoItem> {
+    // A aprovação continua sendo do mestre. Só a física original determina o valor.
+    if (pedido.operacao !== 'usar') return aplicarPedidoItemMultiplayer(pedido);
+    const estado = estadoInicial();
+    const origem = estado.unidades.find((u) => u.id === pedido.personagemId && u.tipo === 'jogador');
+    const item = origem?.itens?.find((i) => i.id === pedido.itemId && i.quantidade > 0);
+    if (!origem || !item) return { ok: false, mensagem: 'O item não está mais disponível.' };
+    const efeito = item.efeito !== 'nenhum' ? analisarValorItem(item.valor) : null;
+    if (item.categoria === 'documento' || efeito?.tipo !== 'dados')
+      return aplicarPedidoItemMultiplayer(pedido);
+    if (pedidosItemEmRolagem.current.size)
+      return { ok: false, mensagem: 'Já existe um pedido aguardando a rolagem de dados.' };
+    const resultado = rolar(efeito.formula);
+    const rolagemId = id();
+    return new Promise<ResultadoPedidoItem>((resolver) => {
+      const timeout = window.setTimeout(() => {
+        cancelarPedidoRolado(rolagemId, 'A rolagem demorou demais. O item não foi consumido.');
+      }, 90_000);
+      pedidosItemEmRolagem.current.set(rolagemId, {
+        pedido, formula: efeito.formula, efeito: item.efeito,
+        nomePersonagem: origem.nome, nomeItem: item.nome, resolver, timeout,
+      });
+      setFilaRolagens((fila) => [...fila, {
+        id: rolagemId, formula: efeito.formula, ...resultado,
+        autor: `${origem.nome} · ${item.nome}`, visibilidade: 'publica',
+        pendente: true, pedidoItem: true,
+      }]);
+    });
+  }
+  function cancelarPedidoRolado(rolagemId: string, mensagem: string) {
+    const pendente = pedidosItemEmRolagem.current.get(rolagemId);
+    if (!pendente) return;
+    pedidosItemEmRolagem.current.delete(rolagemId);
+    window.clearTimeout(pendente.timeout);
+    setFilaRolagens((fila) => fila.filter((r) => r.id !== rolagemId));
+    setRolagemDestacada((atual) => atual?.id === rolagemId ? null : atual);
+    pendente.resolver({ ok: false, mensagem });
+  }
+  function aplicarPedidoItemMultiplayer(
+    pedido: PedidoItemCompartilhado,
+    fisica?: DadosPedidoItem,
+  ): ResultadoPedidoItem {
     if (!['usar', 'transferir'].includes(pedido.operacao) || !pedido.pedidoId)
       return { ok: false, mensagem: 'Pedido inválido.' };
     let mensagem = 'Não foi possível processar o item.';
@@ -3721,33 +3782,24 @@ function App() {
             mensagem = 'O valor do item está inválido no inventário do mestre.';
             return false;
           }
+          if (fisica && (efeito?.tipo !== 'dados' || efeito.formula !== fisica.formula ||
+            item.efeito !== fisica.efeito)) {
+            mensagem = 'O efeito do item mudou durante a rolagem. Solicite novamente.';
+            return false;
+          }
           let valor = 0,
             rolagem = '';
           if (efeito?.tipo === 'fixo') valor = efeito.valor;
           if (efeito?.tipo === 'dados') {
-            const match = /^(\d+)d(\d+)([+-]\d+)?$/.exec(efeito.formula);
-            if (!match) {
-              mensagem = 'Fórmula inválida.';
+            const preparo = rolar(efeito.formula);
+            if (!fisica || fisica.dados.length !== preparo.valores.length ||
+              fisica.dados.some((v) => !Number.isInteger(v) || v < 1 || v > preparo.faces)) {
+              mensagem = 'O lançamento físico não foi concluído. O item não foi consumido.';
               return false;
             }
-            const quantidade = Number(match[1]),
-              faces = Number(match[2]),
-              modificador = Number(match[3] || 0);
-            const valores: number[] = [];
-            for (let i = 0; i < quantidade; i++) {
-              // Sorteio no mestre, nunca com valores escolhidos pelo convidado.
-              const limite = Math.floor(4294967296 / faces) * faces;
-              let sorteio: number;
-              do {
-                sorteio = crypto.getRandomValues(new Uint32Array(1))[0];
-              } while (sorteio >= limite);
-              valores.push((sorteio % faces) + 1);
-            }
-            valor = Math.max(
-              0,
-              valores.reduce((a, b) => a + b, modificador),
-            );
-            rolagem = `${efeito.formula} [${valores.join(', ')}]${modificador ? ` ${modificador > 0 ? '+' : '−'} ${Math.abs(modificador)}` : ''} = ${valor}`;
+            const bruto = fisica.dados.reduce((a, b) => a + b, preparo.modificador);
+            valor = Math.max(0, bruto);
+            rolagem = `${efeito.formula} [${fisica.dados.join(', ')}]${preparo.modificador ? ` ${preparo.modificador > 0 ? '+' : '−'} ${Math.abs(preparo.modificador)}` : ''} = ${bruto}${bruto < 0 ? ' (efeito 0)' : ''}`;
             tipoRegistro = 'dado';
           }
           if (usaRegrasImpeto) {
@@ -3817,24 +3869,42 @@ function App() {
     if (!atual || atual.id !== rolagemId || !atual.pendente) return;
     if (valores.length !== atual.valores.length) {
       setErro('O motor 3D retornou uma quantidade inesperada de dados.');
+      cancelarPedidoRolado(rolagemId, 'Quantidade de dados inválida. O item não foi consumido.');
       setRolagemDestacada(null);
       return;
     }
     if (valores.some((v) => !Number.isInteger(v) || v < 1 || v > atual.faces)) {
       setErro('O motor 3D retornou uma face invalida.');
+      cancelarPedidoRolado(rolagemId, 'Face inválida. O item não foi consumido.');
       setRolagemDestacada(null);
       return;
     }
     const total = valores.reduce((soma, v) => soma + v, atual.modificador);
+    const pedidoItem = atual.pedidoItem ? pedidosItemEmRolagem.current.get(rolagemId) : undefined;
+    if (atual.pedidoItem) {
+      // Ignora callbacks repetidos, atrasados ou de uma rolagem cancelada.
+      if (!pedidoItem) return;
+      pedidosItemEmRolagem.current.delete(rolagemId);
+      window.clearTimeout(pedidoItem.timeout);
+      const resposta = aplicarPedidoItemMultiplayer(pedidoItem.pedido, {
+        formula: pedidoItem.formula, efeito: pedidoItem.efeito, dados: valores,
+      });
+      pedidoItem.resolver(resposta);
+      if (!resposta.ok) {
+        setErro(resposta.mensagem);
+        setRolagemDestacada(null);
+        return;
+      }
+    }
     // O resultado do Dice Box original é publicado, não re-sorteado no servidor.
     void publicarRolagemMestre(
       CAMPAIGN_ID,
       atual.id,
       atual.formula,
       valores,
-      atual.autor,
+      pedidoItem?.nomePersonagem ?? atual.autor,
       atual.visibilidade,
-      atual.iniciativaId ? 'Iniciativa' : 'Rolagem livre',
+      pedidoItem?.nomeItem ?? (atual.iniciativaId ? 'Iniciativa' : 'Rolagem livre'),
     ).catch((falha) =>
       console.warn('[Portal/Multiplayer] Rolagem do mestre não sincronizada:', falha),
     );
@@ -3843,7 +3913,7 @@ function App() {
       ? ' ' + (modificador > 0 ? '+' : '−') + ' ' + Math.abs(modificador)
       : '';
     const detalhes = '[' + valores.join(', ') + ']' + parte;
-    adicionarRegistro(
+    if (!pedidoItem) adicionarRegistro(
       atual.iniciativaId
         ? 'Iniciativa de ' +
             atual.autor +
@@ -6446,6 +6516,10 @@ function App() {
               valores={rolagemDestacada.valores}
               acabamento="classico"
               onResultado={(valores) => concluirRolagemFisica(rolagemDestacada.id, valores)}
+              onErro={rolagemDestacada.pedidoItem ? (mensagem) => {
+                setErro(mensagem);
+                cancelarPedidoRolado(rolagemDestacada.id, 'Falha na física dos dados. O item não foi consumido.');
+              } : undefined}
               onGravacao={
                 lerCredencial(chaveMestre(CAMPAIGN_ID))
                   ? (video) => publicarVideoRolagemMestre(CAMPAIGN_ID, rolagemDestacada.id, video)
@@ -6492,7 +6566,11 @@ function App() {
             </div>
             <button
               type="button"
-              onClick={() => setRolagemDestacada(null)}
+              onClick={() => {
+                if (rolagemDestacada.pendente && rolagemDestacada.pedidoItem)
+                  cancelarPedidoRolado(rolagemDestacada.id, 'O mestre cancelou a rolagem. O item não foi consumido.');
+                setRolagemDestacada(null);
+              }}
               aria-label="Fechar resultado"
               title="Fechar resultado"
             >
