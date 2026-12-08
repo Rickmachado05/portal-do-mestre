@@ -45,11 +45,35 @@ export const PADRAO = Object.freeze({ baseAtributo:8,tetoAtributo:14,pa:28,pr:20
 // Sem tetos artificiais nos valores de escala. Infinity significa ausência de máximo no campo;
 // a importação continua exigindo inteiros representáveis com precisão em JavaScript.
 export const LIMITES = {baseAtributo:[8,20],tetoAtributo:[8,20],pa:[0,Infinity],pr:[0,Infinity],pt:[0,Infinity],pc:[0,Infinity],px:[0,Infinity],hp:[1,Infinity],en:[0,Infinity],ca:[8,13],tetoCa:[8,13],dadosAtaque:[1,Infinity],fixoAtaque:[0,Infinity],regen:[0,Infinity],ativas:[0,Infinity],passivas:[0,Infinity],exploracao:[0,Infinity],tetoAtiva:[0,Infinity],tetoPassiva:[0,Infinity],tetoPX:[0,Infinity],vantagens:[0,8]};
-export const EFEITOS = {'dano':'Dano','cura':'Cura','escudo':'Escudo de absorção','mitigacao':'Mitigação','empurrao':'Empurrão','imobilizacao':'Imobilização','atordoamento':'Atordoamento C02','buffCa1':'Buff +1 CA efetiva','buffCa2':'Buff +2 CA efetiva'};
+export const EFEITOS = {'dano':'Dano','cura':'Cura','escudo':'Escudo de absorção','mitigacao':'Mitigação','empurrao':'Empurrão','imobilizacao':'Imobilização','atordoamento':'Atordoamento C02','buffCa1':'Buff +1 CA efetiva','buffCa2':'Buff +2 CA efetiva','debuff':'Debuff (sem dano)'};
+// Valores iniciais propostos para playtest, não uma tabela oficial do livro.
+export const DEBUFFS = Object.freeze({
+ cegueira:{nome:'Cegueira',pc:8,ajuda:'Restrição de visão ou penalidade especificada em ações dependentes de visão.'},
+ tontura:{nome:'Tontura',pc:6,ajuda:'Prejuízo temporário de equilíbrio ou precisão.'},
+ abalado:{nome:'Abalado',pc:4,ajuda:'Hesitação ou instabilidade; descreva a consequência.'},
+ fraqueza:{nome:'Fraqueza',pc:6,ajuda:'Redução especificada do dano ou da potência.'},
+ vulnerabilidade:{nome:'Vulnerabilidade',pc:8,ajuda:'Penalidade de CA efetiva ou aumento definido de dano recebido.'},
+ lentidao:{nome:'Lentidão',pc:4,ajuda:'Redução definida do deslocamento.'},
+ imobilizacao:{nome:'Imobilização',pc:8,ajuda:'Restringe deslocamento; não cancela automaticamente ações.'},
+ silenciamento:{nome:'Silenciamento',pc:10,ajuda:'Restringe apenas ações ou habilidades que dependam da expressão afetada.'},
+ exaustao:{nome:'Exaustão',pc:6,ajuda:'Prejuízo definido na regeneração ou utilização de energia.'},
+ envenenamento:{nome:'Envenenamento',pc:6,ajuda:'Defina dano periódico ou outra consequência e o momento de aplicação.'},
+ sangramento:{nome:'Sangramento',pc:6,ajuda:'Defina dano periódico e o momento de aplicação.'},
+ queimadura:{nome:'Queimadura',pc:6,ajuda:'Defina dano periódico e o momento de aplicação.'},
+ medo:{nome:'Medo',pc:6,ajuda:'Prejuízo específico relacionado à origem do medo.'},
+ confusao:{nome:'Confusão',pc:8,ajuda:'Restrição especificada; não substitui o controle severo C02.'},
+ personalizado:{nome:'Personalizado',pc:4,ajuda:'Descreva uma condição compatível com a ambientação; preço sujeito a avaliação.'}
+});
+export const novoDebuff=(tipo='cegueira')=>({tipo,efeito:'',pc:DEBUFFS[tipo].pc,rodadas:1,remissao:''});
+export const temDebuffs=h=>Array.isArray(h.debuffs)&&h.debuffs.length>0;
+export const custoDebuff=d=>d.pc+3*(d.rodadas-1);
+export const custoDebuffs=h=>(h.debuffs||[]).reduce((s,d)=>s+custoDebuff(d),0);
+export const descreverDebuffs=h=>temDebuffs(h)?h.debuffs.map(d=>DEBUFFS[d.tipo].nome+': '+(d.efeito.trim()||'efeito a definir')+' · '+d.rodadas+' rodada(s) · '+custoDebuff(d)+' PC de componente · Remissão: '+(d.remissao.trim()||'a definir')).join(' | '):'';
+export const defesaDebuff=h=>h.debuffDefesa==='ca'?'Acerto contra CA':'Teste de resistência';
 export const CLASSES_PX = {pontual:4,especializada:8,complexa:12,ampla:18,extraordinaria:28};
 export const DADOS = {4:3,6:4,8:5,10:6,12:7};
 const CA = [0,1,3,6,10,15], ATAQUE=[0,5,13], REGEN=[0,3,9];
-export const habilidade = (tipo) => ({nome:'',descricao:'',limites:'',gatilho:'',teste:'',efeito:tipo==='passiva'?'mitigacao':'dano',dado:8,quantidade:1,fixo:0,ativacao:'principal',alvos:1,distante:false,rodadasExtras:0,empurraoAdicional:false,impactos:1,usos:1,classe:'pontual',categoria:'',alvosPX:1,alcance:'proximo',duracao:'cena',automatica:false,custoAlternativo:''});
+export const habilidade = (tipo) => ({nome:'',descricao:'',limites:'',gatilho:'',teste:'',efeito:tipo==='passiva'?'mitigacao':'dano',dado:8,quantidade:1,fixo:0,ativacao:'principal',alvos:1,distante:false,rodadasExtras:0,empurraoAdicional:false,impactos:1,usos:1,classe:'pontual',categoria:'',alvosPX:1,alcance:'proximo',duracao:'cena',automatica:false,custoAlternativo:'',debuffs:[],debuffDefesa:'ca'});
 export function novaFicha(){
   return {formato:FORMATO,versao:1,config:{...PADRAO},nome:'',ambientacao:'',manifestacao:'',conceito:'',historia:'',objetivo:'',motivacoes:'',aprendizados:'',relacoes:'',desvantagens:'',equipamentos:'',foto:'',arquetipo:'',talento:'',vantagens:[],atributos:Object.fromEntries(ATRIBUTOS.map(n=>[n,8])),pericias:Object.fromEntries(PERICIAS.map(n=>[n,0])),recursos:{hp:0,en:0,ca:8,ataque:0,regen:0},derivacao:{tipo:'',atributo:'',justificativa:''},ataqueNome:'Ataque básico',ataqueDescricao:'',ativas:[],passivas:[],exploracao:[]};
 }
@@ -76,6 +100,7 @@ function efeitoBase(h){
   const v=DADOS[h.dado]*h.quantidade+2*h.fixo;
   switch(h.efeito){
     case 'dano':return v+(h.empurraoAdicional?4:0);
+    case 'debuff':return 0;
     case 'cura':return 1.5*v;
     case 'escudo':return 1.25*v;
     case 'mitigacao':return 1.25*v*h.impactos;
@@ -87,9 +112,9 @@ function efeitoBase(h){
     default:return 0;
   }
 }
-export const custoAtiva=h=>Math.ceil(efeitoBase(h)*(1+0.5*(h.alvos-1))*(h.ativacao==='principal'?1:1.5)*(h.distante?1.25:1))+3*h.rodadasExtras;
+export const custoAtiva=h=>Math.ceil((efeitoBase(h)+custoDebuffs(h))*(1+0.5*(h.alvos-1))*(h.ativacao==='principal'?1:1.5)*(h.distante?1.25:1))+3*h.rodadasExtras;
 export function detalharCusto(h,tipo){
-  if(tipo==='ativas')return [['Efeito base',efeitoBase(h)+' PC'],['Alvos','×'+(1+0.5*(h.alvos-1))],['Ativação','×'+(h.ativacao==='principal'?1:1.5)],['Alcance','×'+(h.distante?1.25:1)],['Duração adicional','+'+3*h.rodadasExtras+' PC']];
+  if(tipo==='ativas')return [['Efeito base',efeitoBase(h)+' PC'],...(temDebuffs(h)?[['Condições (com duração)',custoDebuffs(h)+' PC']]:[]),['Alvos','×'+(1+0.5*(h.alvos-1))],['Ativação','×'+(h.ativacao==='principal'?1:1.5)],['Alcance','×'+(h.distante?1.25:1)],['Duração adicional','+'+3*h.rodadasExtras+' PC']];
   if(tipo==='passivas')return [['Efeito base arredondado',Math.ceil(efeitoBase({...h,empurraoAdicional:false,impactos:1}))+' PC'],['Automatismo','×1,5'],['Frequência','×'+[0,1,1.8,2.5][h.usos]]];
   return [['Classe do efeito',CLASSES_PX[h.classe]+' PX'],['Alvos','+'+(h.alvosPX===6?4:h.alvosPX===2?2:0)+' PX'],['Alcance','+'+(h.alcance==='remoto'?6:h.alcance==='distante'?2:0)+' PX'],['Duração','+'+(h.duracao==='dia'?8:h.duracao==='duasCenas'?4:0)+' PX'],['Repetição','+'+(h.automatica?0:3*(h.usos-1))+' PX'],['Automatismo','×'+(h.automatica?1.5:1)]];
 }
@@ -136,12 +161,23 @@ export function revisar(f){
       if(custo(h)>limite)erros.push(nome+': teto individual excedido.');
       if(tipo==='Passiva'&&!h.gatilho.trim())erros.push(nome+': registre o gatilho.');
       if(tipo==='Ativa'){
+        if(h.efeito==='debuff'&&!temDebuffs(h))erros.push(nome+': adicione ao menos uma condição negativa.');
+        if(temDebuffs(h)){
+          if(!['dano','debuff'].includes(h.efeito)||h.ativacao!=='principal')erros.push(nome+': debuffs exigem ação principal, pura ou combinada com dano.');
+          if(h.rodadasExtras)erros.push(nome+': configure a duração em cada condição.');
+          if(h.debuffDefesa==='resistencia'&&!h.teste.trim())erros.push(nome+': defina o teste de resistência inicial.');
+          for(const d of h.debuffs){
+            const rotulo=DEBUFFS[d.tipo].nome;
+            if(!d.efeito.trim()||!d.remissao.trim())erros.push(nome+' / '+rotulo+': especifique o efeito e o modo de escape/remissão.');
+          }
+        }
         if(h.ativacao==='buff'&&!h.efeito.startsWith('buffCa'))erros.push(nome+': buff rápido exige efeito de fortalecimento compatível.');
         if(h.ativacao==='reacao'&&(!['escudo','mitigacao','buffCa1','buffCa2'].includes(h.efeito)||!h.gatilho.trim()))erros.push(nome+': reação protetora exige efeito compatível e gatilho.');
         if(h.rodadasExtras&&['dano','cura','atordoamento','mitigacao','empurrao'].includes(h.efeito))erros.push(nome+': duração adicional exige revisão especial para este efeito.');
         if(h.efeito==='atordoamento'&&!h.teste.trim())erros.push(nome+': defina defesa inicial e escape C02.');
         if(energiaAtiva(h)===null&&!h.custoAlternativo.trim())erros.push(nome+': custo de uso requer avaliação do mestre.');
       }
+      if(tipo!=='Ativa'&&temDebuffs(h))erros.push(nome+': condições negativas são exclusivas das ativas de combate neste editor.');
       if(tipo==='Exploração'&&energiaExploracao(h)===null&&!h.custoAlternativo.trim())erros.push(nome+': custo de uso requer avaliação do mestre.');
     });
   }
@@ -185,12 +221,21 @@ export function importar(raw){
       if(!objeto(h))throw Error('Habilidade inválida.');
       const out=habilidade(k==='passivas'?'passiva':'ativa');
       for(const [key,v] of Object.entries(out)){
+        // JSON v1 anterior continua válido; sem condições novas, seu custo não muda.
+        if(key==='debuffs'){
+          const lista=h[key]===undefined?[]:h[key];
+          if(!Array.isArray(lista)||lista.length>Object.keys(DEBUFFS).length||!lista.every(d=>objeto(d)&&Object.hasOwn(DEBUFFS,d.tipo)&&str(d.efeito)&&str(d.remissao)&&inteiro(d.pc,4,Infinity)&&inteiro(d.rodadas,1,Infinity)&&Number.isSafeInteger(custoDebuff(d)))||new Set(lista.map(d=>d.tipo)).size!==lista.length)throw Error('Condições negativas inválidas.');
+          out.debuffs=lista.map(d=>({tipo:d.tipo,efeito:d.efeito,pc:d.pc,rodadas:d.rodadas,remissao:d.remissao}));
+          continue;
+        }
+        if(key==='debuffDefesa'&&h[key]===undefined)continue;
         if(typeof v==='string'&&!str(h[key]))throw Error('Habilidade: '+key);
         if(typeof v==='boolean'&&typeof h[key]!=='boolean')throw Error('Habilidade: '+key);
         if(typeof v==='number'&&!Number.isInteger(h[key]))throw Error('Habilidade: '+key);
         out[key]=h[key];
       }
       if(!Object.hasOwn(EFEITOS,out.efeito)||!Object.hasOwn(DADOS,out.dado)||!Object.hasOwn(CLASSES_PX,out.classe)||!inteiro(out.quantidade,1,Infinity)||!inteiro(out.fixo,0,Infinity)||!inteiro(out.alvos,1,4)||!inteiro(out.impactos,1,2)||!inteiro(out.usos,1,3)||!inteiro(out.rodadasExtras,0,Infinity)||![1,2,6].includes(out.alvosPX)||!['principal','buff','reacao'].includes(out.ativacao)||!['proximo','distante','remoto'].includes(out.alcance)||!['cena','duasCenas','dia'].includes(out.duracao)||(k==='passivas'&&!['dano','escudo','mitigacao'].includes(out.efeito)))throw Error('Parâmetros de habilidade inválidos.');
+      if(!['ca','resistencia'].includes(out.debuffDefesa)||(out.efeito==='debuff'&&k!=='ativas')||(temDebuffs(out)&&(k!=='ativas'||!['dano','debuff'].includes(out.efeito)||out.ativacao!=='principal'||out.rodadasExtras)))throw Error('Combinação de condições negativas inválida.');
       return out;
     });
   }

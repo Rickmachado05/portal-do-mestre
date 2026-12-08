@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {novaFicha,custoAtributo,custoAtiva,custoPassiva,custoExploracao,energiaAtiva,energiaExploracao,recursosFinais,totais,habilidade,importar,revisar} from '../src/criador-impeto/regras.mjs';
+import {novaFicha,custoAtributo,custoAtiva,custoPassiva,custoExploracao,energiaAtiva,energiaExploracao,recursosFinais,totais,habilidade,importar,revisar,novoDebuff,custoDebuffs,descreverDebuffs} from '../src/criador-impeto/regras.mjs';
 test('configuração de referência do livro e compra progressiva',()=>{
  const f=novaFicha();assert.deepEqual(totais(f),{pa:0,pr:0,pt:0,pc:0,px:0});assert.deepEqual(recursosFinais(f),{hp:40,en:30,ca:8,dados:2,fixo:2,regen:0});assert.equal(custoAtributo(14),8);assert.equal(custoAtributo(20),32);
 });
@@ -27,4 +27,24 @@ test('alterar a escala de CA não concede PR negativos',()=>{
 
 test('escala alta e recursos acima de 9999 sobrevivem exportação e importação',()=>{
  const f=novaFicha();Object.assign(f.config,{hp:1000000,en:2500000,pr:100000,pc:200000,px:300000,ativas:25,tetoAtiva:100000,dadosAtaque:100,fixoAtaque:500,regen:1000});f.recursos.hp=15000;f.recursos.en=20000;f.ativas=[{...habilidade('ativa'),quantidade:200,fixo:500}];const copy=importar(JSON.parse(JSON.stringify(f)));assert.deepEqual(copy,f);assert.equal(recursosFinais(copy).hp,1045000);assert.equal(recursosFinais(copy).en,2600000);assert.equal(custoAtiva(copy.ativas[0]),2000);assert.equal(energiaAtiva(copy.ativas[0]),null);assert.throws(()=>importar({...f,config:{...f.config,hp:Number.MAX_SAFE_INTEGER+1}}));
+});
+
+test('debuff puro e dano + debuff: custos, duração, alvos e defesa',()=>{
+ const f=novaFicha();f.nome='Controlador';const d={...novoDebuff('cegueira'),efeito:'−2 nos ataques visuais',rodadas:2,remissao:'Teste ao fim do turno'};
+ let h={...habilidade('ativa'),nome:'Clarão',descricao:'Luz intensa',efeito:'debuff',debuffs:[d],debuffDefesa:'resistencia',teste:'Percepção CD 15'};
+ assert.equal(custoDebuffs(h),11);assert.equal(custoAtiva(h),11);assert.equal(energiaAtiva(h),6);
+ assert.equal(custoAtiva({...h,alvos:2,distante:true}),21);
+ assert.equal(custoAtiva({...h,efeito:'dano'}),16);
+ assert.equal(custoAtiva({...h,debuffs:[d,novoDebuff('lentidao')]}),15);
+ f.ativas=[h];assert.deepEqual(importar(JSON.parse(JSON.stringify(f))),f);
+ assert(descreverDebuffs(h).includes('2 rodada(s)'));
+ f.ativas=[{...h,debuffs:[]}];assert(revisar(f).some(e=>e.includes('adicione ao menos uma condição')));
+ f.ativas=[{...h,teste:''}];assert(revisar(f).some(e=>e.includes('resistência inicial')));
+ f.ativas=[{...h,debuffs:[{...d,remissao:''}]}];assert(revisar(f).some(e=>e.includes('escape/remissão')));
+ for(const invalido of [{...h,debuffs:[d,d]},{...h,debuffs:[{...d,pc:0}]},{...h,debuffs:[{...d,rodadas:0}]},{...h,ativacao:'buff'},{...h,efeito:'cura'},{...h,debuffDefesa:'outra'}]){f.ativas=[invalido];assert.throws(()=>importar(f));}
+});
+test('JSON v1 anterior sem campos de condição mantém preço e migra sem perda',()=>{
+ const f=novaFicha();const h=habilidade('ativa');delete h.debuffs;delete h.debuffDefesa;f.ativas=[h];
+ const antes=custoAtiva(h),depois=importar(f);
+ assert.equal(custoAtiva(depois.ativas[0]),antes);assert.deepEqual(depois.ativas[0].debuffs,[]);assert.equal(depois.ativas[0].debuffDefesa,'ca');
 });

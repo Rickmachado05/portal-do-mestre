@@ -1,12 +1,12 @@
 /** Projeção do Criador universal para os campos de jogo já usados no Portal.
  * O JSON original é a fonte de verdade; nunca é reprecificado como Avatar A01.
  */
-import {FORMATO,importar,revisar,recursosFinais,custoAtiva,custoPassiva,custoExploracao,energiaAtiva,energiaExploracao,EFEITOS,TALENTOS,VANTAGENS} from '../criador-impeto/regras.mjs';
+import {FORMATO,importar,revisar,recursosFinais,custoAtiva,custoPassiva,custoExploracao,energiaAtiva,energiaExploracao,EFEITOS,TALENTOS,VANTAGENS,temDebuffs,descreverDebuffs,defesaDebuff} from '../criador-impeto/regras.mjs';
 export const reconhecerUniversal=x=>!!x&&typeof x==='object'&&x.formato===FORMATO;
 const formula=h=>['dano','cura','escudo','mitigacao'].includes(h.efeito)?h.quantidade+'d'+h.dado+(h.fixo?'+'+h.fixo:''):'';
-const categoria=h=>({dano:'ofensiva',cura:'cura',escudo:'defesa',mitigacao:'defesa',empurrao:'controle',imobilizacao:'controle',atordoamento:'controle',buffCa1:'buff',buffCa2:'buff'}[h.efeito]||'utilidade');
-const tipo=h=>({ofensiva:'Ofensiva',cura:'Cura',defesa:'Defesa',controle:'Controle',buff:'Buff',utilidade:'Utilidade'}[categoria(h)]);
-const restricoes=h=>[h.gatilho&&'Gatilho: '+h.gatilho,h.teste&&'Resolução: '+h.teste,h.limites,h.custoAlternativo&&'Custo acordado: '+h.custoAlternativo].filter(Boolean).join(' · ');
+const categoria=h=>({dano:'ofensiva',cura:'cura',escudo:'defesa',mitigacao:'defesa',empurrao:'controle',imobilizacao:'controle',atordoamento:'controle',debuff:'controle',buffCa1:'buff',buffCa2:'buff'}[h.efeito]||'utilidade');
+const tipo=h=>h.efeito==='dano'&&temDebuffs(h)?'Ofensiva + Controle':({ofensiva:'Ofensiva',cura:'Cura',defesa:'Defesa',controle:'Controle',buff:'Buff',utilidade:'Utilidade'}[categoria(h)]);
+const restricoes=h=>[temDebuffs(h)&&'Condições: '+descreverDebuffs(h),temDebuffs(h)&&'Defesa inicial: '+defesaDebuff(h),h.gatilho&&'Gatilho: '+h.gatilho,h.teste&&'Resolução: '+h.teste,h.limites,h.custoAlternativo&&'Custo acordado: '+h.custoAlternativo].filter(Boolean).join(' · ');
 function custoUso(h,automatico,custo){
  if(automatico)return {custo:0,enIndefinida:false};
  if(h.custoAlternativo.trim()){
@@ -20,7 +20,7 @@ export function acoesUniversais(ficha){
  const f=importar(ficha.impeto.origem),e=recursosFinais(f);
  return [
   {id:'ataque',titulo:f.ataqueNome||'Ataque básico',tipo:'Ataque básico',categoria:'basico',descricao:f.ataqueDescricao,valor:e.dados+'d6+'+e.fixo,custo:0,fonte:'universal',ativacao:'principal',exigeCA:true,icone:ficha.basicIcon},
-  ...f.ativas.map((h,i)=>({id:'skill-'+i,titulo:h.nome||'Habilidade '+(i+1),tipo:tipo(h),categoria:categoria(h),descricao:h.descricao,restricoes:restricoes(h),valor:formula(h)||EFEITOS[h.efeito],...custoUso(h,false,energiaAtiva(h)),pc:custoAtiva(h),fonte:'universal',ativacao:h.ativacao,exigeCA:['dano','empurrao','imobilizacao'].includes(h.efeito),alvos:h.alvos,gatilho:h.gatilho,icone:ficha.skills?.[i]?.icon})),
+  ...f.ativas.map((h,i)=>({id:'skill-'+i,titulo:h.nome||'Habilidade '+(i+1),tipo:tipo(h),categoria:categoria(h),descricao:h.descricao,restricoes:restricoes(h),valor:formula(h)||EFEITOS[h.efeito],...custoUso(h,false,energiaAtiva(h)),pc:custoAtiva(h),fonte:'universal',ativacao:h.ativacao,exigeCA:temDebuffs(h)?h.debuffDefesa==='ca':['dano','empurrao','imobilizacao'].includes(h.efeito),alvos:h.alvos,gatilho:h.gatilho,icone:ficha.skills?.[i]?.icon})),
   ...f.passivas.map((h,i)=>({id:i?'passiva-'+i:'passiva',titulo:h.nome||'Passiva '+(i+1),tipo:'Passiva',categoria:'passiva',descricao:h.descricao,restricoes:[restricoes(h),h.usos+' uso(s)/combate'].filter(Boolean).join(' · '),valor:formula(h),pc:custoPassiva(h),fonte:'universal',ativacao:'passiva',icone:i?undefined:ficha.passiveIcon})),
   ...f.exploracao.map((h,i)=>({id:'exploracao-'+i,titulo:h.nome||'Exploração '+(i+1),tipo:'Exploração · '+h.classe,categoria:'utilidade',descricao:h.descricao,restricoes:[restricoes(h),h.automatica?'Automática 1 vez/cena':h.usos+' uso(s)/cena',h.alcance,h.duracao].filter(Boolean).join(' · '),...custoUso(h,h.automatica,energiaExploracao(h)),px:custoExploracao(h),fonte:'universal',ativacao:'exploracao',alvos:h.alvosPX,gatilho:h.gatilho}))
  ];
