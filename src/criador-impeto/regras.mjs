@@ -48,32 +48,41 @@ export const LIMITES = {baseAtributo:[8,20],tetoAtributo:[8,20],pa:[0,Infinity],
 export const EFEITOS = {'dano':'Dano','cura':'Cura','escudo':'Escudo de absorção','mitigacao':'Mitigação','empurrao':'Empurrão','imobilizacao':'Imobilização','atordoamento':'Atordoamento C02','buffCa1':'Buff +1 CA efetiva','buffCa2':'Buff +2 CA efetiva','debuff':'Debuff (sem dano)'};
 // Valores iniciais propostos para playtest, não uma tabela oficial do livro.
 export const DEBUFFS = Object.freeze({
- cegueira:{nome:'Cegueira',pc:8,ajuda:'Restrição de visão ou penalidade especificada em ações dependentes de visão.'},
- tontura:{nome:'Tontura',pc:6,ajuda:'Prejuízo temporário de equilíbrio ou precisão.'},
- abalado:{nome:'Abalado',pc:4,ajuda:'Hesitação ou instabilidade; descreva a consequência.'},
- fraqueza:{nome:'Fraqueza',pc:6,ajuda:'Redução especificada do dano ou da potência.'},
- vulnerabilidade:{nome:'Vulnerabilidade',pc:8,ajuda:'Penalidade de CA efetiva ou aumento definido de dano recebido.'},
- lentidao:{nome:'Lentidão',pc:4,ajuda:'Redução definida do deslocamento.'},
+ cegueira:{nome:'Cegueira',pc:8,ajuda:'Penaliza o acerto de ataques dependentes da visão.'},
+ tontura:{nome:'Tontura',pc:8,ajuda:'Prejudica o equilíbrio, reduzindo a CA efetiva.'},
+ abalado:{nome:'Abalado',pc:8,ajuda:'Hesitação ou instabilidade que penaliza o acerto.'},
+ fraqueza:{nome:'Fraqueza',pc:4,ajuda:'Reduz o dano causado em uma quantidade limitada de impactos diretos.'},
+ vulnerabilidade:{nome:'Vulnerabilidade',pc:4,ajuda:'Aumenta o dano recebido em uma quantidade limitada de impactos diretos.'},
+ lentidao:{nome:'Lentidão',pc:4,ajuda:'Reduz o deslocamento à metade.'},
  imobilizacao:{nome:'Imobilização',pc:8,ajuda:'Restringe deslocamento; não cancela automaticamente ações.'},
  silenciamento:{nome:'Silenciamento',pc:10,ajuda:'Restringe apenas ações ou habilidades que dependam da expressão afetada.'},
- exaustao:{nome:'Exaustão',pc:6,ajuda:'Prejuízo definido na regeneração ou utilização de energia.'},
- envenenamento:{nome:'Envenenamento',pc:6,ajuda:'Defina dano periódico ou outra consequência e o momento de aplicação.'},
- sangramento:{nome:'Sangramento',pc:6,ajuda:'Defina dano periódico e o momento de aplicação.'},
- queimadura:{nome:'Queimadura',pc:6,ajuda:'Defina dano periódico e o momento de aplicação.'},
- medo:{nome:'Medo',pc:6,ajuda:'Prejuízo específico relacionado à origem do medo.'},
- confusao:{nome:'Confusão',pc:8,ajuda:'Restrição especificada; não substitui o controle severo C02.'},
+ exaustao:{nome:'Exaustão',pc:6,ajuda:'Reduz em 1 a regeneração de Energia por rodada, até o mínimo de zero. Referência provisória de playtest.'},
+ envenenamento:{nome:'Envenenamento',pc:4,ajuda:'Causa dano periódico, uma vez por rodada.'},
+ sangramento:{nome:'Sangramento',pc:4,ajuda:'Causa dano periódico, uma vez por rodada.'},
+ queimadura:{nome:'Queimadura',pc:4,ajuda:'Causa dano periódico, uma vez por rodada.'},
+ medo:{nome:'Medo',pc:8,ajuda:'Penaliza o acerto de ataques relacionados à origem do medo.'},
+ confusao:{nome:'Confusão',pc:8,ajuda:'Penaliza o acerto; não impede ações nem substitui o controle severo C02.'},
  personalizado:{nome:'Personalizado',pc:4,ajuda:'Descreva uma condição compatível com a ambientação; preço sujeito a avaliação.'}
 });
-// D03 — fórmulas candidatas da bateria de 08/12/2026. O nome narrativo não determina o preço.
+// D03 — fórmulas candidatas. Cada condição nova tem uma mecânica fixa; famílias anteriores são aceitas para preservar fichas.
 export const FAMILIAS_DEBUFF = Object.freeze({
  periodico:'Dano periódico',vulnerabilidade:'Aumentar dano recebido',fraqueza:'Reduzir dano causado',
  acerto:'Penalidade no acerto',ca:'Penalidade na CA efetiva',lentidao:'Lentidão (50%)',
- imobilizacao:'Imobilização',silenciamento:'Silenciamento específico',especial:'Avaliação especial do mestre'
+ imobilizacao:'Imobilização',silenciamento:'Silenciamento específico',exaustao:'Redução de regeneração',especial:'Configuração anterior'
 });
-const FAMILIA_PADRAO={cegueira:'acerto',tontura:'ca',abalado:'acerto',fraqueza:'fraqueza',vulnerabilidade:'vulnerabilidade',lentidao:'lentidao',imobilizacao:'imobilizacao',silenciamento:'silenciamento',exaustao:'especial',envenenamento:'periodico',sangramento:'periodico',queimadura:'periodico',medo:'acerto',confusao:'acerto',personalizado:'especial'};
+const FAMILIA_PADRAO={cegueira:'acerto',tontura:'ca',abalado:'acerto',fraqueza:'fraqueza',vulnerabilidade:'vulnerabilidade',lentidao:'lentidao',imobilizacao:'imobilizacao',silenciamento:'silenciamento',exaustao:'exaustao',envenenamento:'periodico',sangramento:'periodico',queimadura:'periodico',medo:'acerto',confusao:'acerto',personalizado:'especial'};
+export const TIPOS_DEBUFF_NOVOS=Object.freeze(Object.keys(FAMILIA_PADRAO).filter(tipo=>tipo!=='personalizado'));
+export const debuffPadrao=d=>TIPOS_DEBUFF_NOVOS.includes(d.tipo)&&d.familia===FAMILIA_PADRAO[d.tipo];
 export const debuffPorImpacto=d=>['vulnerabilidade','fraqueza'].includes(d.familia);
 export const trocarFamiliaDebuff=(d,familia)=>({...d,familia,rodadas:debuffPorImpacto({familia})?2:d.rodadas,intensidade:1,impactos:2,dado:6,quantidade:1,fixo:0});
-export const novoDebuff=(tipo='cegueira')=>trocarFamiliaDebuff({tipo,efeito:'',pc:DEBUFFS[tipo].pc,rodadas:1,remissao:''},FAMILIA_PADRAO[tipo]);
+export function novoDebuff(tipo='cegueira'){
+ if(!TIPOS_DEBUFF_NOVOS.includes(tipo))throw Error('Condição indisponível para novas habilidades.');
+ return trocarFamiliaDebuff({tipo,efeito:'',pc:DEBUFFS[tipo].pc,rodadas:1,remissao:''},FAMILIA_PADRAO[tipo]);
+}
+export function padronizarDebuff(d){
+ const novo=novoDebuff(d.tipo);
+ return {...novo,efeito:d.efeito,remissao:d.remissao,rodadas:debuffPorImpacto(novo)?Math.min(2,d.rodadas):d.rodadas};
+}
 export const chaveDebuff=d=>d.familia==='periodico'?'periodico:'+(['queimadura','envenenamento','sangramento'].includes(d.tipo)?d.tipo:'outro'):d.familia&&d.familia!=='especial'?d.familia:'manual:'+d.tipo;
 export const formulaPeriodico=d=>d.quantidade+'d'+d.dado+(d.fixo?'+'+d.fixo:'');
 export function mecanicaDebuff(d){
@@ -86,7 +95,8 @@ export function mecanicaDebuff(d){
   case 'lentidao':return '50% do deslocamento';
   case 'imobilizacao':return 'Sem deslocamento voluntário; outras ações não são canceladas';
   case 'silenciamento':return 'Somente habilidades da expressão indicada';
-  default:return d.familia==='especial'?'Preço e efeito sob avaliação do mestre':'Legado: preço original preservado';
+  case 'exaustao':return '−1 na regeneração de Energia por rodada (mín. 0)';
+  default:return 'Configuração anterior: preço original preservado';
  }
 }
 export const potenciaDebuff=d=>d.familia==='periodico'?d.quantidade*(d.dado+1)/2+d.fixo:debuffPorImpacto(d)?d.intensidade*d.impactos:['acerto','ca'].includes(d.familia)?d.intensidade:custoDebuff(d);
@@ -98,7 +108,7 @@ export function custoDebuff(d){
  if(d.familia==='periodico')return Math.max(4,(DADOS[d.dado]*d.quantidade+2*d.fixo)*d.rodadas);
  if(debuffPorImpacto(d))return Math.max(4,d.intensidade*d.impactos);
  if(['acerto','ca'].includes(d.familia))return 8*d.intensidade+3*(d.rodadas-1);
- if(['lentidao','imobilizacao','silenciamento'].includes(d.familia))return ({lentidao:4,imobilizacao:8,silenciamento:10})[d.familia]+3*(d.rodadas-1);
+ if(['lentidao','imobilizacao','silenciamento','exaustao'].includes(d.familia))return ({lentidao:4,imobilizacao:8,silenciamento:10,exaustao:6})[d.familia]+3*(d.rodadas-1);
  return d.pc+3*(d.rodadas-1); // legado e avaliação especial
 }
 export const custoDebuffs=h=>(h.debuffs||[]).reduce((s,d)=>s+custoDebuff(d),0);
@@ -217,7 +227,7 @@ export function revisar(f){
           for(const d of h.debuffs){
             const rotulo=DEBUFFS[d.tipo].nome;
             if(!validarDebuff(d))erros.push(nome+' / '+rotulo+': parâmetros inválidos.');
-            if(!d.familia||d.familia==='especial')erros.push(nome+' / '+rotulo+': preço legado/especial exige revisão do mestre.');
+            if(!debuffPadrao(d))erros.push(nome+' / '+rotulo+': configuração anterior preservada; atualize para o padrão se desejar.');
             if(!d.efeito.trim()||!d.remissao.trim())erros.push(nome+' / '+rotulo+': especifique o efeito e o modo de escape/remissão.');
           }
         }

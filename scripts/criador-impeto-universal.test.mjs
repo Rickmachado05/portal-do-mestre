@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {novaFicha,custoAtributo,custoAtiva,custoPassiva,custoExploracao,energiaAtiva,energiaExploracao,recursosFinais,totais,habilidade,importar,revisar,novoDebuff,custoDebuff,custoDebuffs,descreverDebuffs,trocarFamiliaDebuff,condicoesAplicaveis} from '../src/criador-impeto/regras.mjs';
+import {novaFicha,custoAtributo,custoAtiva,custoPassiva,custoExploracao,energiaAtiva,energiaExploracao,recursosFinais,totais,habilidade,importar,revisar,novoDebuff,custoDebuff,custoDebuffs,descreverDebuffs,condicoesAplicaveis,TIPOS_DEBUFF_NOVOS,debuffPadrao,padronizarDebuff} from '../src/criador-impeto/regras.mjs';
 test('configuração de referência do livro e compra progressiva',()=>{
  const f=novaFicha();assert.deepEqual(totais(f),{pa:0,pr:0,pt:0,pc:0,px:0});assert.deepEqual(recursosFinais(f),{hp:40,en:30,ca:8,dados:2,fixo:2,regen:0});assert.equal(custoAtributo(14),8);assert.equal(custoAtributo(20),32);
 });
@@ -75,8 +75,24 @@ test('D03: fórmulas da bateria, energia, híbridos, escalas e importação',()=
  assert.equal(energiaAtiva({...habilidade('ativa'),efeito:'atordoamento'}),12);
  f.ativas=[h];assert.deepEqual(importar(f),f);
  assert.equal(condicoesAplicaveis(h)[0].chave,'periodico:queimadura');
- assert.equal(condicoesAplicaveis({...h,debuffs:[novoDebuff('exaustao')]}).length,0);
- const alt=trocarFamiliaDebuff(novoDebuff('personalizado'),'periodico');
+ assert.equal(condicoesAplicaveis({...h,debuffs:[novoDebuff('exaustao')]}).length,1);
+ const alt={...novoDebuff('queimadura'),tipo:'personalizado'}; // configuração criada antes da simplificação
  assert.equal(condicoesAplicaveis({...h,debuffs:[alt]})[0].chave,'periodico:outro');
  f.ativas=[{...h,debuffs:[novoDebuff('cegueira'),novoDebuff('medo')]}];assert(revisar(f).some(e=>e.includes('duplique')));
+});
+
+test('D03 simplificado: cada tipo determina a mecânica, sem seleção arbitrária',()=>{
+ const mapa={cegueira:'acerto',tontura:'ca',abalado:'acerto',fraqueza:'fraqueza',vulnerabilidade:'vulnerabilidade',lentidao:'lentidao',imobilizacao:'imobilizacao',silenciamento:'silenciamento',exaustao:'exaustao',envenenamento:'periodico',sangramento:'periodico',queimadura:'periodico',medo:'acerto',confusao:'acerto'};
+ assert.deepEqual(TIPOS_DEBUFF_NOVOS,Object.keys(mapa));
+ for(const [tipo,familia] of Object.entries(mapa)){
+ const d=novoDebuff(tipo);assert.equal(d.familia,familia);assert(debuffPadrao(d));assert(Number.isSafeInteger(custoDebuff(d)));
+ }
+ assert.throws(()=>novoDebuff('personalizado'));
+ assert.equal(custoDebuff({...novoDebuff('exaustao'),rodadas:2}),9);
+ const antigo={...novoDebuff('queimadura'),tipo:'cegueira',rodadas:3,efeito:'Descrição anterior',remissao:'Fim'};
+ const f=novaFicha();f.ativas=[{...habilidade('ativa'),efeito:'debuff',debuffs:[antigo]}];
+ assert.deepEqual(importar(f),f);assert(!debuffPadrao(antigo));assert.equal(custoDebuff(antigo),12);
+ const novo=padronizarDebuff(antigo);assert.equal(novo.familia,'acerto');assert.equal(novo.rodadas,3);assert.equal(novo.efeito,antigo.efeito);assert.equal(novo.remissao,antigo.remissao);assert(debuffPadrao(novo));assert.equal(custoDebuff(novo),14);
+ const legado={tipo:'exaustao',pc:9,rodadas:2,efeito:'Anterior',remissao:'Fim'};
+ f.ativas[0].debuffs=[legado];assert.deepEqual(importar(f),f);assert.equal(custoDebuff(legado),12);assert(!debuffPadrao(legado));
 });
