@@ -151,7 +151,10 @@ import {
   type EfeitoCombate,
   type TipoEfeitoCombate,
   ROTULOS_EFEITO,
+  aplicarDebuffRegistrado,
+  avancarDuracaoEfeitos,
 } from './hexatombe/efeitosCombate';
+import { listarAcoesDaFicha } from './hexatombe/acoesFichaDados';
 import './fichaAbas.css';
 import './mesa3d/mesaEspelhada.css';
 import type { ModoCameraCinematica } from './mesa3d/cameraCinematica';
@@ -768,6 +771,16 @@ const CONDICOES = [
   'Vulnerável',
   'Atordoado',
   'Sangramento',
+  'Envenenamento',
+  'Cegueira',
+  'Tontura',
+  'Abalado',
+  'Fraqueza',
+  'Lentidão',
+  'Silenciamento',
+  'Exaustão',
+  'Medo',
+  'Confusão',
   'Outra',
 ];
 const id = () =>
@@ -1255,6 +1268,7 @@ function App() {
   const [manaNovo, setManaNovo] = useState(130);
   const [caNovo, setCaNovo] = useState(10);
   const [condicaoNova, setCondicaoNova] = useState('Queimadura');
+  const [habilidadeCondicao, setHabilidadeCondicao] = useState('');
   const [tipoEfeitoNovo, setTipoEfeitoNovo] = useState<TipoEfeitoCombate>('condicao');
   const [origemEfeitoNova, setOrigemEfeitoNova] = useState('');
   const [condicaoCustom, setCondicaoCustom] = useState('');
@@ -4130,9 +4144,7 @@ function App() {
               u.id === c.turnoId
                 ? {
                     ...u,
-                    condicoes: u.condicoes
-                      .map((cond) => ({ ...cond, turnos: cond.turnos - 1 }))
-                      .filter((cond) => cond.turnos > 0),
+                    condicoes: avancarDuracaoEfeitos(u.condicoes,c.rodada),
                   }
                 : u;
             const ficha = fichas.find((f) => f.id === u.fichaId)?.dados.impeto;
@@ -4476,9 +4488,28 @@ function App() {
       void excluirArquivo(chaveImagemSkin(ref, skin.id)).catch(() => undefined);
     }
   }
+  function opcoesDebuffRegistrado() {
+    return campanha.unidades.flatMap(u=>{
+      const ficha=fichas.find(f=>f.id===u.fichaId)?.dados;
+      if(ficha?.impeto?.escala!=='universal-v1')return [];
+      try{return listarAcoesDaFicha(ficha).filter(a=>a.debuffsAplicaveis?.length).map(a=>({id:u.id+':'+a.id,nome:u.nome+' · '+a.titulo,acao:a}));}catch{return [];}
+    });
+  }
   function adicionarCondicao(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!usaRegrasImpeto || !selecionado) return;
+    if(habilidadeCondicao){
+      const opcao=opcoesDebuffRegistrado().find(a=>a.id===habilidadeCondicao);
+      if(!opcao?.acao.debuffsAplicaveis?.length){setAlerta('Habilidade indisponível.');return;}
+      if(!window.confirm('Confirma que a defesa inicial falhou? Aplique dano, Energia e demais resoluções separadamente.'))return;
+      const novos: Condicao[]=opcao.acao.debuffsAplicaveis.map(d=>({id:id(),nome:d.nome,turnos:d.turnos,tipo:'debuff',origem:opcao.nome.slice(0,75),detalhes:d.detalhes,chaveDebuff:d.chave,potenciaDebuff:d.potencia,assinaturaDebuff:d.assinatura,...(d.impactosRestantes!==undefined?{impactosRestantes:d.impactosRestantes}:{})}));
+      if(novos.some(d=>d.turnos>99||(d.impactosRestantes??0)>Number.MAX_SAFE_INTEGER)){setAlerta('Efeito acima do limite de duração da mesa. Registre manualmente com o mestre.');return;}
+      atualizarUnidade(selecionado.id,u=>({...u,condicoes:novos.reduce(aplicarDebuffRegistrado,u.condicoes)}));
+      adicionarRegistro(selecionado.nome+': condições registradas de '+opcao.nome+' (sem acúmulo idêntico).');
+      setHabilidadeCondicao('');
+      setModal(null);
+      return;
+    }
     const nome = condicaoNova === 'Outra' ? condicaoCustom.trim() : condicaoNova;
     if (!nome) return;
     atualizarUnidade(selecionado.id, (u) => ({
@@ -7903,7 +7934,7 @@ function App() {
                       </p>
                       <div className="janela-linha-acoes">
                         <strong>Buffs, debuffs e condições</strong>
-                        <button onClick={() => setModal('condicao')}>＋ Adicionar efeito</button>
+                        <button onClick={() => {setHabilidadeCondicao('');setModal('condicao');}}>＋ Adicionar efeito</button>
                       </div>
                       <div className="lista-condicoes">
                         <FaixasEfeitos
@@ -9744,9 +9775,16 @@ function App() {
             {modal === 'condicao' && usaRegrasImpeto && (
               <form className="formulario-modal" onSubmit={adicionarCondicao}>
                 <p className="hx-efeitos-form-subtitulo">
-                  Utiliza as condições que a campanha já possui. A categoria muda apenas a
-                  apresentação visual.
+                  Registre condições manualmente ou importe as condições D03 de uma habilidade da mesa. O mestre resolve a defesa e os efeitos mecânicos.
                 </p>
+                <label>
+                  Registrar de uma habilidade Ímpeto (opcional)
+                  <select value={habilidadeCondicao} onChange={e=>setHabilidadeCondicao(e.target.value)}>
+                    <option value="">Cadastro manual</option>
+                    {opcoesDebuffRegistrado().map(a=><option key={a.id} value={a.id}>{a.nome}</option>)}
+                  </select>
+                </label>
+                {habilidadeCondicao?<><p className="aviso-pequeno">{opcoesDebuffRegistrado().find(a=>a.id===habilidadeCondicao)?.acao.restricoes}</p><p className="aviso-pequeno">Confirme uma defesa inicial por alvo. Não há dano, gasto de EN ou penalidade automática. Registre os impactos e a remissão na ficha.</p></>:<>
                 <label>
                   Tipo de efeito
                   <select
@@ -9798,9 +9836,8 @@ function App() {
                   />
                 </label>
                 <p className="aviso-pequeno">
-                  A duração continua diminuindo ao fim do turno do personagem afetado, como antes.
-                  Efeitos mecânicos são aplicados pelo mestre.
-                </p>
+                  A duração manual diminui ao fim do turno do alvo. Condições D03 diminuem no máximo uma vez por rodada. Efeitos mecânicos são aplicados pelo mestre.
+                </p></>}
                 <button className="botao-primario" type="submit">
                   Adicionar efeito
                 </button>

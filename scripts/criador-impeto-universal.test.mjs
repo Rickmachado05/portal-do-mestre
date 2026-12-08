@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {novaFicha,custoAtributo,custoAtiva,custoPassiva,custoExploracao,energiaAtiva,energiaExploracao,recursosFinais,totais,habilidade,importar,revisar,novoDebuff,custoDebuffs,descreverDebuffs} from '../src/criador-impeto/regras.mjs';
+import {novaFicha,custoAtributo,custoAtiva,custoPassiva,custoExploracao,energiaAtiva,energiaExploracao,recursosFinais,totais,habilidade,importar,revisar,novoDebuff,custoDebuff,custoDebuffs,descreverDebuffs,trocarFamiliaDebuff,condicoesAplicaveis} from '../src/criador-impeto/regras.mjs';
 test('configuração de referência do livro e compra progressiva',()=>{
  const f=novaFicha();assert.deepEqual(totais(f),{pa:0,pr:0,pt:0,pc:0,px:0});assert.deepEqual(recursosFinais(f),{hp:40,en:30,ca:8,dados:2,fixo:2,regen:0});assert.equal(custoAtributo(14),8);assert.equal(custoAtributo(20),32);
 });
@@ -30,7 +30,7 @@ test('escala alta e recursos acima de 9999 sobrevivem exportação e importaçã
 });
 
 test('debuff puro e dano + debuff: custos, duração, alvos e defesa',()=>{
- const f=novaFicha();f.nome='Controlador';const d={...novoDebuff('cegueira'),efeito:'−2 nos ataques visuais',rodadas:2,remissao:'Teste ao fim do turno'};
+ const f=novaFicha();f.nome='Controlador';const d={tipo:'cegueira',pc:8,efeito:'−2 nos ataques visuais',rodadas:2,remissao:'Teste ao fim do turno'};
  let h={...habilidade('ativa'),nome:'Clarão',descricao:'Luz intensa',efeito:'debuff',debuffs:[d],debuffDefesa:'resistencia',teste:'Percepção CD 15'};
  assert.equal(custoDebuffs(h),11);assert.equal(custoAtiva(h),11);assert.equal(energiaAtiva(h),6);
  assert.equal(custoAtiva({...h,alvos:2,distante:true}),21);
@@ -47,4 +47,36 @@ test('JSON v1 anterior sem campos de condição mantém preço e migra sem perda
  const f=novaFicha();const h=habilidade('ativa');delete h.debuffs;delete h.debuffDefesa;f.ativas=[h];
  const antes=custoAtiva(h),depois=importar(f);
  assert.equal(custoAtiva(depois.ativas[0]),antes);assert.deepEqual(depois.ativas[0].debuffs,[]);assert.equal(depois.ativas[0].debuffDefesa,'ca');
+});
+
+test('D03: fórmulas da bateria, energia, híbridos, escalas e importação',()=>{
+ const f=novaFicha(),d={...novoDebuff('queimadura'),rodadas:2,efeito:'Fogo',remissao:'Apagar'};
+ const h={...habilidade('ativa'),efeito:'debuff',debuffs:[d]};
+ assert.equal(custoAtiva(h),8);assert.equal(energiaAtiva(h),6);
+ assert.equal(custoDebuff({...d,rodadas:3,quantidade:2}),24);
+ assert.equal(custoDebuff({...d,dado:4,rodadas:1}),4);
+ assert.equal(custoDebuff({...d,dado:12,quantidade:3,rodadas:3}),63);
+ assert.equal(custoAtiva({...h,efeito:'dano',dado:6,quantidade:2}),16);
+ assert.equal(custoAtiva({...h,alvos:4,distante:true}),25);
+ for(const tipo of ['fraqueza','vulnerabilidade']){
+ const m={...novoDebuff(tipo),intensidade:6,impactos:3,efeito:'Impactos diretos',remissao:'Fim'};
+ assert.equal(custoDebuff(m),18);assert.equal(custoDebuff({...m,intensidade:1,impactos:1}),4);
+ assert.equal(custoDebuff({...m,rodadas:1}),18);
+ f.ativas=[{...h,debuffs:[m]}];assert.deepEqual(importar(f),f);
+ f.ativas=[{...h,debuffs:[{...m,rodadas:3}]}];assert.throws(()=>importar(f));
+ }
+ const ca={...novoDebuff('tontura'),intensidade:2,rodadas:2};
+ assert.equal(custoDebuff(ca),19);
+ f.ativas=[{...h,debuffs:[{...ca,intensidade:3}]}];assert.throws(()=>importar(f));
+ assert.equal(custoDebuff(novoDebuff('lentidao')),4);
+ assert.equal(custoDebuff(novoDebuff('imobilizacao')),8);
+ assert.equal(custoDebuff(novoDebuff('silenciamento')),10);
+ assert.equal(custoDebuff({...novoDebuff('silenciamento'),rodadas:2}),13);
+ assert.equal(energiaAtiva({...habilidade('ativa'),efeito:'atordoamento'}),12);
+ f.ativas=[h];assert.deepEqual(importar(f),f);
+ assert.equal(condicoesAplicaveis(h)[0].chave,'periodico:queimadura');
+ assert.equal(condicoesAplicaveis({...h,debuffs:[novoDebuff('exaustao')]}).length,0);
+ const alt=trocarFamiliaDebuff(novoDebuff('personalizado'),'periodico');
+ assert.equal(condicoesAplicaveis({...h,debuffs:[alt]})[0].chave,'periodico:outro');
+ f.ativas=[{...h,debuffs:[novoDebuff('cegueira'),novoDebuff('medo')]}];assert(revisar(f).some(e=>e.includes('duplique')));
 });

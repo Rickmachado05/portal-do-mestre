@@ -25,6 +25,9 @@ type UnidadeResumo = {
     turnos: number;
     tipo?: 'buff' | 'debuff' | 'condicao';
     origem?: string;
+    detalhes?: string;
+    chaveDebuff?: string;
+    impactosRestantes?: number;
   }>;
 };
 const valor = (n: number, limite: number) =>
@@ -85,6 +88,9 @@ export function montarFichasCompartilhadas(
                 turnos: c.turnos,
                 tipo: c.tipo || 'condicao',
                 ...(c.origem ? { origem: c.origem } : {}),
+                ...(c.detalhes ? { detalhes: c.detalhes.slice(0,1000) } : {}),
+                ...(c.chaveDebuff ? { chaveDebuff: c.chaveDebuff } : {}),
+                ...(c.impactosRestantes !== undefined ? { impactosRestantes: c.impactosRestantes } : {}),
               })),
             }
           : {}),

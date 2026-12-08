@@ -11,3 +11,9 @@ test('projeção no Portal preserva condições e não cria dado de dano para co
  assert.equal(a[2].valor,'1d8');assert.equal(a[2].exigeCA,true);assert.equal(a[2].pc,13);assert.equal(a[2].categoria,'ofensiva');
  assert.deepEqual(dados.impeto.origem,f);
 });
+
+test('D03: metadados de condição são registrados sem transformar dano periódico em ataque direto',()=>{
+ const f=novaFicha();f.nome='D03';
+ f.ativas=[{...habilidade('ativa'),nome:'Veneno',descricao:'Toxina',efeito:'debuff',debuffs:[{...novoDebuff('envenenamento'),rodadas:3,efeito:'Toxina',remissao:'Antídoto'}]}];
+ const d=converterUniversal(f),a=acoesUniversais(d)[1];assert.equal(a.pc,12);assert.equal(a.custo,6);assert.equal(a.valor,'Debuff (sem dano)');assert.equal(a.debuffsAplicaveis[0].turnos,3);assert.equal(a.debuffsAplicaveis[0].chave,'periodico:envenenamento');assert(a.restricoes.includes('1d6 por aplicação'));
+});

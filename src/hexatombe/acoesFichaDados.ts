@@ -28,6 +28,7 @@ export type AcaoDaFicha = {
   exigeCA?: boolean;
   alvos?: number;
   gatilho?: string;
+  debuffsAplicaveis?: import('./efeitosCombate').DebuffAplicavel[];
 };
 /** Apenas técnicas explicitamente rotuladas como Exploração mudam de grupo.
  * Nenhuma habilidade legada é reclassificada automaticamente por sua descrição.

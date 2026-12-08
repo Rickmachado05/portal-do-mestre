@@ -126,6 +126,9 @@ export type CondicaoFichaCompartilhada = {
   turnos: number;
   tipo: 'buff' | 'debuff' | 'condicao';
   origem?: string;
+  detalhes?: string;
+  chaveDebuff?: string;
+  impactosRestantes?: number;
 };
 export type AcaoFichaCompartilhada = {
   id: string;

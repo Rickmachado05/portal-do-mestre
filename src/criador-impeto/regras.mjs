@@ -64,11 +64,45 @@ export const DEBUFFS = Object.freeze({
  confusao:{nome:'Confusão',pc:8,ajuda:'Restrição especificada; não substitui o controle severo C02.'},
  personalizado:{nome:'Personalizado',pc:4,ajuda:'Descreva uma condição compatível com a ambientação; preço sujeito a avaliação.'}
 });
-export const novoDebuff=(tipo='cegueira')=>({tipo,efeito:'',pc:DEBUFFS[tipo].pc,rodadas:1,remissao:''});
+// D03 — fórmulas candidatas da bateria de 08/12/2026. O nome narrativo não determina o preço.
+export const FAMILIAS_DEBUFF = Object.freeze({
+ periodico:'Dano periódico',vulnerabilidade:'Aumentar dano recebido',fraqueza:'Reduzir dano causado',
+ acerto:'Penalidade no acerto',ca:'Penalidade na CA efetiva',lentidao:'Lentidão (50%)',
+ imobilizacao:'Imobilização',silenciamento:'Silenciamento específico',especial:'Avaliação especial do mestre'
+});
+const FAMILIA_PADRAO={cegueira:'acerto',tontura:'ca',abalado:'acerto',fraqueza:'fraqueza',vulnerabilidade:'vulnerabilidade',lentidao:'lentidao',imobilizacao:'imobilizacao',silenciamento:'silenciamento',exaustao:'especial',envenenamento:'periodico',sangramento:'periodico',queimadura:'periodico',medo:'acerto',confusao:'acerto',personalizado:'especial'};
+export const debuffPorImpacto=d=>['vulnerabilidade','fraqueza'].includes(d.familia);
+export const trocarFamiliaDebuff=(d,familia)=>({...d,familia,rodadas:debuffPorImpacto({familia})?2:d.rodadas,intensidade:1,impactos:2,dado:6,quantidade:1,fixo:0});
+export const novoDebuff=(tipo='cegueira')=>trocarFamiliaDebuff({tipo,efeito:'',pc:DEBUFFS[tipo].pc,rodadas:1,remissao:''},FAMILIA_PADRAO[tipo]);
+export const chaveDebuff=d=>d.familia==='periodico'?'periodico:'+(['queimadura','envenenamento','sangramento'].includes(d.tipo)?d.tipo:'outro'):d.familia&&d.familia!=='especial'?d.familia:'manual:'+d.tipo;
+export const formulaPeriodico=d=>d.quantidade+'d'+d.dado+(d.fixo?'+'+d.fixo:'');
+export function mecanicaDebuff(d){
+ switch(d.familia){
+  case 'periodico':return formulaPeriodico(d)+' por aplicação, 1 vez/rodada, sem crítico periódico';
+  case 'vulnerabilidade':return '+'+d.intensidade+' dano recebido nos próximos '+d.impactos+' impactos diretos';
+  case 'fraqueza':return '−'+d.intensidade+' dano causado nos próximos '+d.impactos+' impactos diretos (mín. 0)';
+  case 'acerto':return '−'+d.intensidade+' no acerto aplicável';
+  case 'ca':return '−'+d.intensidade+' CA efetiva (limite total ±2)';
+  case 'lentidao':return '50% do deslocamento';
+  case 'imobilizacao':return 'Sem deslocamento voluntário; outras ações não são canceladas';
+  case 'silenciamento':return 'Somente habilidades da expressão indicada';
+  default:return d.familia==='especial'?'Preço e efeito sob avaliação do mestre':'Legado: preço original preservado';
+ }
+}
+export const potenciaDebuff=d=>d.familia==='periodico'?d.quantidade*(d.dado+1)/2+d.fixo:debuffPorImpacto(d)?d.intensidade*d.impactos:['acerto','ca'].includes(d.familia)?d.intensidade:custoDebuff(d);
+export function condicoesAplicaveis(h){
+ return (h.debuffs||[]).filter(d=>d.familia&&d.familia!=='especial').map(d=>({chave:chaveDebuff(d),nome:DEBUFFS[d.tipo].nome,detalhes:mecanicaDebuff(d)+' · '+d.efeito+' · Remissão: '+d.remissao,turnos:d.rodadas,potencia:potenciaDebuff(d),assinatura:[d.familia,d.dado,d.quantidade,d.fixo,d.intensidade,d.impactos,d.efeito,d.remissao].join('|'),...(debuffPorImpacto(d)?{impactosRestantes:d.impactos}:{} )}));
+}
 export const temDebuffs=h=>Array.isArray(h.debuffs)&&h.debuffs.length>0;
-export const custoDebuff=d=>d.pc+3*(d.rodadas-1);
+export function custoDebuff(d){
+ if(d.familia==='periodico')return Math.max(4,(DADOS[d.dado]*d.quantidade+2*d.fixo)*d.rodadas);
+ if(debuffPorImpacto(d))return Math.max(4,d.intensidade*d.impactos);
+ if(['acerto','ca'].includes(d.familia))return 8*d.intensidade+3*(d.rodadas-1);
+ if(['lentidao','imobilizacao','silenciamento'].includes(d.familia))return ({lentidao:4,imobilizacao:8,silenciamento:10})[d.familia]+3*(d.rodadas-1);
+ return d.pc+3*(d.rodadas-1); // legado e avaliação especial
+}
 export const custoDebuffs=h=>(h.debuffs||[]).reduce((s,d)=>s+custoDebuff(d),0);
-export const descreverDebuffs=h=>temDebuffs(h)?h.debuffs.map(d=>DEBUFFS[d.tipo].nome+': '+(d.efeito.trim()||'efeito a definir')+' · '+d.rodadas+' rodada(s) · '+custoDebuff(d)+' PC de componente · Remissão: '+(d.remissao.trim()||'a definir')).join(' | '):'';
+export const descreverDebuffs=h=>temDebuffs(h)?h.debuffs.map(d=>DEBUFFS[d.tipo].nome+': '+mecanicaDebuff(d)+' · '+(d.efeito.trim()||'efeito a definir')+' · '+d.rodadas+' rodada(s) · '+custoDebuff(d)+' PC de componente · Remissão: '+(d.remissao.trim()||'a definir')).join(' | '):'';
 export const defesaDebuff=h=>h.debuffDefesa==='ca'?'Acerto contra CA':'Teste de resistência';
 export const CLASSES_PX = {pontual:4,especializada:8,complexa:12,ampla:18,extraordinaria:28};
 export const DADOS = {4:3,6:4,8:5,10:6,12:7};
@@ -80,6 +114,19 @@ export function novaFicha(){
 const inteiro=(x,a,b)=>Number.isSafeInteger(x)&&x>=a&&x<=b;
 const objeto=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const str=x=>typeof x==='string'&&x.length<=16000;
+function validarDebuff(d){
+ if(!objeto(d)||!Object.hasOwn(DEBUFFS,d.tipo)||!str(d.efeito)||!str(d.remissao)||!inteiro(d.pc,4,Infinity)||!inteiro(d.rodadas,1,Infinity))return false;
+ if(d.familia!==undefined){
+  if(!Object.hasOwn(FAMILIAS_DEBUFF,d.familia)||!Object.hasOwn(DADOS,d.dado)||!inteiro(d.quantidade,1,Infinity)||!inteiro(d.fixo,0,Infinity)||!inteiro(d.intensidade,1,Infinity)||!inteiro(d.impactos,1,Infinity))return false;
+  if(debuffPorImpacto(d)&&d.rodadas>2)return false;
+  if(['acerto','ca'].includes(d.familia)&&d.intensidade>2)return false;
+ }
+ return Number.isSafeInteger(custoDebuff(d));
+}
+function copiarDebuff(d){
+ const comum={tipo:d.tipo,efeito:d.efeito,pc:d.pc,rodadas:d.rodadas,remissao:d.remissao};
+ return d.familia===undefined?comum:{...comum,familia:d.familia,intensidade:d.intensidade,impactos:d.impactos,dado:d.dado,quantidade:d.quantidade,fixo:d.fixo};
+}
 export function custoAtributo(valor,base=8){
   let n=0;
   for(let v=base+1;v<=valor;v++)n+=v<=12?1:v<=14?2:v<=16?3:v<=18?4:5;
@@ -166,8 +213,11 @@ export function revisar(f){
           if(!['dano','debuff'].includes(h.efeito)||h.ativacao!=='principal')erros.push(nome+': debuffs exigem ação principal, pura ou combinada com dano.');
           if(h.rodadasExtras)erros.push(nome+': configure a duração em cada condição.');
           if(h.debuffDefesa==='resistencia'&&!h.teste.trim())erros.push(nome+': defina o teste de resistência inicial.');
+          if(new Set(h.debuffs.map(chaveDebuff)).size!==h.debuffs.length)erros.push(nome+': não duplique a mesma família mecânica na habilidade.');
           for(const d of h.debuffs){
             const rotulo=DEBUFFS[d.tipo].nome;
+            if(!validarDebuff(d))erros.push(nome+' / '+rotulo+': parâmetros inválidos.');
+            if(!d.familia||d.familia==='especial')erros.push(nome+' / '+rotulo+': preço legado/especial exige revisão do mestre.');
             if(!d.efeito.trim()||!d.remissao.trim())erros.push(nome+' / '+rotulo+': especifique o efeito e o modo de escape/remissão.');
           }
         }
@@ -224,8 +274,8 @@ export function importar(raw){
         // JSON v1 anterior continua válido; sem condições novas, seu custo não muda.
         if(key==='debuffs'){
           const lista=h[key]===undefined?[]:h[key];
-          if(!Array.isArray(lista)||lista.length>Object.keys(DEBUFFS).length||!lista.every(d=>objeto(d)&&Object.hasOwn(DEBUFFS,d.tipo)&&str(d.efeito)&&str(d.remissao)&&inteiro(d.pc,4,Infinity)&&inteiro(d.rodadas,1,Infinity)&&Number.isSafeInteger(custoDebuff(d)))||new Set(lista.map(d=>d.tipo)).size!==lista.length)throw Error('Condições negativas inválidas.');
-          out.debuffs=lista.map(d=>({tipo:d.tipo,efeito:d.efeito,pc:d.pc,rodadas:d.rodadas,remissao:d.remissao}));
+          if(!Array.isArray(lista)||lista.length>Object.keys(DEBUFFS).length||!lista.every(validarDebuff)||new Set(lista.map(d=>d.tipo)).size!==lista.length)throw Error('Condições negativas inválidas.');
+          out.debuffs=lista.map(copiarDebuff);
           continue;
         }
         if(key==='debuffDefesa'&&h[key]===undefined)continue;

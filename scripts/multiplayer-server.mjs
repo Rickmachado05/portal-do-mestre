@@ -327,7 +327,7 @@ function normalizarFichas(entrada){
       if(!id||!nome)throw new Error('Efeito sem identificação.');
       const tipo=['buff','debuff'].includes(e.tipo)?e.tipo:'condicao';
       return {id,nome,turnos:entre(e.turnos,0,99,'duração do efeito'),tipo,
-        ...(e.origem?{origem:padrao(e.origem,75)}:{})};
+        ...(e.origem?{origem:padrao(e.origem,75)}:{}),...(e.detalhes?{detalhes:padrao(e.detalhes,1000)}:{}),...(e.chaveDebuff?{chaveDebuff:padrao(e.chaveDebuff,80)}:{}),...(e.impactosRestantes!==undefined?{impactosRestantes:entre(e.impactosRestantes,1,Number.MAX_SAFE_INTEGER,'impactos restantes')}: {})};
     });
   }
   const categorias=new Set(['basico','ofensiva','buff','cura','controle','defesa','utilidade','passiva']);
