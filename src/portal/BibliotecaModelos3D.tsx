@@ -58,7 +58,14 @@ export default function BibliotecaModelos3D() {
   const [imagens, setImagens] = useState<Record<string, string>>({});
   const [imagensProntas, setImagensProntas] = useState(false);
   const [revisaoImagens, setRevisaoImagens] = useState(0);
-  const [modoGrade, setModoGrade] = useState(false);
+  const [modoGrade, setModoGrade] = useState(() => {
+    try { return localStorage.getItem('portal-mestre-biblioteca-visualizacao-v1') === 'galeria'; }
+    catch { return false; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem('portal-mestre-biblioteca-visualizacao-v1', modoGrade ? 'galeria' : 'lista'); }
+    catch { /* Preferência visual não impede uso da biblioteca. */ }
+  }, [modoGrade]);
   const [gerandoImagens, setGerandoImagens] = useState(false);
   const cancelarImagens = useRef(false);
   const vivo = useRef(true);
@@ -652,7 +659,7 @@ export default function BibliotecaModelos3D() {
                   </button>
                 </div>
                 <p className="gm-modelos-dica">
-                  Arraste sobre a miniatura para girá-la. O modelo não será modificado.
+                  Arraste para girar e use a roda do mouse para aproximar ou afastar. O modelo não será modificado.
                 </p>
                 <div className="gm-modelos-fatos">
                   <span>
