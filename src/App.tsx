@@ -82,6 +82,8 @@ import { zoomDaMesa2DNoCursor } from './lib/zoomMesa2D';
 import { dimensoesPalco2D } from './lib/dimensoesPalco2D';
 import {
   TOKEN_ORIGINAL,
+  skinDoAtalho,
+  type AtalhosSkin2D,
   chaveImagemSkin,
   limparSkinNoToken,
   nomeSkinPadrao,
@@ -279,6 +281,7 @@ type TokenCena = PontoMapa & {
   ocultarNome?: boolean;
   espelhadoX?: boolean;
   skinId?: string;
+  atalhosSkin?: AtalhosSkin2D;
   visao?: number;
   emiteLuz?: boolean;
   alcanceLuz?: number;
@@ -2466,6 +2469,21 @@ function App() {
           Boolean(
             foco.closest('input, textarea, select, [contenteditable="true"], [role="textbox"]'),
           ));
+      if (!MODO_3D && !preverJogador && !digitando && !modal && !evento.defaultPrevented &&
+          !evento.altKey && !evento.ctrlKey && !evento.metaKey && !evento.shiftKey &&
+          ferramentaMapa === 'mover' && !selecoesMapa.length && tokenEmEdicaoId &&
+          (evento.code === 'Digit1' || evento.code === 'Digit2' || evento.code === 'Numpad1' || evento.code === 'Numpad2')) {
+        const unidade = campanha.unidades.find(u=>u.id===tokenEmEdicaoId);
+        const token = cenaAtual.tokens[tokenEmEdicaoId];
+        const tecla = evento.code.endsWith('1') ? '1' : '2';
+        const skin = unidade && token ? skinDoAtalho(unidade,token,tecla) : undefined;
+        if (skin !== undefined) {
+          evento.preventDefault();
+          if (!evento.repeat && token.skinId !== skin)
+            alterarToken(tokenEmEdicaoId,p=>({...p,skinId:skin}));
+          return;
+        }
+      }
       if (
         !digitando &&
         !evento.repeat &&
@@ -8251,6 +8269,30 @@ function App() {
                           ))}
                         </select>
                       </div>
+                      {cenaAtual.tokens[selecionado.id] && (
+                        <div className="token-skins-selecao">
+                          <p className="aviso-pequeno">Atalhos manuais · teste (Mesa 2D)</p>
+                          {(['1','2'] as const).map(tecla=>(
+                            <label key={tecla}>Tecla {tecla}
+                              <select className="campo" value={skinDoAtalho(selecionado,cenaAtual.tokens[selecionado.id],tecla) ?? ''}
+                                onChange={e=>{
+                                  const valor=e.target.value;
+                                  alterarToken(selecionado.id,p=>{
+                                    const atalhosSkin={...p.atalhosSkin};
+                                    if (valor) atalhosSkin[tecla]=valor;
+                                    else delete atalhosSkin[tecla];
+                                    return {...p,atalhosSkin};
+                                  });
+                                }}>
+                                <option value="">Sem ação</option>
+                                <option value={TOKEN_ORIGINAL}>Original</option>
+                                {skinsValidas(selecionado).map(skin=><option key={skin.id} value={skin.id}>{skin.nome}</option>)}
+                              </select>
+                            </label>
+                          ))}
+                          <p className="aviso-pequeno">Selecione o token no mapa e pressione 1 ou 2. As ações são independentes das animações GLB e do combate.</p>
+                        </div>
+                      )}
                       <div className="token-skins-galeria" aria-label="Skins disponíveis">
                         <div className="token-skin-cartao">
                           <button
