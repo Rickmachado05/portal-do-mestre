@@ -36,6 +36,9 @@ export type Miniatura3DRegistro = {
   triangulos: number;
   sha256?: string;
   pasta?: string;
+  categoria?: string;
+  etiquetas?: string[];
+  favorito?: boolean;
   malhas?: number;
   texturas?: number;
   resolucoesTexturas?: TexturaMiniatura3D[];
@@ -68,11 +71,66 @@ export function listarMiniaturas3D(): Miniatura3DRegistro[] {
       .map((v) => {
         let pasta = '';
         try { pasta = normalizarPastaMiniatura3D(v.pasta); } catch { /* raiz */ }
-        return { ...v, nome: v.nome.slice(0, 70), ...(v.pasta !== undefined ? { pasta } : {}) };
+        return { ...v, nome: v.nome.slice(0, 70), ...(v.pasta !== undefined ? { pasta } : {}),
+          ...(v.categoria !== undefined ? { categoria: normalizarCategoriaMiniatura3D(v.categoria) } : {}),
+          ...(v.etiquetas !== undefined ? { etiquetas: normalizarEtiquetasMiniatura3D(v.etiquetas) } : {}),
+          ...(v.favorito !== undefined ? { favorito: v.favorito === true } : {}) };
       });
   } catch {
     return [];
   }
+}
+
+export const CATEGORIAS_MINIATURAS_3D = ['Personagens', 'Criaturas', 'Construções', 'Vegetação', 'Objetos', 'Decorações', 'Outros'] as const;
+export function normalizarCategoriaMiniatura3D(valor: unknown): string {
+  return typeof valor === 'string' ? valor.trim().slice(0, 50) : '';
+}
+export function normalizarEtiquetasMiniatura3D(valor: unknown): string[] {
+  if (!Array.isArray(valor)) return [];
+  const vistas = new Set<string>();
+  const etiquetas: string[] = [];
+  for (const item of valor) {
+    if (typeof item !== 'string') continue;
+    const etiqueta = item.trim().slice(0, 40);
+    const chave = etiqueta.toLocaleLowerCase('pt-BR');
+    if (!etiqueta || vistas.has(chave)) continue;
+    vistas.add(chave);
+    etiquetas.push(etiqueta);
+    if (etiquetas.length >= 12) break;
+  }
+  return etiquetas;
+}
+export function atualizarOrganizacaoMiniaturas3D(ids: readonly string[], dados: {
+  categoria?: string; etiquetas?: string[]; favorito?: boolean;
+}): number {
+  const selecionados = new Set(ids);
+  let quantidade = 0;
+  const modelos = listarMiniaturas3D().map((m) => {
+    if (!selecionados.has(m.id)) return m;
+    quantidade++;
+    return { ...m,
+      ...(dados.categoria !== undefined ? { categoria: normalizarCategoriaMiniatura3D(dados.categoria) } : {}),
+      ...(dados.etiquetas !== undefined ? { etiquetas: normalizarEtiquetasMiniatura3D(dados.etiquetas) } : {}),
+      ...(dados.favorito !== undefined ? { favorito: dados.favorito === true } : {}) };
+  });
+  if (quantidade) {
+    localStorage.setItem(CHAVE_BIBLIOTECA_MINIATURAS, JSON.stringify(modelos));
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event('portal-miniaturas-biblioteca-alterada'));
+  }
+  return quantidade;
+}
+const normalizarBuscaMiniatura3D = (valor: string) => valor.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
+export function filtrarMiniaturas3D(modelos: readonly Miniatura3DRegistro[], filtros: {
+  busca?: string; pasta?: string | null; categoria?: string | null; favoritos?: boolean;
+}): Miniatura3DRegistro[] {
+  const termos = normalizarBuscaMiniatura3D(filtros.busca || '').trim().split(/\s+/).filter(Boolean);
+  return modelos.filter((m) => {
+    if (filtros.pasta != null && (m.pasta || '') !== filtros.pasta) return false;
+    if (filtros.categoria != null && (m.categoria || '') !== filtros.categoria) return false;
+    if (filtros.favoritos && m.favorito !== true) return false;
+    const texto = normalizarBuscaMiniatura3D([m.nome, m.pasta || '', m.categoria || '', ...(m.etiquetas || [])].join(' '));
+    return termos.every((termo) => texto.includes(termo));
+  });
 }
 
 /** Caminhos lógicos: não alteram o ID, bytes ou vínculos de cena do GLB. */
