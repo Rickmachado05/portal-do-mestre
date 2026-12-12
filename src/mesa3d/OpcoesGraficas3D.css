@@ -1,0 +1,14 @@
+.pm-grafica3d-painel{position:fixed;z-index:1200;right:154px;top:100px;width:min(320px,calc(100vw - 24px));max-height:calc(100dvh - 124px);overflow:auto;box-sizing:border-box;padding:15px;border:1px solid #8c7250;border-radius:10px;background:#171b23;color:#e3d8c5;box-shadow:0 10px 34px #0009;font-family:inherit;font-size:13px}
+.pm-grafica3d-painel header{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid #66533c;padding-bottom:10px}
+.pm-grafica3d-painel header small{font-size:10px;font-weight:700;letter-spacing:1px;color:#c8ad80}
+.pm-grafica3d-painel h3{margin:4px 0 0;font-size:17px;color:#f2e4cf}
+.pm-grafica3d-painel p{margin:12px 0;line-height:1.5;color:#c9c1b4}
+.pm-grafica3d-painel button{font:inherit;color:#e3d8c5;background:#202630;border:1px solid #605442;border-radius:6px;cursor:pointer}
+.pm-grafica3d-painel header button{width:30px;height:30px;font-size:19px}
+.pm-grafica3d-opcoes{display:grid;gap:7px}
+.pm-grafica3d-opcoes button{display:grid;gap:5px;text-align:left;padding:10px;line-height:1.35}
+.pm-grafica3d-opcoes button[aria-pressed="true"]{border-color:#c9a26b;background:#403229;box-shadow:inset 3px 0 #c9a26b}
+.pm-grafica3d-painel button:hover,.pm-grafica3d-painel button:focus-visible{border-color:#e0c395;outline:1px solid #e0c395}
+.pm-grafica3d-opcoes small,.pm-grafica3d-painel .pm-grafica3d-nota{font-size:11px;color:#bcb5a9}
+.pm-grafica3d-painel .pm-grafica3d-nota{margin-bottom:0}
+@media(max-width:600px){.pm-grafica3d-painel{right:12px;top:72px;max-height:calc(100dvh - 96px)}}
