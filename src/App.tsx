@@ -1,3 +1,4 @@
+import OpcoesGraficas3D from './mesa3d/OpcoesGraficas3D';
 import { normalizarModoNomes3D, type ModoNomes3D } from './lib/nomesTokens3D';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, FormEvent, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
@@ -5560,6 +5561,7 @@ function App() {
                     <strong>{b.titulo}</strong>
                   </button>
                 ))}
+              {MODO_3D && <OpcoesGraficas3D />}
             </div>
           )}
         </section>
