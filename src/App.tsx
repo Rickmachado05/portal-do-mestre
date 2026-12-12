@@ -140,7 +140,9 @@ import { publicarVideoRolagemMestre } from './multiplayer/publicarVideoRolagemMe
 import { iniciarDadosAoVivo, encerrarDadosAoVivo } from './multiplayer/dadosAoVivo';
 import { chaveMestre, lerCredencial } from './multiplayer/api';
 import { incorporarRolagensMultiplayer } from './multiplayer/historicoCampanha.mjs';
-import type { RolagemCompartilhada, PedidoItemCompartilhado } from './multiplayer/api';
+import type { RolagemCompartilhada, PedidoItemCompartilhado, PedidoVisualConvidado } from './multiplayer/api';
+import { editarMiniaturasEmLote3D } from './mesa3d/miniaturasCena3D';
+import { dimensoesTerreno3D } from './mesa3d/editorCena3D';
 import { alterarMesaCompartilhada } from './mesa3d/administracaoMesa3D';
 import DiarioMestreMultiplayer from './multiplayer/DiarioMestreMultiplayer';
 import {
@@ -2411,6 +2413,45 @@ function App() {
       setCampanha((atual) => validarMovimentoConvidado(atual, pedido).estado);
     }
     return true;
+  }
+  function aplicarAcaoVisualConvidado(pedido: PedidoVisualConvidado) {
+    const atual = campanhaMovimentoRef.current;
+    if (pedido.cenaId !== atual.cenaAtivaId) return;
+    const cena = atual.cenas.find(c=>c.id===pedido.cenaId);
+    const unidade = atual.unidades.find(u=>u.id===pedido.personagemId&&u.tipo==='jogador');
+    const token = cena?.tokens[pedido.personagemId];
+    if (!cena || !unidade || !token || token.oculto || cena.camadas?.tokens===false || cena.camadas?.jogadores===false || !['total','nevoa','visao','nevoa_visao','exploracao'].includes(cena.visibilidade)) return;
+    const cenario = carregarCenario3D(CAMPAIGN_ID,cena.id);
+    const modelo = (cenario.miniaturas ?? []).find(m=>m.personagemId===unidade.id && !m.oculto);
+    if (pedido.comando==='girar-direita'||pedido.comando==='girar-esquerda') {
+      if (!MODO_3D || token.travado || !modelo || modelo.travado) return;
+      try {
+        const d=dimensoesTerreno3D(cenario);
+        const resultado=editarMiniaturasEmLote3D(cenario.miniaturas ?? [],[modelo.id],{dx:0,dz:0,deltaAltura:0,fatorEscala:1,graus:pedido.comando==='girar-direita'?15:-15},d.largura/2,d.profundidade/2);
+        if (resultado.alteradas) {
+          const salvo=salvarCenario3D(CAMPAIGN_ID,cena.id,{...cenario,miniaturas:resultado.miniaturas});
+          registrarEdicao(CAMPAIGN_ID,cena.id,'cenario3d',cenario,salvo);
+          enviar3D('cenario-visual-atualizado',cena.id);
+        }
+      }catch(e){setAlerta(e instanceof Error?e.message:'Não foi possível salvar a rotação.');}
+      return;
+    }
+    const total = modelo ? listarMiniaturas3D().find(m=>m.id===modelo.modeloId)?.animacoes ?? 0 : 0;
+    const slot=pedido.comando;
+    if(slot!=='0'&&slot!=='1'&&slot!=='2')return;
+    setCampanha(c=>{
+      if(c.cenaAtivaId!==pedido.cenaId)return c;
+      return {...c,cenas:c.cenas.map(ce=>{
+        if(ce.id!==pedido.cenaId)return ce;
+        const t=ce.tokens[unidade.id];
+        if(!t||t.oculto)return ce;
+        const proximo=planejarAcaoVisual(unidade,t,modelo,slot,total);
+        if(!proximo)return ce;
+        const nova={...ce,tokens:{...ce.tokens,[unidade.id]:{...t,...proximo}}};
+        registrarEdicao(CAMPAIGN_ID,ce.id,'cena',extrairEdicaoCena(ce),extrairEdicaoCena(nova));
+        return nova;
+      })};
+    });
   }
   function aplicarDesenhoConvidado(pedido: {
     acao: 'adicionar' | 'remover';
@@ -4958,6 +4999,7 @@ function App() {
             .map((u) => [u.id, urlRetratos[u.id]]),
         )}
         onMoverTokenRemoto={moverTokenConvidado}
+        onAcaoVisualRemota={aplicarAcaoVisualConvidado}
         onDesenhoRemoto={aplicarDesenhoConvidado}
         onRolagensMultiplayer={receberRolagensMultiplayer}
         onPedidoItemRemoto={atenderPedidoItemMultiplayer}
