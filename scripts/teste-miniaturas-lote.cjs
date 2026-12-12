@@ -9,7 +9,7 @@ function carregar(rel, mods = {}) {
   return mod.exports;
 }
 const anim = carregar('src/mesa3d/animacoesMiniaturas3D.ts');
-const { editarMiniaturasEmLote3D, duplicarMiniaturasCena3D, agruparMiniaturasCena3D, desagruparMiniaturasCena3D, idsGrupoMiniatura3D, normalizarMiniaturasCena3D } = carregar('src/mesa3d/miniaturasCena3D.ts', {'./animacoesMiniaturas3D':anim});
+const { editarMiniaturasEmLote3D, duplicarMiniaturasCena3D, agruparMiniaturasCena3D, desagruparMiniaturasCena3D, idsGrupoMiniatura3D, normalizarMiniaturasCena3D, definirVisibilidadeMiniaturas3D } = carregar('src/mesa3d/miniaturasCena3D.ts', {'./animacoesMiniaturas3D':anim});
 const a={id:'inst-aaaaaa',modeloId:'mini-aaaaaa',nome:'Árvore',x:1,z:2,altura:1,escala:1,rotacao:0};
 const b={...a,id:'inst-bbbbbb',nome:'Mago',x:4,z:5,escala:2,personagemId:'mago',oculto:true};
 const c={...a,id:'inst-cccccc',nome:'Mesa',x:-3};
@@ -61,3 +61,18 @@ assert.equal(normalizarMiniaturasCena3D(bloqueadas)[0].travado,true);
 const duplicado=duplicarMiniaturasCena3D(bloqueadas,[a.id],10,10,()=>undefined)[0];
 assert.equal(duplicado.grupoId,undefined);assert.equal(duplicado.travado,undefined);
 console.log('Agrupamento e bloqueio: persistência, proteção de transformações, desagrupamento e cópias independentes.');
+
+const ocultadas=definirVisibilidadeMiniaturas3D(bloqueadas,[a.id,a.id],true);
+assert.equal(ocultadas.alteradas,2);
+assert.equal(ocultadas.miniaturas[0].oculto,true);
+assert.equal(ocultadas.miniaturas[0].travado,true);
+assert.equal(ocultadas.miniaturas[2].oculto,true);
+assert.equal(ocultadas.miniaturas[1],b);
+assert.equal(definirVisibilidadeMiniaturas3D(ocultadas.miniaturas,[c.id],true).alteradas,0);
+const reveladas=definirVisibilidadeMiniaturas3D(ocultadas.miniaturas,[c.id,b.id],false);
+assert.equal(reveladas.alteradas,3);
+assert.equal(reveladas.miniaturas[1].personagemId,'mago');
+assert.equal(reveladas.miniaturas[0].travado,true);
+assert.equal(reveladas.miniaturas[2].grupoId,agrupadas[2].grupoId);
+assert.equal(b.oculto,true);
+console.log('Visibilidade: grupos, seleção deduplicada, bloqueios e vínculos preservados.');
