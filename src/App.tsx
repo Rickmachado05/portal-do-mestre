@@ -60,6 +60,8 @@ import {
   passoEdicao,
 } from './lib/historicoEdicaoMesa';
 import { carregarCenario3D, salvarCenario3D } from './mesa3d/editorCena3D';
+import { planejarAcaoVisual, teclaAcaoVisual, type EstadoAcaoVisual } from './lib/acoesVisuais';
+import { listarMiniaturas3D } from './lib/bibliotecaMiniaturas3D';
 import { percentualParaChao3D, posicaoPermitidaNaMesa3D } from './mesa3d/mesaLivre3D';
 import { bloqueiaMovimentoCompartilhado3D } from './mesa3d/mapaCompartilhado3D';
 import { CLIMA_PADRAO, normalizarClima, TIPOS_CLIMA, type ConfigClima } from './lib/weather';
@@ -282,6 +284,7 @@ type TokenCena = PontoMapa & {
   espelhadoX?: boolean;
   skinId?: string;
   atalhosSkin?: AtalhosSkin2D;
+  acaoVisual?: EstadoAcaoVisual;
   visao?: number;
   emiteLuz?: boolean;
   alcanceLuz?: number;
@@ -2002,7 +2005,7 @@ function App() {
       temToken: u.temToken,
       temRetrato: u.temRetrato,
     })),
-    tokens: Object.entries(cenaAtual.tokens).map(([id, token]) => ({ id, skinId: token.skinId })),
+    tokens: Object.entries(cenaAtual.tokens).map(([id, token]) => ({ id, skinId: token.skinId, acaoVisual:token.acaoVisual, atalhosSkin:token.atalhosSkin })),
   });
   useEffect(() => {
     if (MODO_3D) enviar3D('skins-atualizadas');
@@ -2472,15 +2475,16 @@ function App() {
       if (!MODO_3D && !preverJogador && !digitando && !modal && !evento.defaultPrevented &&
           !evento.altKey && !evento.ctrlKey && !evento.metaKey && !evento.shiftKey &&
           ferramentaMapa === 'mover' && !selecoesMapa.length && tokenEmEdicaoId &&
-          (evento.code === 'Digit1' || evento.code === 'Digit2' || evento.code === 'Numpad1' || evento.code === 'Numpad2')) {
+          teclaAcaoVisual(evento.code)) {
         const unidade = campanha.unidades.find(u=>u.id===tokenEmEdicaoId);
         const token = cenaAtual.tokens[tokenEmEdicaoId];
-        const tecla = evento.code.endsWith('1') ? '1' : '2';
-        const skin = unidade && token ? skinDoAtalho(unidade,token,tecla) : undefined;
-        if (skin !== undefined) {
+        const tecla = teclaAcaoVisual(evento.code)!;
+        const modelo = (carregarCenario3D(CAMPAIGN_ID,cenaAtual.id).miniaturas ?? []).find(m=>m.personagemId===tokenEmEdicaoId);
+        const total = modelo ? listarMiniaturas3D().find(m=>m.id===modelo.modeloId)?.animacoes ?? 0 : 0;
+        const proximo = unidade && token ? planejarAcaoVisual(unidade,token,modelo,tecla,total) : undefined;
+        if (proximo) {
           evento.preventDefault();
-          if (!evento.repeat && token.skinId !== skin)
-            alterarToken(tokenEmEdicaoId,p=>({...p,skinId:skin}));
+          if (!evento.repeat) alterarToken(tokenEmEdicaoId,p=>({...p,...proximo}));
           return;
         }
       }
@@ -8290,7 +8294,7 @@ function App() {
                               </select>
                             </label>
                           ))}
-                          <p className="aviso-pequeno">Selecione o token no mapa e pressione 1 ou 2. As ações são independentes das animações GLB e do combate.</p>
+                          <p className="aviso-pequeno">Selecione o token no mapa e pressione 1 ou 2. 0 retorna ao padrão. As ações correspondentes do GLB são sincronizadas sem relação com o combate.</p>
                         </div>
                       )}
                       <div className="token-skins-galeria" aria-label="Skins disponíveis">
