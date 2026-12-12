@@ -13,7 +13,7 @@ assert.match(component,/type="search" aria-label="Buscar modelos 3D"/);
 assert.match(component,/type="search" aria-label="Buscar miniaturas nesta cena"/);
 assert.match(component,/onClick=\{vincularModeloSelecionado\}/);
 assert.match(component,/Posicionar no mapa/);
-assert.match(component,/Remover miniatura da cena/);
+assert.match(component,/Remover · Del/);
 assert.match(component,/Animação idle \(opcional\)/);
 assert.match(component,/Miniaturas nesta cena/);
 assert.match(component,/setAbaMiniaturas\('cena'\)/);
@@ -33,7 +33,10 @@ const cena = component.slice(component.indexOf("{abaMiniaturas === 'cena' && (")
 assert.ok(cena.indexOf('Editor da miniatura selecionada') < cena.indexOf('Miniaturas colocadas na cena'),'editor acima da lista');
 assert.match(cena,/imagensModelosMesa\[m.modeloId\]/);
 assert.match(cena,/m3d-mini-editar-cena/);
-assert.match(cena,/m3d-mini-remover-cena/);
+assert.match(cena,/m3d-mini-atalhos-cena/);
+assert.match(component,/atalhoMiniaturasRef.current\(ev\)/);
+assert.match(cena,/acaoMiniaturas\('duplicar'\)/);
+assert.match(cena,/acaoMiniaturas\('remover'\)/);
 
 
 console.log('v29.15.5: 16 verificações da nova interface aprovadas.');
