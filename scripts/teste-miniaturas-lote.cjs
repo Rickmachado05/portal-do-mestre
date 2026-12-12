@@ -9,7 +9,7 @@ function carregar(rel, mods = {}) {
   return mod.exports;
 }
 const anim = carregar('src/mesa3d/animacoesMiniaturas3D.ts');
-const { editarMiniaturasEmLote3D } = carregar('src/mesa3d/miniaturasCena3D.ts', {'./animacoesMiniaturas3D':anim});
+const { editarMiniaturasEmLote3D, duplicarMiniaturasCena3D } = carregar('src/mesa3d/miniaturasCena3D.ts', {'./animacoesMiniaturas3D':anim});
 const a={id:'inst-aaaaaa',modeloId:'mini-aaaaaa',nome:'Árvore',x:1,z:2,altura:1,escala:1,rotacao:0};
 const b={...a,id:'inst-bbbbbb',nome:'Mago',x:4,z:5,escala:2,personagemId:'mago',oculto:true};
 const c={...a,id:'inst-cccccc',nome:'Mesa',x:-3};
@@ -31,3 +31,16 @@ assert.throws(()=>editarMiniaturasEmLote3D(lista,[a.id],{...neutra,deltaAltura:-
 assert.throws(()=>editarMiniaturasEmLote3D(lista,[a.id],{...neutra,fatorEscala:0},10,10),/válidos/);
 assert.equal(JSON.stringify(lista),antes);
 console.log('Edição coletiva: transformações, vínculos, limites e imutabilidade aprovados.');
+
+const copias = duplicarMiniaturasCena3D(lista,[a.id,b.id,b.id],10,10,id=>id==='mago'?{x:6,z:7}:undefined);
+assert.equal(copias.length,2);
+assert.notEqual(copias[0].id,a.id);assert.notEqual(copias[1].id,b.id);
+assert.equal(copias[0].modeloId,a.modeloId);
+assert.equal(copias[0].x,1.75);
+assert.equal(copias[1].x,6.75);assert.equal(copias[1].z,7.75);
+assert.equal(copias[1].personagemId,undefined);
+assert.equal(copias[1].escala,b.escala);assert.equal(copias[1].oculto,true);
+assert.throws(()=>duplicarMiniaturasCena3D(lista,[b.id],10,10,()=>undefined),/Token vinculado/);
+assert.throws(()=>duplicarMiniaturasCena3D(Array.from({length:40},(_,i)=>({...a,id:'inst-'+i})),['inst-0'],10,10,()=>undefined),/Limite/);
+assert.equal(JSON.stringify(lista),antes);
+console.log('Duplicação: cópias independentes, sem novos vínculos ou arquivos, limites e posição do token.');
