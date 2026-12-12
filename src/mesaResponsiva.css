@@ -311,3 +311,43 @@ body:has(.pm-bib-documento.pm-bib-expandido) .hd-dados-central{display:none!impo
   :is(.mesa-app,.pm-jogo) .janela-flutuante.janela-chat .pm-chat-vazio{padding:5px;gap:4px}
   :is(.mesa-app,.pm-jogo) .janela-flutuante.janela-chat .pm-chat-vazio>span{display:none}
 }
+
+/* Iniciativa: controles de turno antes da lista, elenco sob demanda. */
+.janela-iniciativa{container-type:inline-size}
+.janela-iniciativa .pm-iniciativa-topo{display:grid;gap:5px;min-width:0;background:#24232a;border:1px solid #73604b;border-radius:7px;padding:7px;margin-bottom:8px}
+.janela-iniciativa .pm-iniciativa-topo .janela-linha-acoes{margin:0;flex-wrap:wrap;gap:5px}
+.janela-iniciativa .pm-iniciativa-topo .acoes-turnos{margin:0;display:flex;flex-wrap:wrap;gap:5px;align-items:stretch}
+.janela-iniciativa .pm-iniciativa-topo .acoes-turnos>button{flex:1 1 100px;min-height:34px;white-space:normal}
+.janela-iniciativa .pm-iniciativa-topo .acoes-turnos>button:first-child{flex:2 1 120px}
+.janela-iniciativa .pm-iniciativa-turno-atual{margin:0;padding:5px 6px;border-radius:4px;background:#46372b;color:#eed4a6;font-size:11px;line-height:1.4;overflow-wrap:anywhere}
+.janela-iniciativa .pm-iniciativa-topo .pm-iniciativa-estado span{padding:6px;overflow-wrap:anywhere}
+.janela-iniciativa .pm-iniciativa-orientacao,.janela-iniciativa .pm-iniciativa-adicionar{margin:7px 0;padding:7px 8px;border:1px solid #695841;border-radius:6px;background:#25232a;min-width:0}
+.janela-iniciativa :is(.pm-iniciativa-orientacao,.pm-iniciativa-adicionar)>summary{cursor:pointer;font-size:11px;font-weight:650;color:#e6c99c;line-height:1.5}
+.janela-iniciativa .pm-iniciativa-adicionar .iniciativa-adicionar-cabecalho{margin:7px 0;padding:0;border:0;flex-wrap:wrap}
+.janela-iniciativa .iniciativa-elenco-disponivel{max-height:none;overflow:visible;padding-right:0}
+.janela-iniciativa .iniciativa-disponivel{flex-wrap:wrap}
+.janela-iniciativa .iniciativa-disponivel-nome{flex:1 1 90px}
+.janela-iniciativa .iniciativa-disponivel-nome strong{white-space:normal;overflow-wrap:anywhere}
+.janela-iniciativa .iniciativa-disponivel button{min-height:30px;white-space:normal}
+.janela-iniciativa .linha-iniciativa{min-width:0;flex-wrap:wrap;gap:4px}
+.janela-iniciativa .linha-iniciativa .ini-selecionar{flex:1 1 105px;min-width:0}
+.janela-iniciativa .linha-iniciativa .ini-selecionar strong{white-space:normal;overflow-wrap:anywhere;line-height:1.3;min-width:0}
+.janela-iniciativa .linha-iniciativa>input[type="number"]{flex:0 0 42px;width:42px;min-width:0;box-sizing:border-box;min-height:30px}
+.janela-iniciativa .linha-iniciativa>label{display:flex;gap:3px;align-items:center;font-size:10px;white-space:nowrap}
+.janela-iniciativa .linha-iniciativa>label input[type="checkbox"]{width:auto;margin:0;accent-color:#d4ae7c}
+.janela-iniciativa .linha-iniciativa>button:not(.ini-selecionar){min-height:30px;flex-shrink:0}
+.janela-iniciativa .pm-iniciativa-valor{flex-shrink:0}
+.janela-iniciativa :is(button,input,summary):focus-visible{outline:2px solid #d4ae7c;outline-offset:1px}
+@media(min-height:600px){
+  .janela-iniciativa .pm-iniciativa-topo{position:sticky;top:0;z-index:4;box-shadow:0 3px 8px #0005}
+}
+@container(max-width:340px){
+  .janela-iniciativa .linha-iniciativa .iniciativa-retrato{width:28px;height:32px;flex-basis:28px}
+  .janela-iniciativa .linha-iniciativa .ini-selecionar{gap:4px}
+  .janela-iniciativa .linha-iniciativa>label{order:2;margin-left:5px}
+}
+@container(min-width:650px){
+  .janela-iniciativa .lista-iniciativa{gap:6px}
+  .janela-iniciativa .iniciativa-elenco-disponivel{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+}
+.janela-iniciativa.pm-janela-expandida > .pm-conteudo-rolavel > :is(.pm-iniciativa-topo,.pm-iniciativa-orientacao,.lista-iniciativa,.pm-iniciativa-adicionar,.pm-iniciativa-leitura){width:100%;max-width:1000px;box-sizing:border-box;margin-inline:auto}

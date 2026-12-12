@@ -7684,6 +7684,7 @@ function App() {
         icone="☷"
         classe="janela-iniciativa"
       >
+        <div className="pm-iniciativa-topo">
         <div className="janela-linha-acoes">
           <span className="mini-titulo">
             {campanha.combateAtivo ? `RODADA ${campanha.rodada}` : 'PARTICIPANTES DO COMBATE'}
@@ -7702,6 +7703,36 @@ function App() {
             )}
           </div>
         </div>
+        <div className="acoes-turnos">
+          {!campanha.combateAtivo ? (
+            <button
+              className="botao-primario"
+              onClick={iniciarCombate}
+              disabled={!ordenados.length}
+            >
+              ▶ {usaRegrasImpeto ? 'Iniciar combate' : 'Iniciar turnos'}
+            </button>
+          ) : (
+            <>
+              <button className="botao-primario" onClick={proximoTurno}>
+                Próximo turno →
+              </button>
+              <button onClick={encerrarCombate}>
+                {usaRegrasImpeto ? 'Encerrar combate' : 'Encerrar turnos'}
+              </button>
+            </>
+          )}
+        </div>
+        {campanha.combateAtivo && atual && (
+          <p className="pm-iniciativa-turno-atual" role="status">
+            Vez de <strong>{atual.nome}</strong> · rodada {campanha.rodada}.
+            {usaRegrasImpeto ? ' Condições diminuem ao fim do turno de quem as possui.' : ''}
+          </p>
+        )}
+
+        </div>
+        <details className="pm-iniciativa-orientacao">
+          <summary>Orientações da iniciativa</summary>
         <p className="aviso-pequeno">
           Somente os personagens incluídos abaixo participam dos turnos desta cena. Retirá-los não
           remove tokens nem fichas. Chefes Ímpeto: referência de{' '}
@@ -7709,6 +7740,8 @@ function App() {
           para o grupo atual; crie as ativações extras conforme o encontro (a ordem atual ainda não
           as insere automaticamente).
         </p>
+
+        </details>
         <div className="lista-iniciativa">
           {ordenados.map((u, n) => (
             <div
@@ -7774,34 +7807,10 @@ function App() {
             <p className="vazio">Ninguém na iniciativa. Adicione participantes do elenco abaixo.</p>
           )}
         </div>
-        <div className="acoes-turnos">
-          {!campanha.combateAtivo ? (
-            <button
-              className="botao-primario"
-              onClick={iniciarCombate}
-              disabled={!ordenados.length}
-            >
-              ▶ {usaRegrasImpeto ? 'Iniciar combate' : 'Iniciar turnos'}
-            </button>
-          ) : (
-            <>
-              <button className="botao-primario" onClick={proximoTurno}>
-                Próximo turno →
-              </button>
-              <button onClick={encerrarCombate}>
-                {usaRegrasImpeto ? 'Encerrar combate' : 'Encerrar turnos'}
-              </button>
-            </>
-          )}
-        </div>
-        {campanha.combateAtivo && atual && (
-          <p className="aviso-pequeno">
-            Vez de <strong>{atual.nome}</strong> · rodada {campanha.rodada}.
-            {usaRegrasImpeto ? ' Condições diminuem ao fim do turno de quem as possui.' : ''}
-          </p>
-        )}
+        <details className="pm-iniciativa-adicionar">
+          <summary>＋ Adicionar participantes ({disponiveisParaIniciativa.length})</summary>
         <div className="iniciativa-adicionar-cabecalho">
-          <strong>＋ Adicionar participantes</strong>
+          <strong>Elenco disponível</strong>
           <button
             type="button"
             onClick={adicionarTodosDaCenaNaIniciativa}
@@ -7838,6 +7847,7 @@ function App() {
             <p className="vazio">Todo o elenco já está na iniciativa.</p>
           )}
         </div>
+        </details>
         {!usaRegrasImpeto && (
           <p className="aviso-pequeno">
             Ordem opcional: defina os valores manualmente. Nenhuma rolagem é presumida.

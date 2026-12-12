@@ -21,6 +21,7 @@ export default function CombateConvidado({
       className="pm-combate pm-iniciativa-leitura"
       aria-label="Ordem de turnos do jogador (somente leitura)"
     >
+      <div className="pm-iniciativa-topo">
       <div className="janela-linha-acoes">
         <span className="mini-titulo">
           {combate?.ativo ? `RODADA ${combate.rodada}` : 'PARTICIPANTES DO COMBATE'}
@@ -29,10 +30,18 @@ export default function CombateConvidado({
           <strong className="contador-participantes">{ordem.length} na iniciativa</strong>
         </div>
       </div>
-      <p className="aviso-pequeno">
-        Somente os participantes que o mestre revelou aparecem nesta ordem. A iniciativa é
-        controlada pelo mestre.
-      </p>
+      <div className="acoes-turnos pm-iniciativa-estado" role="status">
+        <span>
+          {!combate?.ativo
+            ? 'Aguardando o mestre iniciar o combate'
+            : combate.turnoId === personagemId
+              ? '✦ É a sua vez'
+              : turno
+                ? `Vez de ${turno.nome}`
+                : 'O turno atual está fora da sua visão'}
+        </span>
+      </div>
+      </div>
       <div className="lista-iniciativa">
         {ordem.map((id, n) => {
           const t = participantes.get(id);
@@ -78,30 +87,11 @@ export default function CombateConvidado({
           </p>
         )}
       </div>
-      <div className="acoes-turnos pm-iniciativa-estado" role="status">
-        <span>
-          {!combate?.ativo
-            ? 'Aguardando o mestre iniciar o combate'
-            : combate.turnoId === personagemId
-              ? '✦ É a sua vez'
-              : turno
-                ? `Vez de ${turno.nome}`
-                : 'O turno atual está fora da sua visão'}
-        </span>
-      </div>
-      {combate?.ativo && (
-        <p className="aviso-pequeno">
-          Rodada {combate.rodada}.{' '}
-          {turno ? `Vez de ${turno.nome}.` : 'Participantes ocultos permanecem anônimos.'}
-        </p>
-      )}
-      <div className="iniciativa-adicionar-cabecalho">
-        <strong>CONTROLE DO MESTRE</strong>
-      </div>
-      <p className="aviso-pequeno">
-        Adicionar participantes, rolar iniciativas, avançar turnos e encerrar o combate são ações
-        exclusivas do mestre.
-      </p>
+      <details className="pm-iniciativa-orientacao">
+        <summary>Informações sobre a iniciativa</summary>
+        <p className="aviso-pequeno">Somente os participantes revelados pelo mestre aparecem nesta ordem. Participantes ocultos permanecem anônimos.</p>
+        <p className="aviso-pequeno">Adicionar participantes, rolar iniciativas, avançar turnos e encerrar o combate são ações exclusivas do mestre.</p>
+      </details>
     </section>
   );
 }
