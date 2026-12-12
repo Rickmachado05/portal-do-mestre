@@ -3350,3 +3350,38 @@ a {
 .m3d-miniaturas-panel .m3d-mini-galeria .m3d-mini-list-text {width:100%;min-width:0;}
 .m3d-miniaturas-panel .m3d-mini-galeria .m3d-mini-vazio {grid-column:1/-1;}
 .m3d-mini-selecionado-thumb {display:block;width:100%;height:115px;object-fit:contain;border:1px solid #665840;border-radius:8px;background:radial-gradient(ellipse at center,#38434a,#101922);}
+
+/* Catálogo de uso rápido: controles no topo, rolagem independente dos cartões. */
+.m3d-miniaturas-panel .m3d-mini-acoes-fixas {padding:8px;gap:7px;}
+.m3d-mini-selecionado-resumo {display:flex;align-items:center;gap:8px;min-width:0;}
+.m3d-mini-selecionado-resumo img {width:36px;height:36px;object-fit:contain;background:#202a33;border:1px solid #665840;border-radius:6px;flex:none;}
+.m3d-mini-selecionado-resumo > div {display:grid;gap:3px;min-width:0;}
+.m3d-mini-selecionado-resumo small {font-size:9px;letter-spacing:.07em;color:#bdab8e;}
+.m3d-mini-selecionado-resumo strong {font-size:13px;color:#f0dec0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.m3d-miniaturas-panel .m3d-mini-acoes-fixas .m3d-mini-acoes {display:grid;grid-template-columns:1fr;gap:5px;}
+.m3d-miniaturas-panel .m3d-mini-filtros-detalhes {border:1px solid #615442;border-radius:8px;background:#18222c;}
+.m3d-mini-filtros-detalhes > summary {padding:8px 10px;cursor:pointer;color:#e8d4b5;font-size:12px;font-weight:600;}
+.m3d-miniaturas-panel .m3d-mini-filtros-detalhes .m3d-mini-filtros-catalogo {border:0;background:transparent;padding:0 9px 9px;}
+.m3d-miniaturas-panel .m3d-mini-modos-catalogo button,
+.m3d-miniaturas-panel .m3d-mini-acoes-fixas .m3d-mini-acoes button,
+.m3d-miniaturas-panel .m3d-mini-acoes-fixas .m3d-mini-details button:not(.m3d-mini-excluir) {
+  appearance:none;background:#202b35!important;border:1px solid #78664c!important;color:#f1dfc3!important;
+  border-radius:7px;font-size:11px;font-weight:650;min-height:30px;padding:6px 8px;cursor:pointer;
+}
+.m3d-miniaturas-panel .m3d-mini-modos-catalogo button[aria-pressed='true'],
+.m3d-miniaturas-panel .m3d-mini-acoes-fixas .m3d-mini-acoes button.m3d-mini-posicionar {
+  background:#55432d!important;border-color:#ba985f!important;color:#fff2dc!important;
+}
+.m3d-miniaturas-panel .m3d-mini-acoes-fixas .m3d-mini-acoes button.m3d-mini-posicionar.m3d-tool-on {background:#715533!important;border-color:#e4bc7c!important;}
+.m3d-miniaturas-panel .m3d-mini-modos-catalogo button:hover,
+.m3d-miniaturas-panel .m3d-mini-acoes-fixas .m3d-mini-acoes button:hover {filter:brightness(1.18);}
+.m3d-miniaturas-panel .m3d-mini-acoes-fixas button:disabled {opacity:.48;cursor:not-allowed;}
+.m3d-miniaturas-panel .m3d-mini-acoes-fixas .m3d-mini-details {padding:5px 8px;}
+.m3d-miniaturas-panel .m3d-mini-lista.m3d-mini-galeria {grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;max-height:280px;}
+.m3d-miniaturas-panel .m3d-mini-galeria .m3d-mini-list-item {padding:5px;gap:4px;}
+.m3d-miniaturas-panel .m3d-mini-galeria .m3d-mini-list-icon {height:64px;aspect-ratio:auto;min-width:0;}
+.m3d-miniaturas-panel .m3d-mini-galeria .m3d-mini-list-text {gap:2px;}
+.m3d-miniaturas-panel .m3d-mini-galeria .m3d-mini-list-text strong {font-size:10px;}
+.m3d-miniaturas-panel .m3d-mini-galeria .m3d-mini-list-text small {font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.m3d-miniaturas-panel .m3d-mini-galeria .m3d-mini-metadados-catalogo {display:none;}
+.m3d-miniaturas-panel .m3d-mini-lista:not(.m3d-mini-galeria) .m3d-mini-list-thumb {height:38px;width:38px;flex:0 0 38px;}
