@@ -9,7 +9,7 @@ function carregar(rel, mods = {}) {
   return mod.exports;
 }
 const anim = carregar('src/mesa3d/animacoesMiniaturas3D.ts');
-const { editarMiniaturasEmLote3D, duplicarMiniaturasCena3D } = carregar('src/mesa3d/miniaturasCena3D.ts', {'./animacoesMiniaturas3D':anim});
+const { editarMiniaturasEmLote3D, duplicarMiniaturasCena3D, agruparMiniaturasCena3D, desagruparMiniaturasCena3D, idsGrupoMiniatura3D, normalizarMiniaturasCena3D } = carregar('src/mesa3d/miniaturasCena3D.ts', {'./animacoesMiniaturas3D':anim});
 const a={id:'inst-aaaaaa',modeloId:'mini-aaaaaa',nome:'Árvore',x:1,z:2,altura:1,escala:1,rotacao:0};
 const b={...a,id:'inst-bbbbbb',nome:'Mago',x:4,z:5,escala:2,personagemId:'mago',oculto:true};
 const c={...a,id:'inst-cccccc',nome:'Mesa',x:-3};
@@ -44,3 +44,20 @@ assert.throws(()=>duplicarMiniaturasCena3D(lista,[b.id],10,10,()=>undefined),/To
 assert.throws(()=>duplicarMiniaturasCena3D(Array.from({length:40},(_,i)=>({...a,id:'inst-'+i})),['inst-0'],10,10,()=>undefined),/Limite/);
 assert.equal(JSON.stringify(lista),antes);
 console.log('Duplicação: cópias independentes, sem novos vínculos ou arquivos, limites e posição do token.');
+
+const agrupadas=agruparMiniaturasCena3D(lista,[a.id,c.id],'  Construção  ');
+assert.equal(agrupadas[0].grupoNome,'Construção');
+assert.deepEqual(idsGrupoMiniatura3D(agrupadas,a.id),[a.id,c.id]);
+assert.equal(agrupadas[1],b);
+const recarregadas=normalizarMiniaturasCena3D(JSON.parse(JSON.stringify(agrupadas)));
+assert.deepEqual(idsGrupoMiniatura3D(recarregadas,a.id),[a.id,c.id]);
+const bloqueadas=agrupadas.map(m=>m.id===a.id?{...m,travado:true}:m);
+assert.throws(()=>editarMiniaturasEmLote3D(bloqueadas,[a.id,c.id],{...neutra,dx:1},10,10),/Desbloqueie/);
+assert.throws(()=>desagruparMiniaturasCena3D(bloqueadas,[c.id]),/Desbloqueie/);
+assert.throws(()=>agruparMiniaturasCena3D(lista,[a.id,b.id],'Inválido'),/independentes/);
+assert.equal(desagruparMiniaturasCena3D(agrupadas,[a.id])[2].grupoId,undefined);
+assert.equal(normalizarMiniaturasCena3D([agrupadas[0]])[0].grupoId,undefined);
+assert.equal(normalizarMiniaturasCena3D(bloqueadas)[0].travado,true);
+const duplicado=duplicarMiniaturasCena3D(bloqueadas,[a.id],10,10,()=>undefined)[0];
+assert.equal(duplicado.grupoId,undefined);assert.equal(duplicado.travado,undefined);
+console.log('Agrupamento e bloqueio: persistência, proteção de transformações, desagrupamento e cópias independentes.');
