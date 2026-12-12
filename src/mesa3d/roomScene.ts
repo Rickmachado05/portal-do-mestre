@@ -81,7 +81,7 @@ export type Sala3D = {
     mostrar?: boolean,
   ) => void;
   miniaturaAtingida: (raycaster: THREE.Raycaster) => string | null;
-  selecionarMiniatura: (id: string | null) => void;
+  selecionarMiniatura: (id: string | null | readonly string[]) => void;
   visualizarMiniatura: (id: string, x: number, z: number) => void;
   configurarConstrucao: (ativa: boolean, cenario: Cenario3D) => void;
   configurarIluminacao: (ambiente: number, ativa: boolean) => void;
