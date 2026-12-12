@@ -70,7 +70,7 @@ export type Sala3D = {
   girarParaCamera: (camera: THREE.Camera) => void;
   /** Atualiza somente as texturas cujo quadro idle mudou (max. 12 FPS). */
   atualizarIdle: (tempo: number) => void;
-  atualizarAnimacoesMiniaturas: (dt: number) => void;
+  atualizarAnimacoesMiniaturas: (dt: number, hz?: 30|20|15) => void;
   configurarIdleToken: (id: string, pausado: boolean, velocidade: number) => void;
   configurarCenario: (config: Cenario3D) => void;
   configurarPeriodoDia: (periodo: PeriodoDia3D) => void;
