@@ -500,7 +500,7 @@ export function BibliotecaDados({
               </button>
             ))}
           </div>
-          <details className="hx-dice-presets" open={false}>
+          <details className="hx-dice-presets">
             <summary>
               ✦ Temas padrão <span>Mármore · Obsidiana · Jade · Oceano · Brasa</span>
             </summary>

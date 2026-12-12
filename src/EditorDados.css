@@ -554,3 +554,39 @@
     bottom: 267px;
   }
 }
+
+/* Biblioteca e física: navegação compartilhada, sem alterar a simulação. */
+.hd-editor-painel>.pm-conteudo-rolavel{flex:1 1 auto;min-height:0;overflow:auto;scrollbar-width:auto;scrollbar-color:#ad916a #181a22;scrollbar-gutter:stable;overscroll-behavior:contain}
+.hd-editor-painel>.pm-janela-rolagem{
+  flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:center;
+  padding:4px 8px;background:#20212a;border-top:1px solid #665746;color:#cbb89f;font-size:11px
+}
+.hd-editor-painel>.pm-janela-rolagem>button{min-height:29px;padding:4px 6px;background:#2d2931;border:1px solid #7e6a53;border-radius:5px;color:#efdbbb;cursor:pointer}
+.hd-editor-painel>.pm-janela-rolagem>button:disabled{opacity:.45;cursor:default}
+.hd-editor-painel :is(button,input,select,summary,.pm-conteudo-rolavel):focus-visible{outline:2px solid #d4ae7c;outline-offset:-2px}
+.hd-biblioteca-painel:not(.hd-biblioteca-recolhida){min-height:0}
+.hd-biblioteca-painel.hd-biblioteca-expandida:not(.hd-biblioteca-recolhida){
+  width:calc(100vw - 16px)!important;height:calc(100dvh - 16px)!important;max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px)
+}
+.hd-editor-painel.hd-fisica-expandida{
+  position:fixed!important;inset:8px!important;width:auto!important;height:auto!important;max-height:none!important;max-width:none!important;min-height:0;resize:none;overflow:hidden!important
+}
+.hd-fisica-painel .hd-editor-topo,.hd-fisica-painel .hd-editor-abas,.hd-fisica-painel .hd-editor-rodape{flex:none}
+.hd-fisica-painel .hd-editor-topo>div:first-child{min-width:0}
+.hd-fisica-expandida .hd-editor-conteudo>*{max-width:800px;margin-inline:auto}
+.hd-fisica-painel .hd-campo-range input{min-height:26px}
+@media(max-width:900px),(max-height:650px){
+  .hd-biblioteca-painel:not(.hd-biblioteca-recolhida){height:min(680px,calc(100dvh - 16px));max-height:calc(100dvh - 16px)!important}
+  .hd-biblioteca-barra{height:42px;padding:5px 8px;gap:6px}
+  .hd-biblioteca-titulo{gap:6px}
+  .hd-biblioteca-titulo small{display:none}
+  .hd-biblioteca-titulo strong{font-size:15px}
+  .hd-biblioteca-controles{gap:4px}
+  .hd-biblioteca-controles>button{width:30px;height:30px}
+  .hd-fisica-painel .hd-editor-topo{padding:7px 10px}
+  .hd-fisica-painel .hd-editor-topo h2{font-size:16px}
+  .hd-fisica-painel .hd-editor-topo p{display:none}
+  .hd-fisica-painel .hd-editor-abas{padding:4px 8px 0}
+  .hd-fisica-painel .hd-editor-conteudo{padding:8px 10px}
+  .hd-fisica-painel .hd-editor-rodape{padding:5px 8px;min-height:0}
+}

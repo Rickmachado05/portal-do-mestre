@@ -1,3 +1,4 @@
+import ConteudoJanela from './lib/ConteudoJanela';
 import { useEffect, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { carregarConfigDados, salvarConfigDados, type ConfigDados } from './DadosPersonalizacao';
@@ -92,6 +93,7 @@ export default function EditorDados({
   const [aba, setAba] = useState<Aba>('movimento');
   const [expandido, setExpandido] = useState(false);
   const [recolhido, setRecolhido] = useState(false);
+  const [fisicaExpandida,setFisicaExpandida]=useState(false);
   const [config, setConfig] = useState<ConfigDados>(() => carregarConfigDados());
   const [aviso, setAviso] = useState('');
   useEffect(() => {
@@ -205,24 +207,25 @@ export default function EditorDados({
             </button>
           </div>
         </header>
-        <div className="hd-biblioteca-scroll" hidden={recolhido}>
+        <ConteudoJanela className="hd-biblioteca-scroll" titulo="Biblioteca de dados" oculto={painel !== 'biblioteca' || recolhido}>
           <BibliotecaDados
             aberto={painel === 'biblioteca' && !recolhido}
             atelieUrl={atelieUrlMesa}
           />
-        </div>
+        </ConteudoJanela>
       </section>
       {painel === 'fisica' && (
-        <section className="hd-editor-painel" aria-label="Configurações de física dos dados">
+        <section className={`hd-editor-painel hd-fisica-painel ${fisicaExpandida?'hd-fisica-expandida':''}`} aria-label="Configurações de física dos dados">
           <header className="hd-editor-topo">
             <div>
               <small>PORTAL DO MESTRE · SIMULAÇÃO</small>
               <h2>Física e iluminação</h2>
               <p>Ajustes preservados da mesa original</p>
             </div>
-            <button type="button" aria-label="Fechar física" onClick={() => setPainel(null)}>
-              ×
-            </button>
+            <div className="hd-biblioteca-controles">
+              <button type="button" aria-pressed={fisicaExpandida} aria-label={fisicaExpandida?'Restaurar tamanho da física':'Expandir física'} onClick={()=>setFisicaExpandida(v=>!v)}>{fisicaExpandida?'❐':'□'}</button>
+              <button type="button" aria-label="Fechar física" onClick={() => {setPainel(null);setFisicaExpandida(false);}}>×</button>
+            </div>
           </header>
           <div className="hd-editor-abas" role="tablist" aria-label="Configurações">
             <button
@@ -244,7 +247,7 @@ export default function EditorDados({
               Luz e tamanho
             </button>
           </div>
-          <div className="hd-editor-conteudo">
+          <ConteudoJanela className="hd-editor-conteudo" titulo="Física e iluminação dos dados" key={aba}>
             <p className="hd-editor-explicacao">
               Esses controles modificam somente a simulação física e o visual dos dados, nunca o
               resultado matemático.
@@ -279,7 +282,7 @@ export default function EditorDados({
                 Restaurar movimento original
               </button>
             )}
-          </div>
+          </ConteudoJanela>
           <footer className="hd-editor-rodape" role="status">
             {aviso || 'As alterações serão aplicadas na próxima rolagem.'}
           </footer>
