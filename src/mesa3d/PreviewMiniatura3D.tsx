@@ -3,7 +3,32 @@ import * as THREE from 'three';
 import { carregarMiniatura3D } from '../lib/bibliotecaMiniaturas3D';
 import { lerModeloGLB, normalizarModeloNoChao } from './renderMiniaturas3D';
 import { escolherIndiceIdle } from './animacoesMiniaturas3D';
-/** Preview isolado, carregado apenas com a biblioteca aberta. */
+/** Recursos da prévia são exclusivos, inclusive texturas e esqueletos. */
+function liberarRecursosPrevia(raiz: THREE.Object3D) {
+  const geometrias = new Set<THREE.BufferGeometry>();
+  const materiais = new Set<THREE.Material>();
+  const texturas = new Set<THREE.Texture>();
+  const esqueletos = new Set<THREE.Skeleton>();
+  const bitmaps = new Set<ImageBitmap>();
+  raiz.traverse(obj => {
+    if (obj instanceof THREE.SkinnedMesh) esqueletos.add(obj.skeleton);
+    if (!(obj instanceof THREE.Mesh)) return;
+    geometrias.add(obj.geometry);
+    for (const mat of Array.isArray(obj.material) ? obj.material : [obj.material]) {
+      materiais.add(mat);
+      for (const valor of Object.values(mat)) if (valor instanceof THREE.Texture) texturas.add(valor);
+    }
+  });
+  for (const textura of texturas) {
+    if (typeof ImageBitmap !== 'undefined' && textura.image instanceof ImageBitmap) bitmaps.add(textura.image);
+    textura.dispose();
+  }
+  bitmaps.forEach(b => b.close());
+  esqueletos.forEach(s => s.dispose());
+  materiais.forEach(m => m.dispose());
+  geometrias.forEach(g => g.dispose());
+}
+/** Preview isolado, carregado apenas quando solicitado. */
 export default function PreviewMiniatura3D({ modeloId, controles = false }: { modeloId: string; controles?: boolean }) {
   const ref = useRef<HTMLDivElement>(null),
     [erro, setErro] = useState('');
@@ -227,8 +252,15 @@ export default function PreviewMiniatura3D({ modeloId, controles = false }: { mo
         return lerModeloGLB(blob);
       })
       .then((arquivo) => {
-        if (!ativo) return;
-        modelo = normalizarModeloNoChao(arquivo);
+        if (!ativo) { liberarRecursosPrevia(arquivo); return; }
+        const originais = new Set<THREE.Material>();
+        arquivo.traverse(o => {
+          if (o instanceof THREE.Mesh) for (const m of Array.isArray(o.material) ? o.material : [o.material]) originais.add(m);
+        });
+        try { modelo = normalizarModeloNoChao(arquivo); }
+        catch (e) { liberarRecursosPrevia(arquivo); throw e; }
+        // O normalizador cria materiais exclusivos, mas mantém as texturas originais.
+        originais.forEach(m => m.dispose());
         cena.add(modelo);
         clipesModelo = arquivo.animations;
         setClipes(clipesModelo.map((a, i) => a.name || 'Animação ' + (i + 1)));
@@ -259,16 +291,7 @@ export default function PreviewMiniatura3D({ modeloId, controles = false }: { mo
       canvas.removeEventListener('pointermove', move);
       canvas.removeEventListener('pointerup', up);
       canvas.removeEventListener('pointercancel', up);
-      cena.traverse((o) => {
-        if (o instanceof THREE.Mesh) {
-          o.geometry.dispose();
-          for (const mat of Array.isArray(o.material) ? o.material : [o.material]) {
-            const mapa = (mat as THREE.MeshStandardMaterial).map;
-            mapa?.dispose();
-            mat.dispose();
-          }
-        }
-      });
+      liberarRecursosPrevia(cena);
       renderer.dispose();
       renderer.forceContextLoss();
       canvas.remove();
