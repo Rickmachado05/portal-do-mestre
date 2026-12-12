@@ -16,6 +16,9 @@ export type InstanciaMiniatura3D = {
   rotacao: number;
   personagemId?: string;
   oculto?: boolean;
+  travado?: boolean;
+  grupoId?: string;
+  grupoNome?: string;
   /** Reprodução exclusivamente local dos clipes embutidos no GLB. */
   animacaoModo?: ModoAnimacaoMiniatura;
   animacaoIndice?: number;
@@ -55,12 +58,16 @@ export function normalizarMiniaturasCena3D(
       rotacao: numero(v.rotacao, 0, -Math.PI * 2, Math.PI * 2),
       ...(personagemId ? { personagemId } : {}),
       ...(v.oculto === true ? { oculto: true } : {}),
+      ...(v.travado === true ? { travado: true } : {}),
+      ...(!personagemId && typeof v.grupoId === 'string' && /^grupo-[\w-]{6,90}$/.test(v.grupoId) ? { grupoId: v.grupoId, grupoNome: typeof v.grupoNome === 'string' ? v.grupoNome.trim().slice(0, 60) || 'Grupo' : 'Grupo' } : {}),
       animacaoModo: normalizarModoAnimacaoMiniatura(v.animacaoModo),
       animacaoIndice: normalizarIndiceAnimacao(v.animacaoIndice),
       animacaoVelocidade: normalizarVelocidadeAnimacao(v.animacaoVelocidade),
     });
   }
-  return resultado;
+  const contagem = new Map<string, number>();
+  for (const m of resultado) if (m.grupoId) contagem.set(m.grupoId,(contagem.get(m.grupoId) ?? 0)+1);
+  return resultado.map(m => m.grupoId && (contagem.get(m.grupoId) ?? 0) < 2 ? {...m,grupoId:undefined,grupoNome:undefined} : m);
 }
 export function criarInstanciaMiniatura3D(
   modeloId: string,
@@ -135,6 +142,7 @@ export function editarMiniaturasEmLote3D(
   let alteradas = 0, vinculadas = 0;
   const miniaturas = lista.map(m => {
     if (!escolhidas.has(m.id)) return m;
+    if (m.travado) throw Error('Desbloqueie “' + m.nome + '” antes de transformar.');
     if (m.personagemId && (dx || dz)) vinculadas++;
     const x = m.personagemId ? m.x : m.x + dx;
     const z = m.personagemId ? m.z : m.z + dz;
@@ -167,7 +175,29 @@ export function duplicarMiniaturasCena3D(
     const x = Math.abs(ponto.x + 0.75) <= limiteX ? ponto.x + 0.75 : Math.max(-limiteX, ponto.x - 0.75);
     const z = Math.abs(ponto.z + 0.75) <= limiteZ ? ponto.z + 0.75 : Math.max(-limiteZ, ponto.z - 0.75);
     const nova = criarInstanciaMiniatura3D(m.modeloId, m.nome.slice(0, 62) + ' (cópia)', {x,z});
-    const {personagemId: _, ...livre} = m;
+    const {personagemId: _, grupoId: _grupo, grupoNome: _nomeGrupo, travado: _travado, ...livre} = m;
     return {...livre,id:nova.id,nome:nova.nome,x,z};
   });
+}
+
+/** Grupos são locais à cena e só contêm objetos independentes. */
+export function idsGrupoMiniatura3D(lista: readonly InstanciaMiniatura3D[], id: string): string[] {
+  const m = lista.find(v => v.id === id);
+  if (!m) return [];
+  return m.grupoId ? lista.filter(v => v.grupoId === m.grupoId).map(v => v.id) : [id];
+}
+export function agruparMiniaturasCena3D(lista: readonly InstanciaMiniatura3D[], ids: readonly string[], nome: string): InstanciaMiniatura3D[] {
+  const escolhidas = new Set(ids);
+  const membros = lista.filter(m => escolhidas.has(m.id));
+  if (membros.length < 2 || membros.some(m => m.personagemId || m.grupoId || m.travado))
+    throw Error('Selecione pelo menos dois objetos independentes, desbloqueados e sem grupo.');
+  const grupoNome = nome.trim().slice(0,60);
+  if (!grupoNome) throw Error('Informe o nome do grupo.');
+  const grupoId = 'grupo-' + (crypto.randomUUID?.() ?? Date.now()+'-'+Math.random().toString(36).slice(2));
+  return lista.map(m => escolhidas.has(m.id) ? {...m,grupoId,grupoNome} : m);
+}
+export function desagruparMiniaturasCena3D(lista: readonly InstanciaMiniatura3D[], ids: readonly string[]): InstanciaMiniatura3D[] {
+  const grupos = new Set(lista.filter(m => ids.includes(m.id) && m.grupoId).map(m => m.grupoId));
+  if (lista.some(m => m.grupoId && grupos.has(m.grupoId) && m.travado)) throw Error('Desbloqueie os grupos antes de desagrupar.');
+  return lista.map(m => m.grupoId && grupos.has(m.grupoId) ? {...m,grupoId:undefined,grupoNome:undefined} : m);
 }
