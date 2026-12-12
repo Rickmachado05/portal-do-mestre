@@ -22,4 +22,12 @@ assert.doesNotMatch(component,/o exportador de backup completo atual aceita até
 assert.match(css,/\.m3d-mini-tabs/);
 assert.match(css,/\.m3d-mini-list-item/);
 assert.match(css,/focus-visible/);
+assert.match(component,/\['biblioteca', 'Modelos salvos'\]/);
+assert.match(component,/filtrarMiniaturas3D\(bibliotecaMiniaturas,/);
+assert.match(component,/carregarArquivos\(ids\.map\(chaveImagemMiniatura3D\)\)/);
+assert.match(component,/modelosMesaFiltrados\.map/);
+assert.match(component,/previaModeloMesa === modeloMiniaturaId && catalogoModelosAberto/);
+assert.match(component,/URL\.revokeObjectURL\(url\)/);
+assert.match(css,/\.m3d-mini-lista\.m3d-mini-galeria/);
+
 console.log('v29.15.5: 16 verificações da nova interface aprovadas.');
