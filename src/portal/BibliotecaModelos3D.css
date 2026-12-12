@@ -536,3 +536,31 @@
   background: #55412e;
   border-color: #d0a771;
 }
+
+/* Organização lógica da biblioteca, sem carregar novos contextos WebGL. */
+.gm-modelos-pastas {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0;
+  padding: 10px;
+  border: 1px solid #5c554b;
+  border-radius: 9px;
+  background: #16222d;
+}
+.gm-modelos-pastas label {display:grid;gap:6px;color:#e8d3b1;font-size:12px;}
+.gm-modelos-pastas small {color:#aab7bf;line-height:1.5;font-size:11px;}
+.gm-modelos-3d .gm-modelos-pastas select,
+.gm-modelos-3d .gm-modelos-pasta-criar select {
+  width:100%;min-width:0;max-width:100%;box-sizing:border-box;
+  background:#0d1720;border:1px solid #6d6659;border-radius:8px;
+  color:#f1e9dd;padding:9px;font-size:12px;
+}
+.gm-modelos-pasta-criar {display:flex;align-items:center;gap:6px;min-width:0;width:100%;flex-wrap:wrap;}
+.gm-modelos-pasta-criar > input,.gm-modelos-pasta-criar > select {flex:1 1 120px;min-width:0;}
+.gm-modelos-pastas button,.gm-modelos-multiselect-status button.gm-modelos-mover {
+  background:#3f392f;border:1px solid #aa895b;border-radius:8px;color:#f1d7a5;
+  padding:9px 10px;font-size:11px;font-weight:700;cursor:pointer;
+}
+.gm-modelos-pastas button:disabled,.gm-modelos-multiselect-status button.gm-modelos-mover:disabled {
+  opacity:.45;cursor:not-allowed;
+}
