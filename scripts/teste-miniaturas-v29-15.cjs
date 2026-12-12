@@ -25,11 +25,11 @@ assert.equal(miniaturas.length,2,'IDs duplicados e modelo externo não são acei
 const normal=scene.normalizarMiniaturasCena3D([{...registro,escala:99,x:999,z:-999,altura:-3,rotacao:99}],12,8)[0];
 assert.equal(normal.escala,8);assert.equal(normal.altura,0);assert.equal(normal.x,12);assert.equal(normal.z,-8);
 const arquivos=new Map();const armazenamento=new Map();
-global.localStorage={getItem:k=>armazenamento.get(k)||null,setItem:(k,v)=>armazenamento.set(k,v)};
+global.localStorage={getItem:k=>armazenamento.get(k)||null,setItem:(k,v)=>armazenamento.set(k,v),get length(){return armazenamento.size},key:i=>[...armazenamento.keys()][i]||null};
 const bib=transpilarArquivo('src/lib/bibliotecaMiniaturas3D.ts',{'./storage':{
- salvarArquivo:async(k,b)=>{arquivos.set(k,b);},carregarArquivo:async k=>arquivos.get(k)||null}});
-function montarGLB({external=false}={}){
- const gltf={asset:{version:'2.0'},scene:0,scenes:[{nodes:[0]}],nodes:[{mesh:0}],meshes:[{primitives:[{attributes:{POSITION:0}}]}],
+ salvarArquivo:async(k,b)=>{arquivos.set(k,b);},carregarArquivo:async k=>arquivos.get(k)||null,excluirArquivo:async k=>arquivos.delete(k)}});
+function montarGLB({external=false,versao=1}={}){
+ const gltf={asset:{version:'2.0',generator:'Teste '+versao},scene:0,scenes:[{nodes:[0]}],nodes:[{mesh:0}],meshes:[{primitives:[{attributes:{POSITION:0}}]}],
   accessors:[{bufferView:0,componentType:5126,count:3,type:'VEC3',min:[0,0,0],max:[1,1,0]}],bufferViews:[{buffer:0,byteOffset:0,byteLength:36}],
   buffers:[{byteLength:36,...(external?{uri:'https://example.com/model.bin'}:{})}]};
  const json=Buffer.from(JSON.stringify(gltf),'utf8'),padding=(4-json.length%4)%4,chunk=Buffer.concat([json,Buffer.alloc(padding,32)]);
@@ -47,6 +47,28 @@ function montarGLB({external=false}={}){
  const reg=await bib.importarMiniatura3D(arquivo);
  assert.equal(reg.nome,'Mago Azul');assert.equal(bib.listarMiniaturas3D().length,1);
  assert.ok(await bib.carregarMiniatura3D(reg.id));assert.equal(await bib.carregarMiniatura3D('invalido'),null);
+ const pasta=bib.criarPastaMiniaturas3D('Teste/Personagens');
+ bib.moverMiniaturasParaPasta3D([reg.id],pasta);
+ bib.atualizarOrganizacaoMiniaturas3D([reg.id],{categoria:'Personagens',etiquetas:['Mago'],favorito:true});
+ const chaveCena='portal-mestre-cenario3d-v1:camp-teste:cena-1';
+ const cenaAntes=JSON.stringify({miniaturas:[{modeloId:reg.id,x:3,z:5,escala:2,rotacao:1,personagemId:'personagem-1'}]});
+ armazenamento.set(chaveCena,cenaAntes);
+ arquivos.set(bib.chaveImagemMiniatura3D(reg.id),new Blob(['thumbnail']));
+ const novo=montarGLB({versao:2});Object.defineProperty(novo,'name',{value:'Nova versao.glb'});
+ const substituido=await bib.substituirMiniaturaDaBiblioteca3D(reg.id,novo);
+ assert.equal(substituido.id,reg.id);
+ assert.equal(substituido.nome,'Mago Azul');
+ assert.equal(substituido.pasta,pasta);
+ assert.equal(substituido.favorito,true);
+ assert.equal(substituido.categoria,'Personagens');
+ assert.deepEqual(substituido.etiquetas,['Mago']);
+ assert.equal(armazenamento.get(chaveCena),cenaAntes,'referências e transformações não mudam');
+ assert.equal(bib.localizarUsoMiniatura3D(reg.id).length,1);
+ assert.equal(arquivos.has(bib.chaveImagemMiniatura3D(reg.id)),false);
+ assert.deepEqual(Buffer.from(await (await bib.carregarMiniatura3D(reg.id)).arrayBuffer()),Buffer.from(await novo.arrayBuffer()));
+ const invalido=montarGLB({external:true});Object.defineProperty(invalido,'name',{value:'invalido.glb'});
+ await assert.rejects(()=>bib.substituirMiniaturaDaBiblioteca3D(reg.id,invalido),/externos/);
+ assert.deepEqual(Buffer.from(await (await bib.carregarMiniatura3D(reg.id)).arrayBuffer()),Buffer.from(await novo.arrayBuffer()));
  const cenario=fs.readFileSync(path.join(root,'src/mesa3d/editorCena3D.ts'),'utf8');
  const mestre=fs.readFileSync(path.join(root,'src/mesa3d/Mesa3DPrototipo.tsx'),'utf8');
  const sala=fs.readFileSync(path.join(root,'src/mesa3d/roomScene.ts'),'utf8');
