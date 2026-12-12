@@ -22,7 +22,15 @@ export type UnidadeComSkins = {
   tokenIdlePausado?: boolean;
   tokenIdleVelocidade?: number;
 };
-export type TokenComSkin = { skinId?: string };
+export type TeclaAcaoVisual2D = '1' | '2';
+export type AtalhosSkin2D = Partial<Record<TeclaAcaoVisual2D, string>>;
+export type TokenComSkin = { skinId?: string; atalhosSkin?: AtalhosSkin2D };
+
+/** Opt-in por token da cena. IDs inválidos ou skins removidas não acionam nada. */
+export function skinDoAtalho(unidade: UnidadeComSkins, token: TokenComSkin | undefined, tecla: TeclaAcaoVisual2D): string | undefined {
+  const escolha = token?.atalhosSkin?.[tecla];
+  return escolha === TOKEN_ORIGINAL || skinsValidas(unidade).some(s => s.id === escolha) ? escolha : undefined;
+}
 
 /** Indica se a arte selecionada é uma animação idle, sem alterar a skin do token. */
 export function tokenIdleAtivo(unidade: UnidadeComSkins, token?: TokenComSkin): boolean {
@@ -99,9 +107,15 @@ export function removerSkinUnidade<T extends UnidadeComSkins>(unidade: T, skinId
 
 /** Remove somente a referência à skin apagada; demais dados do token não mudam. */
 export function limparSkinNoToken<T extends TokenComSkin>(token: T, skinId: string): T {
-  if (token.skinId !== skinId) return token;
+  const atalhos = token.atalhosSkin;
+  if (token.skinId !== skinId && atalhos?.['1'] !== skinId && atalhos?.['2'] !== skinId) return token;
   const copia = { ...token };
-  delete copia.skinId;
+  if (token.skinId === skinId) delete copia.skinId;
+  if (atalhos) {
+    const novos = {...atalhos};
+    for (const tecla of ['1','2'] as const) if (novos[tecla] === skinId) delete novos[tecla];
+    copia.atalhosSkin = novos;
+  }
   return copia;
 }
 
