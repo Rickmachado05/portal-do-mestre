@@ -14,6 +14,7 @@ import {
   type MesaPublica,
   type RolagemCompartilhada,
   type PedidoItemCompartilhado,
+  type PedidoVisualConvidado,
 } from './api';
 import { montarFichasCompartilhadas } from './fichaCompartilhada';
 import { montarInventariosParaPublicacao } from './inventarioCompartilhado';
@@ -27,10 +28,11 @@ import { prepararAmbientePublicado, type LuzPublicada } from './ambientePublicad
 import { normalizarDesenhos, type TracoDesenho } from '../lib/anotacoesMesa';
 import { aparenciaTokenAtiva, corFundoToken, type AparenciaToken } from '../lib/aparenciaToken';
 import { enquadramentoTokenAtivo, type EnquadramentoImagem } from '../lib/enquadramentoToken';
-import { parametrosIdleAtivos, type TokenSkin } from '../lib/tokenSkins';
+import { parametrosIdleAtivos, type TokenSkin, type AtalhosSkin2D } from '../lib/tokenSkins';
+import { miniaturaComAcaoVisual, planejarAcaoVisual, type EstadoAcaoVisual } from '../lib/acoesVisuais';
 import { carregarCenario3D, dimensoesTerreno3D } from '../mesa3d/editorCena3D';
 import { projetarCenarioPublico3D } from '../mesa3d/cenarioPublico3D';
-import { carregarMiniatura3D } from '../lib/bibliotecaMiniaturas3D';
+import { carregarMiniatura3D, listarMiniaturas3D } from '../lib/bibliotecaMiniaturas3D';
 import { carregarArquivo } from '../lib/storage';
 import { chaveArquivoCampanha } from '../hexatombe/campaignLibrary';
 import { CHAVE_PISO_3D } from '../mesa3d/pisoConstruicao3D';
@@ -68,6 +70,8 @@ type Props = {
         rotacao?: number;
         espelhadoX?: boolean;
         skinId?: string;
+        atalhosSkin?: AtalhosSkin2D;
+        acaoVisual?: EstadoAcaoVisual;
         visao?: number;
         oculto?: boolean;
         ocultarNome?: boolean;
@@ -129,6 +133,7 @@ type Props = {
     y: number;
     gestoId?: string;
   }) => boolean;
+  onAcaoVisualRemota: (pedido: PedidoVisualConvidado) => void;
   onDesenhoRemoto: (pedido: {
     acao: 'adicionar' | 'remover';
     cenaId: string;
@@ -247,12 +252,15 @@ export default function PublicadorMesa({
   tokensTopview,
   retratosGrupo,
   onMoverTokenRemoto,
+  onAcaoVisualRemota,
   onDesenhoRemoto,
   onRolagensMultiplayer,
   onPedidoItemRemoto,
 }: Props) {
   const moverRef = useRef(onMoverTokenRemoto);
   moverRef.current = onMoverTokenRemoto;
+  const acaoVisualRef = useRef(onAcaoVisualRemota);
+  acaoVisualRef.current = onAcaoVisualRemota;
   // Mesmo que várias amostras já estejam no SSE, um gesto que bateu
   // na parede não volta a mover o personagem até o próximo clique.
   const gestosInterrompidosRef = useRef(new Map<string, string>());
@@ -592,6 +600,10 @@ export default function PublicadorMesa({
             });
           }
         }
+        if (evento.tipo === 'pedido-visual') {
+          if (document.hidden) flushSync(()=>acaoVisualRef.current(evento));
+          else acaoVisualRef.current(evento);
+        }
         if (evento.tipo === 'desenho-jogador') desenhoRef.current(evento);
         if (evento.tipo === 'rolagem') rolagensRef.current([evento.rolagem]);
         if (evento.tipo === 'pedido-item') {
@@ -897,7 +909,7 @@ export default function PublicadorMesa({
       ...(cena.visibilidade === 'total' || modoVisao
         ? {
             cenario3D: projetarCenarioPublico3D(
-              cenarioAtual3D,
+              {...cenarioAtual3D,miniaturas:(cenarioAtual3D.miniaturas ?? []).map(m=>miniaturaComAcaoVisual(m,m.personagemId ? cena.tokens[m.personagemId] : undefined))},
               new Set(
                 unidades
                   .filter((u) => {
@@ -960,7 +972,12 @@ export default function PublicadorMesa({
                 if (u.tipo === 'inimigo') return cena.camadas?.inimigos !== false;
                 return false;
               })
-              .map((u) => ({
+              .map((u) => {
+                const t = cena.tokens[u.id];
+                const modelo = (cenarioAtual3D.miniaturas ?? []).find(m=>m.personagemId===u.id && !m.oculto && modelosProntos.has(m.modeloId));
+                const total = modelo ? listarMiniaturas3D().find(m=>m.id===modelo.modeloId)?.animacoes ?? 0 : 0;
+                const acoesVisuais = u.tipo==='jogador' ? (['0','1','2'] as const).filter(slot=>Boolean(planejarAcaoVisual(u,t,modelo,slot,total))) : [];
+                return {
                 id: u.id,
                 nome: cena.tokens[u.id].ocultarNome ? 'Personagem' : u.nome,
                 tipo: u.tipo as 'jogador' | 'npc' | 'inimigo',
@@ -987,9 +1004,11 @@ export default function PublicadorMesa({
                 idlePausado: parametrosIdleAtivos(u, cena.tokens[u.id]).pausado,
                 idleVelocidade: parametrosIdleAtivos(u, cena.tokens[u.id]).velocidade,
                 travado: Boolean(cena.tokens[u.id].travado),
+                ...(acoesVisuais.length ? {acoesVisuais,acaoVisualAtiva:t.acaoVisual?.slot ?? '0' as const} : {}),
+                rotacaoModeloPermitida: u.tipo==='jogador' && Boolean(modelo && !modelo.travado && !t.travado),
                 ...(miniaturas[u.id] ? { imagem: miniaturas[u.id] } : {}),
                 ...(gifsTokens[u.id] ? { animacao: gifsTokens[u.id] } : {}),
-              })),
+              };}),
     }),
     [
       cena,
