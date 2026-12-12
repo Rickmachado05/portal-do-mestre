@@ -601,8 +601,8 @@ export default function PublicadorMesa({
           }
         }
         if (evento.tipo === 'pedido-visual') {
-          if (document.hidden) flushSync(()=>acaoVisualRef.current(evento));
-          else acaoVisualRef.current(evento);
+          // Publicar a ação sem depender de um movimento posterior nem da visibilidade da aba.
+          flushSync(()=>acaoVisualRef.current(evento));
         }
         if (evento.tipo === 'desenho-jogador') desenhoRef.current(evento);
         if (evento.tipo === 'rolagem') rolagensRef.current([evento.rolagem]);
