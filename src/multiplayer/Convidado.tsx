@@ -1,4 +1,5 @@
 import { capturarAparenciaDados } from './aparenciaDados';
+import { resolverAtalhoVisual } from '../lib/atalhosVisuais';
 import { enviarVideoRolagem, aguardarVideoRolagem } from './videoRolagem';
 import {
   assinarDadosAoVivo,
@@ -180,9 +181,9 @@ export default function Convidado() {
       if(!credencial||!meuPersonagem||!tokenProprio||!mesa||!sala?.mesaControlada||status!=='Conectado')return;
       let comando:PedidoVisualConvidado['comando']|undefined;
       if(ev.code==='KeyR'&&document.querySelector('.pm-jogo--modo3d')&&mesa.modoMesa==='3d'&&tokenProprio.rotacaoModeloPermitida&&!tokenProprio.travado)comando=ev.shiftKey?'girar-esquerda':'girar-direita';
-      else if(!ev.shiftKey&&/^(Digit|Numpad)[012]$/.test(ev.code)){
-        const slot=ev.code.slice(-1) as '0'|'1'|'2';
-        if(tokenProprio.acoesVisuais?.includes(slot))comando=slot;
+      else {
+        const slot=resolverAtalhoVisual(ev);
+        if(slot && tokenProprio.acoesVisuais?.includes(slot))comando=slot;
       }
       if(!comando)return;
       ev.preventDefault();
