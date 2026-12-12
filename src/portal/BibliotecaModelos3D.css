@@ -569,3 +569,26 @@
   display:flex;align-items:center;gap:8px;cursor:pointer;
 }
 .gm-modelos-favoritos-filtro input {accent-color:#d0a971;width:16px;height:16px;margin:0;}
+
+/* Thumbnails estáticos: nenhuma cena WebGL é criada por item da galeria. */
+.gm-modelos-item .gm-modelos-icone.gm-modelos-thumb {
+  width:64px;height:64px;flex:0 0 64px;overflow:hidden;
+  background:radial-gradient(ellipse at center,#38434a,#101922);
+  border:1px solid #53616a;box-sizing:border-box;
+}
+.gm-modelos-thumb img {display:block;width:100%;height:100%;object-fit:contain;}
+.gm-modelos-lista.gm-modelos-grade {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:start;
+}
+.gm-modelos-grade .gm-modelos-item-row {flex-direction:column;position:relative;}
+.gm-modelos-grade .gm-modelos-check {position:absolute;top:8px;left:8px;z-index:1;padding:0;}
+.gm-modelos-grade .gm-modelos-item {flex-direction:column;align-items:stretch;text-align:left;gap:8px;}
+.gm-modelos-grade .gm-modelos-item .gm-modelos-icone {
+  width:100%;height:auto;aspect-ratio:1;flex:0 0 auto;
+  background:radial-gradient(ellipse at center,#38434a,#101922);
+}
+.gm-modelos-grade .gm-modelos-item > span:nth-child(2) {width:100%;}
+.gm-modelos-grade .gm-modelos-item b {position:absolute;right:9px;top:8px;}
+.gm-modelos-grade .gm-modelos-vazio {grid-column:1/-1;}
+@media(max-width:400px){.gm-modelos-lista.gm-modelos-grade {grid-template-columns:minmax(0,1fr);}}
