@@ -27,13 +27,49 @@ import { urlVoltarMesa3D } from '../lib/navegacaoBibliotecaMiniaturas';
 import { carregarArquivos } from '../lib/storage';
 import './BibliotecaModelos3D.css';
 
-// O visualizador WebGL é carregado apenas quando o mestre escolhe um modelo.
+// O visualizador WebGL só é montado quando o mestre abre a janela de inspeção.
 const PreviewMiniatura3D = lazy(() => import('../mesa3d/PreviewMiniatura3D'));
+
+function VisualizadorModelo3D({ modelo, fechar }: { modelo: Miniatura3DRegistro; fechar: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const janela = dialog.current;
+    if (!janela) return;
+    janela.showModal();
+    return () => { if (janela.open) janela.close(); };
+  }, []);
+  return (
+    <dialog ref={dialog} className="gm-modelos-visualizador" aria-labelledby="gm-modelos-visualizador-titulo"
+      onCancel={(e) => { e.preventDefault(); fechar(); }}>
+      <div className="gm-modelos-visualizador-conteudo">
+        <header className="gm-modelos-visualizador-cabecalho">
+          <div>
+            <small>VISUALIZADOR 3D</small>
+            <h2 id="gm-modelos-visualizador-titulo">{modelo.nome}</h2>
+            <p>{formatarMB(modelo.bytes)} · {modelo.triangulos.toLocaleString('pt-BR')} triângulos · {modelo.animacoes || 0} animações</p>
+          </div>
+          <button type="button" onClick={fechar} aria-label="Fechar visualizador 3D">✕ Fechar</button>
+        </header>
+        <div className="gm-modelos-visualizador-corpo">
+          <Suspense fallback={<p className="gm-modelos-vazio">Preparando visualizador 3D...</p>}>
+            <PreviewMiniatura3D key={modelo.id + ':' + (modelo.atualizadoEm || '')} modeloId={modelo.id} controles />
+          </Suspense>
+        </div>
+        <footer className="gm-modelos-visualizador-rodape">
+          Arraste para girar · Shift + arrastar para deslocar · Roda do mouse para zoom · Esc para fechar
+          <span>Inspeção local: não modifica o modelo nem a campanha.</span>
+        </footer>
+      </div>
+    </dialog>
+  );
+}
 
 export default function BibliotecaModelos3D() {
   const voltarMesa = urlVoltarMesa3D(window.location.search);
   const [modelos, setModelos] = useState<Miniatura3DRegistro[]>(listarMiniaturas3D);
   const [selecionado, setSelecionado] = useState('');
+  const [visualizadorId, setVisualizadorId] = useState('');
+  const modeloVisualizado = modelos.find(m => m.id === visualizadorId);
   const [filtro, setFiltro] = useState('');
   const [categoriaFiltro, setCategoriaFiltro] = useState<string | null>(null);
   const [somenteFavoritos, setSomenteFavoritos] = useState(false);
@@ -648,18 +684,18 @@ export default function BibliotecaModelos3D() {
                   </div>
                   <span className="gm-modelos-tipo">{modelo.classificacao || 'GLB'}</span>
                 </div>
-                {gerandoImagens ? <p className="gm-modelos-vazio">Prévia pausada durante a geração de imagens.</p> : (
-                  <Suspense fallback={<p className="gm-modelos-vazio">Preparando pré-visualização...</p>}>
-                    <PreviewMiniatura3D key={modelo.id + ':' + (modelo.atualizadoEm || '')} modeloId={modelo.id} controles />
-                  </Suspense>
-                )}
+                <button type="button" className="gm-modelos-preview-estatica" disabled={ocupado}
+                  onClick={() => setVisualizadorId(modelo.id)} aria-label={'Visualizar modelo 3D: ' + modelo.nome}>
+                  {imagens[modelo.id] ? <img src={imagens[modelo.id]} alt="" /> : <span aria-hidden="true">♟</span>}
+                  <strong>Visualizar modelo 3D ↗</strong>
+                </button>
                 <div className="gm-modelos-multiselect">
                   <button type="button" disabled={ocupado} onClick={() => void gerarImagens([modelo.id])}>
                     {imagens[modelo.id] ? 'Atualizar miniatura' : 'Gerar miniatura deste modelo'}
                   </button>
                 </div>
                 <p className="gm-modelos-dica">
-                  Arraste para girar horizontal e verticalmente. Use Shift + arrastar para deslocar a visão e a roda do mouse para aproximar ou afastar. Os testes não modificam o modelo.
+                  Abra o visualizador para inspecionar a geometria, aproximar a câmera e testar as animações.
                 </p>
                 <div className="gm-modelos-fatos">
                   <span>
@@ -916,6 +952,7 @@ export default function BibliotecaModelos3D() {
           </small>
         </div>
       )}
+      {modeloVisualizado && <VisualizadorModelo3D modelo={modeloVisualizado} fechar={() => setVisualizadorId('')} />}
       {aviso && (
         <p className="gm-modelos-feedback" role="status">
           {aviso}
