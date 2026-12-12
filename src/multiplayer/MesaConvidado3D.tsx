@@ -1,3 +1,4 @@
+import { lerPerfilGrafico3D, assinarPerfilGrafico3D, pixelRatioGrafico3D, PERFIS_GRAFICOS_3D } from '../mesa3d/qualidadeGrafica3D';
 import { normalizarModoNomes3D } from '../lib/nomesTokens3D';
 /**
  * v29.15.13 — A MESMA cena e o MESMO motor Three.js da Mesa 3D do mestre.
@@ -244,7 +245,13 @@ export default function MesaConvidado3D({
       renderer.toneMappingExposure = 1.08;
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.65));
+      let perfilGrafico = lerPerfilGrafico3D();
+      renderer.setPixelRatio(pixelRatioGrafico3D(perfilGrafico,window.devicePixelRatio || 1));
+      const desassinarPerfilGrafico = assinarPerfilGrafico3D(()=>{
+        perfilGrafico=lerPerfilGrafico3D();
+        const ratio=pixelRatioGrafico3D(perfilGrafico,window.devicePixelRatio || 1);
+        if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);
+      });
       renderer.domElement.className = 'm3d-canvas';
       renderer.domElement.tabIndex = -1;
       renderer.domElement.setAttribute('aria-label', 'Mesma cena 3D compartilhada com o mestre');
@@ -1120,7 +1127,7 @@ export default function MesaConvidado3D({
         sala.girarParaCamera(camera3d);
         sala.atualizarTransicaoFogPublicado3D(tempo);
         sala.atualizarIdle(tempo);
-        sala.atualizarAnimacoesMiniaturas(dt);
+        sala.atualizarAnimacoesMiniaturas(dt, PERFIS_GRAFICOS_3D[perfilGrafico].hzAnimacoes);
         const area = dimensoesTerreno3D(configuracao);
         clima.atualizar(dt, seguir || { x: 0, z: 0 }, distanciaClima, area);
         // Mesmo sistema da HUD do mestre: ancora o menu na posição projetada do personagem.
@@ -1147,6 +1154,7 @@ export default function MesaConvidado3D({
         cancelAnimationFrame(quadro);
         recortePendente = null;
         pedidosMidia.clear();
+        desassinarPerfilGrafico();
         observer.disconnect();
         renderer.domElement.removeEventListener('pointerdown', iniciar);
         renderer.domElement.removeEventListener('pointermove', arrastar);
