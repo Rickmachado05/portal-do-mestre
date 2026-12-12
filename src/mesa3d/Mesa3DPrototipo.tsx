@@ -1,3 +1,4 @@
+import ConteudoJanela from '../lib/ConteudoJanela';
 import { SLOTS_EMOTE } from './miniaturasCena3D';
 import { lerPerfilGrafico3D, assinarPerfilGrafico3D, pixelRatioGrafico3D, PERFIS_GRAFICOS_3D } from './qualidadeGrafica3D';
 import { normalizarModoNomes3D } from '../lib/nomesTokens3D';
@@ -459,6 +460,10 @@ export default function Mesa3DPrototipo() {
   const [painelVisivel, setPainelVisivel] = useState(false);
   const [chatAberto, setChatAberto] = useState(false);
   const [janelaMinimizada, setJanelaMinimizada] = useState(false);
+  const [painelExpandido,setPainelExpandido]=useState<PainelMesa3D|null>(null);
+  const painelResponsivo=painelAtivo==='construcao'||painelAtivo==='miniaturas';
+  const expandido3D=painelResponsivo&&painelExpandido===painelAtivo&&!janelaMinimizada;
+  useEffect(()=>{if(!painelVisivel)setPainelExpandido(null);},[painelVisivel]);
   const painelModelosAberto = painelVisivel && !janelaMinimizada && painelAtivo === 'miniaturas' && abaMiniaturas !== 'importar';
   const catalogoModelosAberto = painelModelosAberto && abaMiniaturas === 'biblioteca';
   useEffect(() => { if (!catalogoModelosAberto) setPreviaModeloMesa(''); }, [catalogoModelosAberto]);
@@ -2819,7 +2824,7 @@ export default function Mesa3DPrototipo() {
   }, [modoEdicao, ferramenta, ferramentaFog, anotacao]);
   useEffect(() => {
     if (painelAtivo === 'construcao' && painelVisivel && modoEdicao && painelEditorRef.current)
-      painelEditorRef.current.scrollTop = 0;
+      (painelEditorRef.current.querySelector<HTMLElement>('.m3d-sidebar-body') || painelEditorRef.current).scrollTop = 0;
   }, [painelAtivo, painelVisivel, modoEdicao]);
   useEffect(() => {
     const sala = salaRef.current;
@@ -6480,14 +6485,14 @@ export default function Mesa3DPrototipo() {
         {painelVisivel && (
           <aside
             ref={painelEditorRef}
-            className={`m3d-sidebar ${janelaMinimizada ? 'm3d-minimizada' : ''}`}
+            className={`m3d-sidebar ${janelaMinimizada ? 'm3d-minimizada' : ''} ${painelResponsivo?'m3d-sidebar-responsiva':''} ${expandido3D?'m3d-sidebar-expandida':''}`}
             aria-label="Painel da Mesa 3D"
             style={janelaPos ? { top: janelaPos.y, left: janelaPos.x, right: 'auto' } : undefined}
           >
             <div
               className="m3d-sidebar-heading"
               onPointerDown={(e) => {
-                if ((e.target as HTMLElement).closest('button')) return;
+                if (expandido3D || (e.target as HTMLElement).closest('button')) return;
                 const r = e.currentTarget.parentElement?.getBoundingClientRect();
                 if (!r) return;
                 arrastoJanelaRef.current = {
@@ -6502,8 +6507,8 @@ export default function Mesa3DPrototipo() {
                 const a = arrastoJanelaRef.current;
                 if (!a) return;
                 setJanelaPos({
-                  x: Math.max(4, Math.min(window.innerWidth - 160, a.x + e.clientX - a.inicioX)),
-                  y: Math.max(65, Math.min(window.innerHeight - 50, a.y + e.clientY - a.inicioY)),
+                  x: Math.max(4, Math.min(window.innerWidth - (painelResponsivo ? Math.min(e.currentTarget.parentElement?.offsetWidth||300,window.innerWidth-8)+4 : 160), a.x + e.clientX - a.inicioX)),
+                  y: Math.max(painelResponsivo?8:65, Math.min(window.innerHeight - (painelResponsivo?Math.min(200,window.innerHeight-8):50), a.y + e.clientY - a.inicioY)),
                 });
               }}
               onPointerUp={(e) => {
@@ -6527,6 +6532,10 @@ export default function Mesa3DPrototipo() {
                 >
                   {janelaMinimizada ? '＋' : '−'}
                 </button>
+                {painelResponsivo&&!janelaMinimizada&&<button type="button" aria-pressed={expandido3D}
+                  title={expandido3D?'Restaurar tamanho':'Expandir painel 3D'}
+                  aria-label={expandido3D?'Restaurar tamanho':'Expandir painel 3D'}
+                  onClick={()=>setPainelExpandido(expandido3D?null:painelAtivo)}>{expandido3D?'❐':'□'}</button>}
                 <button
                   type="button"
                   onClick={() => setPainelVisivel(false)}
@@ -6536,7 +6545,7 @@ export default function Mesa3DPrototipo() {
                 </button>
               </div>
             </div>
-            <div className="m3d-sidebar-body" hidden={janelaMinimizada}>
+            <ConteudoJanela className="m3d-sidebar-body" oculto={janelaMinimizada} titulo={atalhosMesa3D.find(a=>a.id===painelAtivo)?.rotulo||'Ferramentas 3D'}>
               {painelAtivo === 'fichas' && (
                 <div className="m3d-panel m3d-biblioteca-mestre">
                   <div className="m3d-kicker">FICHAS · BIBLIOTECA COMPARTILHADA</div>
@@ -9633,7 +9642,7 @@ export default function Mesa3DPrototipo() {
                   </p>
                 </div>
               )}
-            </div>
+            </ConteudoJanela>
           </aside>
         )}
       </div>

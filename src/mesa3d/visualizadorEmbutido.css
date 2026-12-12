@@ -501,3 +501,21 @@
     --m3d-editor-left-safe: 90px;
   }
 }
+
+/* Janela embutida: não restringir o corpo a uma faixa de 100px em telas estreitas. */
+.m3d-embutido.m3d-embutido-construcao .m3d-sidebar.m3d-sidebar-responsiva{
+  overflow:hidden;max-width:calc(100% - 16px);max-height:calc(100% - 185px);padding:0
+}
+.m3d-embutido.m3d-embutido-construcao .m3d-sidebar.m3d-sidebar-responsiva.m3d-sidebar-expandida{
+  inset:8px!important;max-height:none!important;max-width:none!important;width:auto!important;height:auto!important
+}
+@media(max-width:900px),(max-height:650px){
+ .m3d-embutido.m3d-embutido-construcao .m3d-sidebar.m3d-sidebar-responsiva:not(.m3d-sidebar-expandida){
+  top:72px;bottom:auto;right:105px;width:min(360px,calc(100% - 16px));max-height:calc(100% - 88px);max-width:calc(100% - 16px)
+ }
+}
+@media(max-width:620px){
+ .m3d-embutido.m3d-embutido-construcao .m3d-sidebar.m3d-sidebar-responsiva:not(.m3d-sidebar-expandida){
+  top:65px!important;left:8px!important;right:8px!important;width:auto!important;max-height:calc(100% - 73px)
+ }
+}
