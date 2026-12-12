@@ -127,3 +127,37 @@
     max-height:max(64px,calc(100dvh - 134px));bottom:auto;z-index:125;
   }
 }
+
+/* Navegação acessível sem depender da roda do mouse. O rodapé não rola com o conteúdo. */
+.janela-flutuante > .pm-conteudo-rolavel {
+  overflow-y:auto; scrollbar-width:auto; scrollbar-color:#ad916a #181a22;
+  scrollbar-gutter:stable; touch-action:pan-y; overscroll-behavior:contain;
+}
+.janela-flutuante > .pm-conteudo-rolavel::-webkit-scrollbar {width:12px}
+.janela-flutuante > .pm-conteudo-rolavel::-webkit-scrollbar-track {background:#181a22}
+.janela-flutuante > .pm-conteudo-rolavel::-webkit-scrollbar-thumb {background:#ad916a;border:3px solid #181a22;border-radius:8px}
+.janela-flutuante > .pm-conteudo-rolavel:focus-visible {outline:2px solid #d4ae7c;outline-offset:-2px}
+.janela-flutuante > .pm-janela-rolagem {
+  flex:0 0 auto; display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;
+  gap:6px; padding:5px 8px; border-top:1px solid #665746; background:#20212a;color:#cbb89f;font-size:11px;
+}
+.pm-janela-rolagem > button {
+  border:1px solid #7e6a53;border-radius:5px;background:#2d2931;color:#efdbbb;
+  min-height:29px;padding:4px 6px;font:600 11px system-ui,sans-serif;cursor:pointer;
+}
+.pm-janela-rolagem > button:disabled {opacity:.45;cursor:default}
+.pm-janela-rolagem > button:focus-visible,.janela-barra > .pm-janela-expandir:focus-visible {outline:2px solid #d4ae7c;outline-offset:1px}
+.pm-janela-rolagem > span {font-variant-numeric:tabular-nums;text-align:center;min-width:30px}
+.janela-flutuante > .janela-barra > .pm-janela-expandir {flex-shrink:0;min-width:26px}
+.janela-flutuante.pm-janela-expandida:not(.minimizada),
+.pm-jogo .pm-jogo-janela.janela-flutuante.pm-janela-expandida:not(.minimizada) {
+  position:fixed!important;left:8px!important;top:8px!important;right:auto!important;bottom:auto!important;
+  width:calc(100vw - 16px)!important;height:calc(100dvh - 16px)!important;
+  min-width:0!important;min-height:0!important;max-width:calc(100vw - 16px)!important;max-height:calc(100dvh - 16px)!important;resize:none;
+}
+.janela-flutuante.pm-janela-expandida:not(.minimizada) > .janela-barra {cursor:default}
+.janela-flutuante.pm-janela-expandida:not(.minimizada) > .pm-conteudo-rolavel {max-height:none!important}
+@media (max-width:400px),(max-height:480px){
+  .janela-flutuante > .pm-janela-rolagem {padding:3px 6px}
+  .pm-janela-rolagem > button {min-height:30px}
+}

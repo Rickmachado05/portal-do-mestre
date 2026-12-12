@@ -209,6 +209,7 @@ import IconeDaAcao from './hexatombe/IconeDaAcao';
 import { normalizarIconeAcao } from './hexatombe/iconesAcao';
 import './hexatombe/AcoesDaFicha.css';
 import './impeto/portalA01.css';
+import ConteudoJanela from './lib/ConteudoJanela';
 import './mesaResponsiva.css';
 import InventarioMesa from './hexatombe/InventarioMesa';
 import {
@@ -567,8 +568,10 @@ function JanelaFlutuante({
     x: number;
     y: number;
   } | null>(null);
+  const [expandida,setExpandida]=useState(false);
   if (!estado.aberta && !manterMontado) return null;
   function down(e: ReactPointerEvent<HTMLElement>) {
+    if (expandida && !estado.minimizada) return;
     if (e.button !== 0 || (e.target as HTMLElement).closest('button')) return;
     drag.current = {
       pointerId: e.pointerId,
@@ -594,7 +597,7 @@ function JanelaFlutuante({
   }
   return (
     <section
-      className={`janela-flutuante ${classe} ${estado.minimizada ? 'minimizada' : ''}`}
+      className={`janela-flutuante ${classe} ${estado.minimizada ? 'minimizada' : ''} ${expandida?'pm-janela-expandida':''}`}
       style={{
         left: `clamp(8px, ${estado.x}px, max(8px, calc(100vw - min(${estado.largura}px, 100vw - 16px) - 8px)))`,
         top: `clamp(8px, ${estado.y}px, max(8px, calc(100dvh - 240px)))`,
@@ -626,17 +629,17 @@ function JanelaFlutuante({
         >
           ─
         </button>
-        <button type="button" title="Fechar" aria-label="Fechar janela" onClick={onFechar}>
+        {!estado.minimizada && <button type="button" className="pm-janela-expandir"
+          title={expandida?'Restaurar tamanho':'Expandir janela'} aria-label={expandida?'Restaurar tamanho da janela':'Expandir janela'}
+          aria-pressed={expandida} onClick={()=>setExpandida(v=>!v)}>{expandida?'❐':'□'}</button>}
+        <button type="button" title="Fechar" aria-label="Fechar janela" onClick={()=>{setExpandida(false);onFechar();}}>
           ×
         </button>
       </div>
       {(!estado.minimizada || manterMontado) && (
-        <div
-          className="janela-conteudo"
-          style={estado.minimizada ? { display: 'none' } : undefined}
-        >
+        <ConteudoJanela oculto={estado.minimizada || !estado.aberta} titulo={titulo}>
           {children}
-        </div>
+        </ConteudoJanela>
       )}
     </section>
   );

@@ -49,12 +49,13 @@ import '../menuDireita.css';
 import './MesaConvidado2D.css';
 import './MesaConvidado2DParity.css';
 import '../mesa3d/mesaEspelhada.css';
+import ConteudoJanela from '../lib/ConteudoJanela';
 import '../mesaResponsiva.css';
 
 type Painel = 'ficha' | 'inventario' | 'dados' | 'chat' | 'diario' | 'combate' | 'musica' | 'clima';
 type GrupoDireita = 'sessao' | 'apoio' | 'ambiente';
 type Posicao = { x: number; y: number };
-type Janela = { aberta: boolean; minimizada: boolean; posicao: Posicao; z: number };
+type Janela = { aberta: boolean; minimizada: boolean; posicao: Posicao; z: number; expandida?: boolean };
 const MENU: Record<Painel, { rotulo: string; icone: string }> = {
   combate: { rotulo: 'Iniciativa', icone: '⚔' },
   ficha: { rotulo: 'Ficha / Recursos', icone: '♥' },
@@ -440,6 +441,7 @@ export default function MesaConvidado2D(props: Props) {
     atualizarJanela(id, (p) => ({ ...p, aberta: true, minimizada: false, z }));
   }
   function iniciarArrastoJanela(e: ReactPointerEvent<HTMLElement>, id: Painel) {
+    if (janelas[id].expandida && !janelas[id].minimizada) return;
     if (e.button !== 0 || !e.target || (e.target as HTMLElement).closest('button')) return;
     const anterior = janelas[id].posicao;
     arrastoJanela.current = { id, pointerId: e.pointerId, x: e.clientX, y: e.clientY, anterior };
@@ -1532,7 +1534,7 @@ export default function MesaConvidado2D(props: Props) {
         const painel = (
           <section
             key={id}
-            className={`janela-flutuante pm-jogo-janela ${id === 'combate' ? 'janela-iniciativa pm-jogo-janela-combate' : id === 'ficha' ? 'janela-recursos' : id === 'inventario' ? 'janela-inventario pm-jogo-janela-inventario' : id === 'chat' ? 'janela-chat pm-jogo-janela-chat' : id === 'diario' ? 'janela-diario pm-jogo-janela-diario' : id === 'musica' ? 'janela-musica pm-jogo-janela-musica' : id === 'clima' ? 'janela-clima pm-jogo-janela-clima' : 'janela-historico pm-jogo-janela-dados'} ${janela.minimizada ? 'minimizada' : ''}`}
+            className={`janela-flutuante pm-jogo-janela ${id === 'combate' ? 'janela-iniciativa pm-jogo-janela-combate' : id === 'ficha' ? 'janela-recursos' : id === 'inventario' ? 'janela-inventario pm-jogo-janela-inventario' : id === 'chat' ? 'janela-chat pm-jogo-janela-chat' : id === 'diario' ? 'janela-diario pm-jogo-janela-diario' : id === 'musica' ? 'janela-musica pm-jogo-janela-musica' : id === 'clima' ? 'janela-clima pm-jogo-janela-clima' : 'janela-historico pm-jogo-janela-dados'} ${janela.minimizada ? 'minimizada' : ''} ${janela.expandida?'pm-janela-expandida':''}`}
             aria-label={tituloJanela}
             style={{
               left: posicaoVisivel.x,
@@ -1563,22 +1565,23 @@ export default function MesaConvidado2D(props: Props) {
               >
                 ─
               </button>
+              {!janela.minimizada && <button type="button" className="pm-janela-expandir"
+                title={janela.expandida?'Restaurar tamanho':'Expandir janela'}
+                aria-label={janela.expandida?'Restaurar tamanho da janela':'Expandir janela'}
+                aria-pressed={Boolean(janela.expandida)} onClick={()=>atualizarJanela(id,p=>({...p,expandida:!p.expandida}))}>{janela.expandida?'❐':'□'}</button>}
               <button
                 type="button"
                 title="Fechar janela"
                 aria-label="Fechar janela"
-                onClick={() => atualizarJanela(id, (p) => ({ ...p, aberta: false }))}
+                onClick={() => atualizarJanela(id, (p) => ({ ...p, aberta: false, expandida:false }))}
               >
                 ×
               </button>
             </header>
             {(!janela.minimizada || id === 'chat' || id === 'musica') && (
-              <div
-                className="janela-conteudo pm-jogo-janela-corpo"
-                style={janela.minimizada ? { display: 'none' } : undefined}
-              >
+              <ConteudoJanela className="pm-jogo-janela-corpo" oculto={janela.minimizada || !janela.aberta} titulo={tituloJanela}>
                 {conteudo}
-              </div>
+              </ConteudoJanela>
             )}
           </section>
         );
