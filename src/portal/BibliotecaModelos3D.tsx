@@ -650,7 +650,7 @@ export default function BibliotecaModelos3D() {
                 </div>
                 {gerandoImagens ? <p className="gm-modelos-vazio">Prévia pausada durante a geração de imagens.</p> : (
                   <Suspense fallback={<p className="gm-modelos-vazio">Preparando pré-visualização...</p>}>
-                    <PreviewMiniatura3D key={modelo.id + ':' + (modelo.atualizadoEm || '')} modeloId={modelo.id} />
+                    <PreviewMiniatura3D key={modelo.id + ':' + (modelo.atualizadoEm || '')} modeloId={modelo.id} controles />
                   </Suspense>
                 )}
                 <div className="gm-modelos-multiselect">
@@ -659,7 +659,7 @@ export default function BibliotecaModelos3D() {
                   </button>
                 </div>
                 <p className="gm-modelos-dica">
-                  Arraste para girar e use a roda do mouse para aproximar ou afastar. O modelo não será modificado.
+                  Arraste para girar horizontal e verticalmente. Use Shift + arrastar para deslocar a visão e a roda do mouse para aproximar ou afastar. Os testes não modificam o modelo.
                 </p>
                 <div className="gm-modelos-fatos">
                   <span>
