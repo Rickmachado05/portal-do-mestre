@@ -1,4 +1,4 @@
-/** Backup v2: ZIP STORED com leitura e gravação progressivas.
+/** Backup v2/v3: ZIP STORED com leitura e gravação progressivas.
  * Sem compactação deliberadamente: preserva GLBs, GIFs e vídeos já compactados
  * sem exigir múltiplas cópias de até 1 GB na memória do navegador.
  * O v1 continua importável (ambos geram ZIPs STORED).
@@ -20,6 +20,7 @@ const decoder = new TextDecoder('utf-8', { fatal: true });
 const MAX_BYTES = 2 * 1024 * 1024 * 1024; // ZIP32: limite da soma de arquivos, não a cota do navegador
 const MAX_ITEMS = 12000;
 const MAX_METADATA = 64 * 1024 * 1024;
+const MAX_TEXT_INLINE = 32 * 1024; // Strings extensas (incluindo data URLs) viram recursos ZIP.
 const FALLBACK_MAX = 180 * 1024 * 1024;
 const CHUNK = 1024 * 1024;
 type SaveHandle = {
@@ -86,7 +87,21 @@ async function prepararDados(
   const binarios: ArquivoBinario[] = [];
   let count = 0;
   const ancestry = new WeakSet<object>();
+  const textos = new Map<string,string>();
   async function encode(value: unknown): Promise<unknown> {
+    if (typeof value === 'string' && value.length > MAX_TEXT_INLINE) {
+      let name = textos.get(value);
+      if (!name) {
+        name = `files/${String(++count).padStart(6, '0')}.bin`;
+        if (count > MAX_ITEMS - 2) error('O backup ultrapassa o limite de arquivos.');
+        // JSON preserva também caracteres de controle e surrogates isolados.
+        // Blob guarda o texto sem expandi-lo dentro do snapshot principal.
+        binarios.push({ name, blob: new Blob([JSON.stringify(value)], {type:'application/json'}) });
+        textos.set(value,name);
+      }
+      manifesto.version=3;
+      return {__pm_text:name};
+    }
     if (value instanceof Blob) {
       const name = `files/${String(++count).padStart(6, '0')}.bin`;
       if (count > MAX_ITEMS - 2) error('O backup ultrapassa o limite de arquivos.');
@@ -139,7 +154,7 @@ async function prepararDados(
   }
   const metadata = encoder.encode(JSON.stringify(await encode(snapshot)));
   if (metadata.byteLength > MAX_METADATA)
-    error('Os metadados da campanha são muito grandes para um backup seguro.');
+    error(`Os metadados estruturais ainda excedem 64 MB (${(metadata.byteLength/1024/1024).toFixed(1)} MB), mesmo após separar textos e mídias. Nenhum dado foi alterado.`);
   const estimated = metadata.byteLength + binarios.reduce((n, x) => n + x.blob.size, 0);
   if (estimated > MAX_BYTES)
     error('Este backup excede 2 GB. Separe arquivos de mídia antes de exportar.');
@@ -327,8 +342,10 @@ function zipEntriesFromCatalog(file: File, cd: Uint8Array, count: number): Entry
       error('O backup contém arquivos compactados ou criptografados não suportados.');
     if (pos + 46 + nlen + extra + comment > cd.length) error('Catálogo ZIP truncado.');
     const name = decoder.decode(cd.subarray(pos + 46, pos + 46 + nlen));
-    if (!/^(manifest\.json|snapshot\.json|files\/[0-9]{6}\.bin)$/.test(name) || names.has(name))
-      error('Nome de arquivo inesperado ou duplicado no backup.');
+    if (!/^(manifest\.json|snapshot\.json|files\/[0-9]{6}\.bin|files\/)$/.test(name))
+      error(`Entrada não reconhecida no backup: ${JSON.stringify(name.slice(0,200))}. Selecione o ZIP exportado em Meu Perfil, não o ZIP do código do Portal.`);
+    if (names.has(name)) error(`Entrada duplicada no backup: ${name}.`);
+    if (name==='files/' && (size!==0 || crc!==0)) error('Diretório de recursos inválido.');
     names.add(name);
     entries.push({ name, crc, size, offset });
     pos += 46 + nlen + extra + comment;
@@ -365,15 +382,22 @@ async function indexZip(file: File): Promise<Map<string, Entry>> {
     error('Catálogo do backup inválido.');
   const central = new Uint8Array(await file.slice(start, start + length).arrayBuffer());
   const entries = zipEntriesFromCatalog(file, central, count);
+  const intervalos: {inicio:number;fim:number}[]=[];
   for (const e of entries) {
     const local = new Uint8Array(await file.slice(e.offset, e.offset + 30).arrayBuffer());
     if (local.length !== 30) error('Cabeçalho ZIP incompleto.');
     const d = new DataView(local.buffer);
     if (r32(d, 0) !== 0x04034b50 || r16(d, 8) !== 0) error('Entrada ZIP inválida.');
+    const nomeLocal=decoder.decode(new Uint8Array(await file.slice(e.offset+30,e.offset+30+r16(d,26)).arrayBuffer()));
+    if (nomeLocal!==e.name) error(`Nome divergente no cabeçalho ZIP: ${e.name}.`);
     e.dataOffset = e.offset + 30 + r16(d, 26) + r16(d, 28);
     if (e.dataOffset + e.size > start) error('Entrada ZIP invade o catálogo do arquivo.');
+    intervalos.push({inicio:e.offset,fim:e.dataOffset+e.size});
   }
-  return new Map(entries.map((e) => [e.name, e]));
+  intervalos.sort((a,b)=>a.inicio-b.inicio);
+  for(let i=1;i<intervalos.length;i++) if(intervalos[i].inicio<intervalos[i-1].fim)
+    error('Entradas ZIP sobrepostas no backup.');
+  return new Map(entries.filter(e=>e.name!=='files/').map((e) => [e.name, e]));
 }
 async function verificarEntry(file: File, e: Entry): Promise<void> {
   let state = 0xffffffff;
@@ -407,7 +431,7 @@ export async function prepararBackupStreaming(
   if (
     !obj(manifestoValue) ||
     manifestoValue.format !== BACKUP_FORMAT ||
-    ![1, 2].includes(Number(manifestoValue.version)) ||
+    ![1, 2, 3].includes(Number(manifestoValue.version)) ||
     !obj(manifestoValue.perfil)
   )
     error('Versão de backup não suportada.');
@@ -441,12 +465,21 @@ export async function prepararBackupStreaming(
           ? value.__pm_buffer
           : typeof value.__pm_bytes === 'string'
             ? value.__pm_bytes
-            : null;
+            : manifesto.version===3 && typeof value.__pm_text==='string'
+              ? value.__pm_text
+              : null;
     if (path) {
       const e = entries.get(path);
       if (!e || !path.startsWith('files/')) error('O backup está sem um recurso necessário.');
       used.add(path);
       const raw = file.slice(e.dataOffset!, e.dataOffset! + e.size);
+      if (manifesto.version===3 && typeof value.__pm_text==='string') {
+        return raw.text().then(text=>{
+          const original:unknown=JSON.parse(text);
+          if(typeof original!=='string') error('Recurso de texto inválido no backup.');
+          return original;
+        });
+      }
       if (typeof value.__pm_blob === 'string') {
         const type = typeof value.mime === 'string' ? value.mime : 'application/octet-stream';
         return typeof value.name === 'string'

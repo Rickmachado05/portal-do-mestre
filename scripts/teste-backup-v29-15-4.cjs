@@ -84,5 +84,18 @@ function add(name,store,key,value){dbMap.get(name).data.get(store).set(key,[key,
  const legacy=await next.prepararBackupStreaming(new File([legacyContent],'old.zip'));
  assert.equal(legacy.manifesto.version,1);
  assert.equal(legacy.snapshot.databases[0].stores.arquivos[0].value.size,8);
- console.log('PASS: stream zip, validate, restore, Blob, shared refs, binary buffers, CRC reject, legacy v1');
+ // Simula a regressão real: mais de 64 MiB de strings inline, com texto repetido e Unicode.
+ const midia='data:image/png;base64,'+'A'.repeat(34*1024*1024)+'\u0000\uD800';
+ const fichaGrande={id:'f-grande',nome:'Campanha grande',imagem:midia,outraImagem:midia};
+ add('hexatombe-fichas-v1','fichas','f-grande',fichaGrande);
+ bytes=[];
+ const manifestoGrande=await next.salvarBackupStreaming(profile,Promise.resolve(handle));
+ assert.equal(manifestoGrande.version,3);
+ const zipGrande=Buffer.concat(bytes);
+ assert.ok(zipGrande.length<45*1024*1024,'Texto idêntico deve ser armazenado apenas uma vez');
+ const preparadoGrande=await next.prepararBackupStreaming(new File([zipGrande],'grande.zip'));
+ const grande=preparadoGrande.snapshot.databases.find(d=>d.name==='hexatombe-fichas-v1').stores.fichas.find(r=>r.key==='f-grande').value;
+ assert.equal(grande.imagem,midia);
+ assert.equal(grande.outraImagem,midia);
+ console.log('PASS: stream zip, validate, restore, Blob, shared refs, binary buffers, CRC reject, legacy v1, large metadata v3');
 })().catch(e=>{console.error(e);process.exitCode=1;});

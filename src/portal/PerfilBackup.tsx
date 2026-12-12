@@ -232,9 +232,9 @@ export default function PerfilBackup() {
             {ocupado ? 'Processando…' : '↓ Fazer backup agora'}
           </button>
           <small>
-            Para backups grandes, Chrome ou Edge atualizado grava o ZIP diretamente no disco. Em
-            outros navegadores, o download é limitado a 180 MB para evitar travamentos. O conteúdo
-            não é criptografado.
+            Chrome ou Edge atualizado grava backups de até 2 GB diretamente no disco, sem carregar
+            todo o ZIP na memória. Textos extensos e mídias são separados dos metadados automaticamente.
+            Em outros navegadores, o download é limitado a 180 MB. O conteúdo não é criptografado.
           </small>
         </article>
       </div>
@@ -243,7 +243,7 @@ export default function PerfilBackup() {
         <span className="hp-eyebrow">03 · RESTAURAÇÃO</span>
         <h2>Restaurar um perfil</h2>
         <p>
-          Compatível com backups antigos e novos. Antes de restaurar, o Portal verifica a
+          Compatível com backups dos formatos 1, 2 e 3. Antes de restaurar, o Portal verifica a
           integridade de todos os arquivos. A restauração{' '}
           <strong>substitui os dados locais do Portal do Mestre</strong> por aqueles do backup,
           incluindo as bibliotecas e a identidade do perfil.

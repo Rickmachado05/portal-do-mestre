@@ -42,7 +42,7 @@ export type ResumoBackup = {
 };
 export type ManifestoBackup = {
   format: typeof BACKUP_FORMAT;
-  version: 1 | 2;
+  version: 1 | 2 | 3;
   exportadoEm: string;
   perfil: PerfilMestre;
   resumo: ResumoBackup;
