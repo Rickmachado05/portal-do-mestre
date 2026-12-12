@@ -33,6 +33,7 @@ export type Miniatura3DRegistro = {
   nome: string;
   bytes: number;
   importadoEm: string;
+  atualizadoEm?: string;
   triangulos: number;
   sha256?: string;
   pasta?: string;
@@ -485,6 +486,52 @@ export async function importarMiniatura3D(
   }
   if (typeof window !== 'undefined')
     window.dispatchEvent(new Event('portal-miniaturas-biblioteca-alterada'));
+  return registro;
+}
+
+/** Troca somente os bytes do registro: as cenas continuam referenciando o mesmo ID.
+ * Realizar fora de sessão multiplayer e reabrir as mesas para descartar caches antigos. */
+export async function substituirMiniaturaDaBiblioteca3D(
+  id: string, arquivo: File, opcoes: OpcoesImportacaoGLB = {},
+): Promise<Miniatura3DRegistro> {
+  if (!modeloIdValido(id)) throw Error('Modelo inválido.');
+  if (!arquivo.name.toLowerCase().endsWith('.glb')) throw Error('O arquivo preparado precisa ser GLB.');
+  const analise = await validarMiniaturaGLB(arquivo, opcoes);
+  const atuais = listarMiniaturas3D();
+  const anterior = atuais.find(m => m.id === id);
+  if (!anterior) throw Error('Modelo não encontrado na biblioteca.');
+  const ocupacao = atuais.reduce((total, m) => total + (m.id === id ? 0 : m.bytes), 0);
+  if (ocupacao + arquivo.size > LIMITE_TOTAL_BIBLIOTECA_BYTES) throw Error('A substituição excede 1 GB de biblioteca.');
+  let sha256: string | undefined;
+  if (typeof crypto !== 'undefined' && crypto.subtle) {
+    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', await arquivo.arrayBuffer()));
+    sha256 = Array.from(hash, b => b.toString(16).padStart(2, '0')).join('');
+    if (sha256 === anterior.sha256) return anterior;
+    if (atuais.some(m => m.id !== id && m.sha256 === sha256))
+      throw Error('Este GLB já existe em outro registro. Use o arquivo de uma nova versão do modelo.');
+  }
+  const antigo = await carregarArquivo(chaveModelo3D(id));
+  if (!antigo) throw Error('GLB original ausente. Restaure o backup antes de substituir.');
+  const registro: Miniatura3DRegistro = {
+    ...anterior, ...analise, sha256, atualizadoEm: new Date().toISOString(),
+  };
+  // A miniatura estática antiga é descartável; nunca mostrar a imagem da versão anterior.
+  await excluirArquivo(chaveImagemMiniatura3D(id));
+  const snapshot = localStorage.getItem(CHAVE_BIBLIOTECA_MINIATURAS);
+  // Verifica mudanças durante a validação, sem sobrescrever a organização de outra aba.
+  if (JSON.stringify(listarMiniaturas3D()) !== JSON.stringify(atuais))
+    throw Error('A biblioteca mudou durante a preparação. Tente novamente.');
+  await salvarArquivo(chaveModelo3D(id), new Blob([arquivo], { type: 'model/gltf-binary' }));
+  try {
+    if (localStorage.getItem(CHAVE_BIBLIOTECA_MINIATURAS) !== snapshot)
+      throw Error('A biblioteca mudou durante a substituição.');
+    localStorage.setItem(CHAVE_BIBLIOTECA_MINIATURAS, JSON.stringify(atuais.map(m => m.id === id ? registro : m)));
+  } catch {
+    try { await salvarArquivo(chaveModelo3D(id), antigo); }
+    catch { throw Error('Falha ao restaurar os bytes originais. Restaure seu backup antes de abrir a mesa.'); }
+    throw Error('Substituição cancelada. O arquivo original foi restaurado.');
+  }
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('portal-miniaturas-biblioteca-alterada'));
   return registro;
 }
 
