@@ -233,3 +233,14 @@
     min-height: 170px;
   }
 }
+
+@media (max-height:650px),(max-width:620px) {
+  .pm-visualizar-sobreposicao {padding:8px}
+  .pm-visualizar-janela {width:min(780px,calc(100vw - 16px));max-height:calc(100dvh - 16px);min-height:0}
+  .pm-visualizar-cabecalho {padding:9px 12px;gap:8px;flex-shrink:0}
+  .pm-visualizar-cabecalho > div {min-width:0}
+  .pm-visualizar-cabecalho > button {flex-shrink:0}
+  .pm-visualizar-barra,.pm-visualizar-rodape {padding:6px 10px;flex-wrap:wrap;gap:6px;flex-shrink:0}
+  .pm-visualizar-corpo {min-height:0;padding:12px;overflow:auto}
+  .pm-visualizar-imagem-area {min-width:0}
+}

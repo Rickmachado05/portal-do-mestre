@@ -371,3 +371,25 @@
 .imp-inventario-add select{color-scheme:dark;box-sizing:border-box;font:11px Inter,system-ui,sans-serif;cursor:pointer}
 .imp-inventario-add select option,.imp-inventario-add select optgroup{background:#10151d;color:#f2ddbe}
 .imp-inventario-add select:focus-visible{outline:2px solid #d4ae7c;outline-offset:2px}
+
+/* A largura da janela, e não apenas do monitor, determina o layout dos itens. */
+.imp-inventario {min-width:0;max-width:100%;container-type:inline-size}
+.imp-inventario :is(input,select,textarea,fieldset) {box-sizing:border-box;min-width:0;max-width:100%}
+.imp-inventario :is(.imp-item-cartao,.imp-item-texto,.imp-item-transferencia,.imp-inventario-add,.imp-itens-lista) {min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+.imp-inventario .imp-itens-lista {grid-template-columns:minmax(0,1fr)}
+.imp-inventario .imp-item-cabecalho-visual > .pm-item-thumb {flex-shrink:0}
+.imp-inventario .imp-item-controles > button {white-space:normal;overflow-wrap:anywhere}
+@container (max-width:330px) {
+  .imp-inventario-add > div,.imp-inventario-resumo,.imp-escudo-ajustes {flex-wrap:wrap}
+  .imp-item-transferencia-campos {grid-template-columns:minmax(0,1fr)}
+  .imp-item-cabecalho-visual {flex-wrap:wrap;gap:8px}
+  .imp-item-cabecalho-visual > .pm-item-thumb {width:48px;height:48px}
+  .imp-item-texto {flex:1 1 120px}
+  .imp-item-cartao {padding:9px}
+  .imp-item-controles > button {flex:1 1 90px;min-height:32px}
+  .imp-item-controles > label {flex:1 1 100%}
+}
+@media (max-height:650px),(max-width:620px) {
+  .janela-flutuante .imp-inventario .imp-itens-lista {max-height:none;overflow:visible}
+  .janela-flutuante .imp-inventario {gap:8px;padding-bottom:6px}
+}

@@ -1,0 +1,72 @@
+/* Layout compacto compartilhado pelo mestre e convidado, 2D e 3D.
+   Não altera escala do mapa, câmera, permissões, eventos ou regras de jogo. */
+:is(.mesa-app,.pm-jogo) nav[data-pm-compacto] > .pm-menu-compacto {display:none}
+:is(.mesa-app,.pm-jogo) .janela-flutuante, .pm-jogo-janela.janela-flutuante {box-sizing:border-box;max-width:calc(100vw - 16px);min-width:min(260px,calc(100vw - 16px))}
+:is(.mesa-app,.pm-jogo) .janela-flutuante > .janela-barra,.pm-jogo-janela > .janela-barra {flex:0 0 auto;min-width:0}
+:is(.mesa-app,.pm-jogo) .janela-flutuante > .janela-barra > strong,.pm-jogo-janela > .janela-barra > strong {min-width:0;overflow:hidden;text-overflow:ellipsis}
+:is(.mesa-app,.pm-jogo) .janela-flutuante > .janela-conteudo,.pm-jogo-janela > .janela-conteudo {min-width:0;min-height:0;overscroll-behavior:contain}
+@media (max-width:900px), (max-height:650px) {
+  :is(.mesa-app,.pm-jogo) nav[data-pm-compacto] {
+    box-sizing:border-box;top:70px;bottom:150px;
+    max-height:calc(100dvh - 220px);min-height:0;
+    padding:3px;gap:5px;overflow:auto;overscroll-behavior:contain;
+    scrollbar-width:thin;scrollbar-color:#856e50 transparent;
+  }
+  :is(.mesa-app,.pm-jogo) nav[data-pm-compacto='fechado'] {bottom:auto;max-height:none;overflow:visible}
+  :is(.mesa-app,.pm-jogo) nav[data-pm-compacto='fechado'] > :not(.pm-menu-compacto) {display:none}
+  :is(.mesa-app,.pm-jogo) nav[data-pm-compacto='aberto'] {background:#151a22f2;border:1px solid #876d50;border-radius:8px;z-index:26}
+  :is(.mesa-app,.pm-jogo) nav.atalhos-esquerda[data-pm-compacto] {width:clamp(112px,18vw,154px)}
+  :is(.mesa-app,.pm-jogo) nav.atalhos-direita[data-pm-compacto] {right:6px;width:clamp(112px,18vw,144px)}
+  :is(.mesa-app,.pm-jogo) nav[data-pm-compacto] > .pm-menu-compacto {
+    position:sticky;top:0;z-index:2;display:block;flex:none;width:100%;min-width:0;min-height:34px;
+    padding:6px 5px;text-align:center;font-size:11px;font-weight:700;
+    color:#f2dfbd;background:#282630;border:1px solid #a98b61;border-radius:6px;white-space:normal;cursor:pointer;
+  }
+  :is(.mesa-app,.pm-jogo) nav[data-pm-compacto] .hx-camera-mesa3d {box-sizing:border-box;width:100%;min-width:0;margin:3px 0 0;padding:6px}
+  :is(.mesa-app,.pm-jogo) nav[data-pm-compacto] .hx-camera-titulo {white-space:normal;letter-spacing:.5px}
+  :is(.mesa-app,.pm-jogo) nav[data-pm-compacto] > button {flex-shrink:0;min-width:0}
+  :is(.mesa-app,.pm-jogo) nav[data-pm-compacto] .hx-dock-itens > button {min-height:32px;padding:5px;flex-shrink:0}
+  :is(.mesa-app,.pm-jogo) nav[data-pm-compacto] .hx-dock-itens > button > strong {display:block;font-size:10px}
+  :is(.mesa-app,.pm-jogo) nav[data-pm-compacto] .hx-dock-cabecalho > span:first-child {font-size:9px;letter-spacing:.5px}
+  :is(.mesa-app,.pm-jogo) .barra-dados {box-sizing:border-box;bottom:5px;max-width:calc(100vw - 12px);width:max-content;justify-content:flex-start;gap:4px;padding:5px 7px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain}
+  :is(.mesa-app,.pm-jogo) .barra-dados > * {flex-shrink:0}
+  :is(.mesa-app,.pm-jogo) .barra-dados > button {min-width:34px;height:40px;padding:4px}
+  :is(.mesa-app,.pm-jogo) .barra-dados > .dados-form button {height:35px;white-space:nowrap}
+  :is(.mesa-app,.pm-jogo) .barra-dados > .dados-form input {width:72px}
+  :is(.mesa-app,.pm-jogo) .barra-dados-titulo {display:none}
+  :is(.mesa-app,.pm-jogo) .navegacao-mapa {bottom:61px;right:6px}
+  .pm-jogo .pm-jogo-zoom.navegacao-mapa.pm-jogo-camera {bottom:61px;right:6px;width:min(178px,calc(100vw - 12px));padding:4px;gap:3px}
+  .pm-jogo .pm-jogo-zoom.pm-jogo-camera .pm-jogo-camera-acao {min-height:28px;font-size:10px}
+  .pm-jogo .pm-jogo-zoom.pm-jogo-camera .pm-jogo-camera-zoom button {min-height:26px}
+  :is(.mesa-app,.pm-jogo) .hd-dados-central {right:6px;bottom:114px;width:108px;max-width:108px}
+  .pm-jogo:has(.pm-jogo-camera) .hd-dados-central {bottom:150px}
+  :is(.mesa-app,.pm-jogo) .hd-dados-acoes .hd-editor-abrir {min-height:30px;padding:4px}
+  :is(.mesa-app,.pm-jogo) .janela-flutuante > .janela-barra .janela-barra-ajuda,.pm-jogo-janela > .janela-barra .janela-barra-ajuda {display:none}
+  :is(.mesa-app,.pm-jogo) .janela-flutuante > .janela-conteudo,.pm-jogo-janela > .janela-conteudo {padding:10px}
+  :is(.mesa-app,.pm-jogo) .hd-dados-central > .hd-editor-painel:not(.hd-biblioteca-painel) {
+    position:fixed;inset:70px 8px auto auto;max-width:calc(100vw - 16px);max-height:calc(100dvh - 78px);overflow:auto
+  }
+  :is(.mesa-app,.pm-jogo) .hd-biblioteca-painel:not(.hd-biblioteca-recolhida) {min-height:0;max-height:calc(100dvh - 16px)}
+}
+@media (max-width:620px) {
+  :is(.mesa-app,.pm-jogo) nav.atalhos-esquerda[data-pm-compacto]{left:76px;top:70px}
+  :is(.mesa-app,.pm-jogo) nav.atalhos-direita[data-pm-compacto]{top:70px}
+  :is(.mesa-app,.pm-jogo) .janela-flutuante,.pm-jogo .pm-jogo-janela.janela-flutuante,.pm-jogo-janela.janela-flutuante {
+    left:8px!important;top:70px!important;width:calc(100vw - 16px)!important;max-width:calc(100vw - 16px)!important;
+    min-width:0;max-height:calc(100dvh - 78px)!important;min-height:0;resize:none
+  }
+  .pm-jogo .pm-jogo-janela.janela-recursos:not(.minimizada) {height:calc(100dvh - 78px);min-height:0}
+  :is(.mesa-app,.pm-jogo) .janela-flutuante > .janela-barra button,.pm-jogo-janela .janela-barra button {flex-shrink:0;min-width:30px;min-height:30px}
+  .pm-jogo .pm-jogo-cabecalho .pm-jogo-centro{display:none}
+  .pm-jogo .pm-jogo-cabecalho .pm-jogo-marca{min-width:0}
+  .pm-jogo .pm-jogo-cabecalho .pm-jogo-marca small{display:none}
+  .pm-jogo .pm-jogo-cabecalho .pm-jogo-superior-acoes{flex-shrink:0;gap:4px}
+  .pm-jogo .pm-jogo-cabecalho .pm-jogo-superior-acoes button{white-space:nowrap;padding:6px;font-size:10px}
+}
+@media (max-height:480px) {
+  :is(.mesa-app,.pm-jogo) nav[data-pm-compacto='aberto']{bottom:64px;max-height:calc(100dvh - 134px)}
+  :is(.mesa-app,.pm-jogo) .janela-flutuante,.pm-jogo .pm-jogo-janela.janela-flutuante,.pm-jogo-janela.janela-flutuante{top:64px!important;max-height:calc(100dvh - 72px)!important;min-height:0}
+  :is(.mesa-app,.pm-jogo) .hd-dados-central{bottom:108px}
+  .pm-jogo:has(.pm-jogo-camera) .hd-dados-central{bottom:144px}
+  :is(.mesa-app,.pm-jogo) .dicas-mapa{display:none}
+}

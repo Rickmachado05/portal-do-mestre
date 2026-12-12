@@ -209,6 +209,7 @@ import IconeDaAcao from './hexatombe/IconeDaAcao';
 import { normalizarIconeAcao } from './hexatombe/iconesAcao';
 import './hexatombe/AcoesDaFicha.css';
 import './impeto/portalA01.css';
+import './mesaResponsiva.css';
 import InventarioMesa from './hexatombe/InventarioMesa';
 import {
   adicionarItemInventario,
@@ -573,8 +574,8 @@ function JanelaFlutuante({
       pointerId: e.pointerId,
       mouseX: e.clientX,
       mouseY: e.clientY,
-      x: estado.x,
-      y: estado.y,
+      x: e.currentTarget.parentElement?.getBoundingClientRect().left ?? estado.x,
+      y: e.currentTarget.parentElement?.getBoundingClientRect().top ?? estado.y,
     };
     e.currentTarget.setPointerCapture(e.pointerId);
     onTrazerFrente();
@@ -595,9 +596,10 @@ function JanelaFlutuante({
     <section
       className={`janela-flutuante ${classe} ${estado.minimizada ? 'minimizada' : ''}`}
       style={{
-        left: estado.x,
-        top: estado.y,
+        left: `clamp(8px, ${estado.x}px, max(8px, calc(100vw - min(${estado.largura}px, 100vw - 16px) - 8px)))`,
+        top: `clamp(8px, ${estado.y}px, max(8px, calc(100dvh - 240px)))`,
         width: estado.largura,
+        maxHeight: `min(calc(100dvh - 100px), calc(100dvh - clamp(8px, ${estado.y}px, max(8px, calc(100dvh - 240px))) - 8px))`,
         zIndex: estado.z,
         display: estado.aberta ? undefined : 'none',
       }}
@@ -1037,6 +1039,7 @@ function App() {
   const [menuMesa, setMenuMesa] = useState(false);
   // Organização visual exclusiva do 3D: recolher grupos não fecha nenhuma ferramenta.
   const [gruposDireita, setGruposDireita] = useState({ sessao: true, apoio: true, ambiente: true });
+  const [menuCompacto,setMenuCompacto]=useState<'esquerda'|'direita'|null>(null);
   const [guiaAtalhos, setGuiaAtalhos] = useState(false);
   const zCounter = useRef(50);
   const [zoom, setZoom] = useState(1);
@@ -5341,7 +5344,8 @@ function App() {
         </div>
       </aside>
 
-      <nav className="atalhos-esquerda" aria-label="Acessos rápidos">
+      <nav className="atalhos-esquerda" aria-label="Acessos rápidos" data-pm-compacto={menuCompacto==='esquerda'?'aberto':'fechado'}>
+        <button type="button" className="pm-menu-compacto" aria-expanded={menuCompacto==='esquerda'} onClick={()=>setMenuCompacto(v=>v==='esquerda'?null:'esquerda')}>☰ Acessos {menuCompacto==='esquerda'?'▴':'▾'}</button>
         <button
           type="button"
           aria-expanded={janelas.chat.aberta && !janelas.chat.minimizada}
@@ -5545,7 +5549,8 @@ function App() {
           );
         })()}
 
-      <nav className="atalhos-direita" aria-label="Ferramentas do mestre">
+      <nav className="atalhos-direita" aria-label="Ferramentas do mestre" data-pm-compacto={menuCompacto==='direita'?'aberto':'fechado'}>
+        <button type="button" className="pm-menu-compacto" aria-expanded={menuCompacto==='direita'} onClick={()=>setMenuCompacto(v=>v==='direita'?null:'direita')}>☰ Ferramentas {menuCompacto==='direita'?'▴':'▾'}</button>
         <section className="hx-dock-grupo" aria-label="Ferramentas da sessão">
           <button
             type="button"

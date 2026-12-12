@@ -49,6 +49,7 @@ import '../menuDireita.css';
 import './MesaConvidado2D.css';
 import './MesaConvidado2DParity.css';
 import '../mesa3d/mesaEspelhada.css';
+import '../mesaResponsiva.css';
 
 type Painel = 'ficha' | 'inventario' | 'dados' | 'chat' | 'diario' | 'combate' | 'musica' | 'clima';
 type GrupoDireita = 'sessao' | 'apoio';
@@ -209,6 +210,7 @@ export default function MesaConvidado2D(props: Props) {
     sessao: true,
     apoio: true,
   });
+  const [menuCompacto,setMenuCompacto]=useState<'esquerda'|'direita'|null>(null);
   const proximoZ = useRef(11);
   const [pausarClima, setPausarClima] = usePausaClimaLocal();
   const climaAtual = mesa?.ambiente?.clima || CLIMA_PADRAO;
@@ -234,7 +236,7 @@ export default function MesaConvidado2D(props: Props) {
       id === 'combate'
         ? 340
         : id === 'inventario'
-          ? 550
+          ? 615
           : id === 'dados'
             ? 525
             : id === 'diario'
@@ -248,7 +250,7 @@ export default function MesaConvidado2D(props: Props) {
                     : 366,
     );
     const x = Math.max(8, Math.min(p.x, tamanhoViewport.largura - Math.max(40, largura) - 8));
-    const y = Math.max(70, Math.min(p.y, tamanhoViewport.altura - 120));
+    const y = Math.max(8, Math.min(Math.max(70,p.y), tamanhoViewport.altura - 240));
     return { x, y };
   }
   const arrastoJanela = useRef<{
@@ -907,7 +909,9 @@ export default function MesaConvidado2D(props: Props) {
         id="pm-jogo-atalhos"
         className="atalhos-esquerda pm-jogo-atalhos-esquerda"
         aria-label="Acessos rápidos"
+        data-pm-compacto={menuCompacto==='esquerda'?'aberto':'fechado'}
       >
+        <button type="button" className="pm-menu-compacto" aria-expanded={menuCompacto==='esquerda'} onClick={()=>setMenuCompacto(v=>v==='esquerda'?null:'esquerda')}>☰ Acessos {menuCompacto==='esquerda'?'▴':'▾'}</button>
         <button
           type="button"
           aria-expanded={janelas.chat.aberta && !janelas.chat.minimizada}
@@ -1030,7 +1034,9 @@ export default function MesaConvidado2D(props: Props) {
         id="pm-jogo-ferramentas"
         className="atalhos-direita pm-jogo-lateral"
         aria-label="Ferramentas do jogador"
+        data-pm-compacto={menuCompacto==='direita'?'aberto':'fechado'}
       >
+        <button type="button" className="pm-menu-compacto" aria-expanded={menuCompacto==='direita'} onClick={()=>setMenuCompacto(v=>v==='direita'?null:'direita')}>☰ Ferramentas {menuCompacto==='direita'?'▴':'▾'}</button>
         <section className="hx-dock-grupo" aria-label="Ferramentas da sessão">
           <button
             type="button"
@@ -1525,6 +1531,7 @@ export default function MesaConvidado2D(props: Props) {
             style={{
               left: posicaoVisivel.x,
               top: posicaoVisivel.y,
+              maxHeight: Math.max(42,Math.min(tamanhoViewport.altura-85,tamanhoViewport.altura-posicaoVisivel.y-8)),
               zIndex: janela.z + 25,
               display: janela.aberta ? undefined : 'none',
             }}
