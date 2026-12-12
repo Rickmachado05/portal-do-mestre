@@ -373,13 +373,14 @@ export default function BibliotecaModelos3D() {
             <div className="gm-modelos-pastas">
               <label>
                 Pasta da biblioteca
-                <select value={pastaAtual === null ? '__todas__' : pastaAtual}
+                <select value={pastaAtual === null ? 'todas' : 'pasta:' + pastaAtual}
                   disabled={ocupado} onChange={(e) => {
-                    setPastaAtual(e.target.value === '__todas__' ? null : e.target.value);
+                    setPastaAtual(e.target.value === 'todas' ? null : e.target.value.slice(6));
                     setSelecionado('');
                   }}>
-                  <option value="__todas__">Todos os modelos</option>
-                  {opcoesPastas()}
+                  <option value="todas">Todos os modelos</option>
+                  <option value="pasta:">Sem pasta (raiz)</option>
+                  {pastas.map((p) => <option key={p} value={'pasta:' + p}>{p}</option>)}
                 </select>
               </label>
               <div className="gm-modelos-pasta-criar">
