@@ -46,9 +46,10 @@ export default function BibliotecaModelos3D() {
   const [aba, setAba] = useState<'biblioteca' | 'importar'>('biblioteca');
   const [avancado, setAvancado] = useState(false);
   const [arquivo, setArquivo] = useState<File | null>(null);
+  const [nomeOriginal, setNomeOriginal] = useState('');
   const [analise, setAnalise] = useState<AnaliseMiniatura3D | null>(null);
   const [lote, setLote] = useState<
-    { arquivo: File; analise?: AnaliseMiniatura3D; erro?: string }[]
+    { arquivo: File; nomeOriginal?: string; analise?: AnaliseMiniatura3D; erro?: string }[]
   >([]);
   const [ocupado, setOcupado] = useState(false);
   const [imagens, setImagens] = useState<Record<string, string>>({});
@@ -201,17 +202,30 @@ export default function BibliotecaModelos3D() {
       setAviso('Pasta vazia excluída.');
     } catch (e) { mostrarErro(e); }
   };
-  const analisar = async (file: File | null) => {
+  const prepararModelo = async (file: File, anexos: readonly File[]) => {
+    if (file.name.toLowerCase().endsWith('.glb')) {
+      return { arquivo: file, analise: await validarMiniaturaGLB(file, { modoAvancado: avancado }) };
+    }
+    const { converterModeloParaGLB } = await import('../mesa3d/converterModeloParaGLB');
+    const convertido = await converterModeloParaGLB(file, anexos, avancado);
+    const analise = await validarMiniaturaGLB(convertido.arquivo, { modoAvancado: avancado });
+    return { arquivo: convertido.arquivo, analise: { ...analise, avisos: [
+      'Convertido localmente de ' + file.name + ' para GLB.',
+      ...convertido.avisos, ...analise.avisos,
+    ] } };
+  };
+  const analisar = async (file: File | null, anexos: readonly File[] = []) => {
     setArquivo(null);
     setAnalise(null);
     setLote([]);
     if (!file) return;
     setOcupado(true);
-    setAviso('Verificando o GLB...');
+    setAviso('Preparando e validando o modelo...');
     try {
-      const resultado = await validarMiniaturaGLB(file, { modoAvancado: avancado });
-      setArquivo(file);
-      setAnalise(resultado);
+      const resultado = await prepararModelo(file, anexos);
+      setArquivo(resultado.arquivo);
+      setNomeOriginal(file.name);
+      setAnalise(resultado.analise);
       setAviso('Análise concluída. Confirme a importação abaixo.');
     } catch (e) {
       mostrarErro(e);
@@ -237,21 +251,20 @@ export default function BibliotecaModelos3D() {
       setOcupado(false);
     }
   };
-  const analisarLote = async (arquivos: File[]) => {
+  const analisarLote = async (arquivos: File[], anexos: readonly File[] = []) => {
     if (ocupado) return;
     setArquivo(null);
     setAnalise(null);
     setLote([]);
     if (!arquivos.length) return;
     setOcupado(true);
-    const resultados: { arquivo: File; analise?: AnaliseMiniatura3D; erro?: string }[] = [];
+    const resultados: typeof lote = [];
     try {
       for (const [indice, arquivo] of arquivos.entries()) {
-        setAviso(`Verificando GLB ${indice + 1} de ${arquivos.length}...`);
+        setAviso(`Preparando modelo ${indice + 1} de ${arquivos.length}...`);
         try {
-          if (!arquivo.name.toLowerCase().endsWith('.glb')) throw Error('Selecione um arquivo GLB.');
-          const analise = await validarMiniaturaGLB(arquivo, { modoAvancado: avancado });
-          resultados.push({ arquivo, analise });
+          const preparado = await prepararModelo(arquivo, anexos);
+          resultados.push({ ...preparado, nomeOriginal: arquivo.name });
         } catch (e) {
           resultados.push({ arquivo, erro: e instanceof Error ? e.message : 'Arquivo inválido.' });
         }
@@ -429,7 +442,7 @@ export default function BibliotecaModelos3D() {
           disabled={ocupado}
           onClick={() => { setPastaImportacao(pastaAtual || ''); setAba('importar'); }}
         >
-          ＋ Importar GLB
+          ＋ Importar modelo
         </button>
       </div>
       {aba === 'biblioteca' && (
@@ -598,7 +611,7 @@ export default function BibliotecaModelos3D() {
                 <p className="gm-modelos-vazio">
                   {modelos.length
                     ? 'Nenhum modelo encontrado.'
-                    : 'Sua biblioteca está vazia. Importe um GLB para começar.'}
+                    : 'Sua biblioteca está vazia. Importe um modelo para começar.'}
                 </p>
               )}
             </div>
@@ -744,12 +757,13 @@ export default function BibliotecaModelos3D() {
           <div className="gm-modelos-cabecalho">
             <div>
               <small>NOVO MODELO</small>
-              <h2>Importar miniatura GLB</h2>
+              <h2>Importar modelo 3D</h2>
             </div>
           </div>
           <p>
-            Importe arquivos GLB com texturas incorporadas. Eles ficam disponíveis em qualquer
-            campanha do perfil e são incluídos no backup completo.
+            Importe GLB, GLTF, FBX, OBJ ou STL. Os outros formatos são convertidos localmente para GLB
+            antes de salvar. Se houver arquivos auxiliares (.mtl, .bin ou texturas), selecione-os
+            junto com o modelo, após extrair qualquer ZIP. Confira materiais e animações na prévia.
           </p>
           <label className="gm-modelos-toggle">
             <input
@@ -778,27 +792,34 @@ export default function BibliotecaModelos3D() {
             <small>Arquivos idênticos já existentes mantêm sua pasta original.</small>
           </div>
           <label className="gm-modelos-arquivo">
-            Escolher um ou vários arquivos .glb
+            Escolher modelos e arquivos auxiliares
             <input
               type="file"
-              accept=".glb,model/gltf-binary"
+              accept=".glb,.gltf,.fbx,.obj,.stl,.mtl,.bin,.png,.jpg,.jpeg,.webp,.bmp,.tga,.dds,.gif,.ktx2,.tif,.tiff"
               multiple
               disabled={ocupado}
               onChange={(e) => {
                 const arquivos = Array.from(e.target.files ?? []);
                 e.target.value = '';
-                if (arquivos.length > 1) void analisarLote(arquivos);
-                else void analisar(arquivos[0] ?? null);
+                const modelos = arquivos.filter(f => /\.(glb|gltf|fbx|obj|stl)$/i.test(f.name));
+                const anexos = arquivos.filter(f => !modelos.includes(f));
+                if (!modelos.length) {
+                  setArquivo(null); setAnalise(null); setLote([]);
+                  if (arquivos.length) setAviso('Selecione pelo menos um modelo GLB, GLTF, FBX, OBJ ou STL.');
+                  return;
+                }
+                if (modelos.length > 1) void analisarLote(modelos, anexos);
+                else void analisar(modelos[0], anexos);
               }}
             />
           </label>
           {lote.length > 0 && (
             <div className="gm-modelos-relatorio">
-              <strong>Importação em lote — {lote.filter((item) => item.analise).length} de {lote.length} GLBs válidos</strong>
+              <strong>Importação em lote — {lote.filter((item) => item.analise).length} de {lote.length} modelos válidos</strong>
               <ul>
                 {lote.map((item, indice) => (
                   <li key={indice}>
-                    <strong>{item.arquivo.name}</strong>
+                    <strong>{item.nomeOriginal || item.arquivo.name}</strong>
                     {item.analise && (
                       <p>{formatarMB(item.analise.bytes)} · {item.analise.triangulos.toLocaleString('pt-BR')} triângulos · {item.analise.classificacao}</p>
                     )}
@@ -809,7 +830,7 @@ export default function BibliotecaModelos3D() {
               </ul>
               <div className="gm-modelos-acoes">
                 <button type="button" disabled={ocupado || !lote.some((item) => item.analise)} onClick={() => void importarLote()}>
-                  Importar {lote.filter((item) => item.analise).length} GLB(s)
+                  Importar {lote.filter((item) => item.analise).length} modelo(s)
                 </button>
                 <button type="button" className="secundario" disabled={ocupado} onClick={() => { setLote([]); setAviso(''); }}>
                   Limpar lote
@@ -819,7 +840,7 @@ export default function BibliotecaModelos3D() {
           )}
           {analise && arquivo && (
             <div className="gm-modelos-relatorio">
-              <strong>Análise de {arquivo.name}</strong>
+              <strong>Análise de {nomeOriginal || arquivo.name}</strong>
               <p>
                 {formatarMB(analise.bytes)} · {analise.triangulos.toLocaleString('pt-BR')}{' '}
                 triângulos · {analise.texturas} texturas · {analise.animacoes} animações ·{' '}
