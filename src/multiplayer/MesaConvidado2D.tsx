@@ -51,6 +51,7 @@ import './MesaConvidado2DParity.css';
 import '../mesa3d/mesaEspelhada.css';
 import ConteudoJanela from '../lib/ConteudoJanela';
 import '../mesaResponsiva.css';
+import '../lib/galeriaAdaptavel.css';
 
 type Painel = 'ficha' | 'inventario' | 'dados' | 'chat' | 'diario' | 'combate' | 'musica' | 'clima';
 type GrupoDireita = 'sessao' | 'apoio' | 'ambiente';
@@ -693,13 +694,14 @@ export default function MesaConvidado2D(props: Props) {
       </header>
       <aside
         id="pm-jogo-galeria"
-        className="galeria-personagens pm-jogo-personagens"
+        className="galeria-personagens pm-jogo-personagens pm-galeria-adaptavel"
+        style={{'--pm-grupo-total':Math.max(1,grupo.length)} as CSSProperties}
         aria-label="Fichas do grupo de jogadores"
       >
         <span className="galeria-titulo">
           GRUPO <strong>{grupo.length}</strong>
         </span>
-        <div className="galeria-rolagem">
+        <div className="galeria-rolagem" tabIndex={0} role="region" aria-label="Retratos do grupo">
           {grupo.map((personagem) => {
             const participante = participantePorPersonagem.get(personagem.id);
             const proprio = personagem.id === meuPersonagem;

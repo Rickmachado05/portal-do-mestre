@@ -205,6 +205,7 @@ import { resolverAtalhoVisual } from '../lib/atalhosVisuais';
 import '../App.css';
 import './Mesa3DPrototipo.css';
 import './visualizadorEmbutido.css';
+import '../lib/galeriaAdaptavel.css';
 
 const campanhaId = resolverCampanhaId(new URLSearchParams(window.location.search).get('campanha'));
 const buscarCampanha = () => carregarMesaCompartilhada(campanhaId);
@@ -5524,13 +5525,14 @@ export default function Mesa3DPrototipo() {
             ))}
         </nav>
         <aside
-          className="galeria-personagens m3d-galeria"
+          className="galeria-personagens m3d-galeria pm-galeria-adaptavel pm-galeria-com-adicionar"
+          style={{'--pm-grupo-total':Math.max(1,estado.unidades.filter(u=>u.tipo==='jogador').length)} as CSSProperties}
           aria-label="Fichas do grupo de jogadores"
         >
           <span className="galeria-titulo">
             GRUPO <strong>{estado.unidades.filter((u) => u.tipo === 'jogador').length}</strong>
           </span>
-          <div className="galeria-rolagem">
+          <div className="galeria-rolagem" tabIndex={0} role="region" aria-label="Retratos do grupo">
             {estado.unidades
               .filter((u) => u.tipo === 'jogador')
               .map((u) => (

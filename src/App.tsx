@@ -211,6 +211,7 @@ import './hexatombe/AcoesDaFicha.css';
 import './impeto/portalA01.css';
 import ConteudoJanela from './lib/ConteudoJanela';
 import './mesaResponsiva.css';
+import './lib/galeriaAdaptavel.css';
 import InventarioMesa from './hexatombe/InventarioMesa';
 import {
   adicionarItemInventario,
@@ -5298,11 +5299,12 @@ function App() {
         </div>
       )}
 
-      <aside className="galeria-personagens" aria-label="Fichas do grupo de jogadores">
+      <aside className="galeria-personagens pm-galeria-adaptavel pm-galeria-com-adicionar" aria-label="Fichas do grupo de jogadores"
+        style={{'--pm-grupo-total':Math.max(1,campanha.unidades.filter(u=>u.tipo==='jogador').length)} as CSSProperties}>
         <span className="galeria-titulo">
           GRUPO <strong>{campanha.unidades.filter((u) => u.tipo === 'jogador').length}</strong>
         </span>
-        <div className="galeria-rolagem">
+        <div className="galeria-rolagem" tabIndex={0} role="region" aria-label="Retratos do grupo">
           {campanha.unidades
             .filter((u) => u.tipo === 'jogador')
             .map((u) => (

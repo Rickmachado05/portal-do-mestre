@@ -1,0 +1,57 @@
+/* Retratos adaptados ao número real de jogadores e à altura disponível.
+   A largura do dock não muda: os atalhos e a área segura do mapa permanecem no lugar. */
+:is(.mesa-app,.pm-jogo) .galeria-personagens.pm-galeria-adaptavel{
+  --pm-galeria-reserva:0px;
+  --pm-galeria-gap:5px;
+  --pm-galeria-cartao-max:128px;
+  --pm-galeria-largura-max:98px;
+  min-height:0;overflow:visible;gap:0;
+}
+:is(.mesa-app,.pm-jogo) .galeria-personagens.pm-galeria-com-adicionar{--pm-galeria-reserva:33px}
+:is(.mesa-app,.pm-jogo) .galeria-personagens.pm-galeria-adaptavel>.galeria-titulo{
+  flex:none;margin-bottom:6px;white-space:nowrap
+}
+:is(.mesa-app,.pm-jogo) .galeria-personagens.pm-galeria-adaptavel>.galeria-rolagem{
+  box-sizing:border-box;flex:1 1 0;min-height:0;min-width:0;
+  container-type:size;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+  gap:var(--pm-galeria-gap);padding:2px 0 4px;
+  overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#ad916a transparent;
+  overscroll-behavior:contain;touch-action:pan-y;
+}
+:is(.mesa-app,.pm-jogo) .galeria-personagens.pm-galeria-adaptavel .cartao-retrato{
+  /* 100cqh = altura interna da galeria, não do monitor. Reservamos espaço ao botão de inclusão. */
+  --pm-cartao-altura:clamp(72px,calc((100cqh - var(--pm-galeria-reserva) - var(--pm-galeria-gap) * var(--pm-grupo-total))/var(--pm-grupo-total)),var(--pm-galeria-cartao-max));
+  flex:0 0 var(--pm-cartao-altura);
+  height:var(--pm-cartao-altura);min-height:0;max-height:var(--pm-galeria-cartao-max);
+  width:min(100%,var(--pm-galeria-largura-max),max(60px,calc(var(--pm-cartao-altura) - 14px)));
+  min-width:0;box-sizing:border-box;padding:2px 2px 0;gap:0;
+  overflow:hidden;transform:none;
+}
+:is(.mesa-app,.pm-jogo) .galeria-personagens.pm-galeria-adaptavel .cartao-retrato>.borda-retrato{
+  flex:1 1 0;min-height:0;width:100%;height:auto;box-sizing:border-box;
+}
+:is(.mesa-app,.pm-jogo) .galeria-personagens.pm-galeria-adaptavel .cartao-retrato>.cartao-nome{
+  flex:0 0 auto;box-sizing:border-box;max-width:100%;margin-top:0;padding:2px 1px;
+  font-size:clamp(8px,calc(var(--pm-cartao-altura)*.085),10px);line-height:1.2;
+}
+:is(.mesa-app,.pm-jogo) .galeria-personagens.pm-galeria-adaptavel .cartao-retrato>.cartao-status{
+  flex:0 0 auto;min-height:14px;box-sizing:border-box;max-width:100%;width:100%;
+  justify-content:center;gap:3px;padding:2px 0;font-size:9px;line-height:1.1;white-space:normal;overflow-wrap:anywhere;
+}
+:is(.mesa-app,.pm-jogo) .galeria-personagens.pm-galeria-adaptavel .cartao-status i{flex:0 0 4px;width:4px;height:4px}
+:is(.mesa-app,.pm-jogo) .galeria-personagens.pm-galeria-adaptavel .retrato-inicial{font-size:clamp(16px,calc(var(--pm-cartao-altura)*.36),36px)}
+:is(.mesa-app,.pm-jogo) .galeria-personagens.pm-galeria-adaptavel .retrato-inicial small{font-size:10px;margin-top:0}
+:is(.mesa-app,.pm-jogo) .galeria-personagens.pm-galeria-adaptavel .adicionar-retrato{
+  flex:0 0 28px;height:28px;width:min(100%,var(--pm-galeria-largura-max));min-height:28px;box-sizing:border-box;font-size:16px
+}
+:is(.mesa-app,.pm-jogo) .galeria-personagens.pm-galeria-adaptavel :is(.cartao-retrato,.adicionar-retrato,.galeria-rolagem):focus-visible{outline:2px solid #d4ae7c;outline-offset:-2px}
+@media(max-width:900px),(max-height:650px){
+  :is(.mesa-app,.pm-jogo) .galeria-personagens.pm-galeria-adaptavel{
+    --pm-galeria-gap:4px;--pm-galeria-cartao-max:104px;--pm-galeria-largura-max:72px
+  }
+}
+@media(max-width:620px){
+  :is(.mesa-app,.pm-jogo) .galeria-personagens.pm-galeria-adaptavel{
+    --pm-galeria-largura-max:65px;--pm-galeria-cartao-max:92px
+  }
+}
