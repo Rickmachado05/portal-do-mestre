@@ -246,6 +246,7 @@ export default function MesaConvidado3D({
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.65));
       renderer.domElement.className = 'm3d-canvas';
+      renderer.domElement.tabIndex = -1;
       renderer.domElement.setAttribute('aria-label', 'Mesma cena 3D compartilhada com o mestre');
       renderer.domElement.style.width = '100%';
       renderer.domElement.style.height = '100%';
@@ -420,7 +421,7 @@ export default function MesaConvidado3D({
         const mascara = dados.visibilidade === 'individual' ? (dados.mascara3D ?? null) : null;
         const poligono = dados.visibilidade === 'individual' ? dados.poligono3D : undefined;
         // Dia/tarde/noite não precisa reconstruir objetos, piso ou texturas.
-        const chaveCenario = JSON.stringify({ ...novoCenario, periodoDia: undefined });
+        const chaveCenario = JSON.stringify({ ...novoCenario, periodoDia: undefined, miniaturas: undefined });
         const mudouCenario = chaveCenario !== ultimaConfiguracao;
         if (mudouCenario) {
           ultimaConfiguracao = chaveCenario;
@@ -805,6 +806,7 @@ export default function MesaConvidado3D({
         const modo = cameraRef.current;
         if (e.button !== 0 && e.button !== 1 && e.button !== 2) return;
         e.preventDefault();
+        renderer.domElement.focus({preventScroll:true});
         let acao: Ponteiro3D['acao'] = 'nenhuma';
         if (
           desenhoRef.current.ativo &&
