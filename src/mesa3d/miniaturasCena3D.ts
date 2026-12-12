@@ -23,6 +23,8 @@ export type InstanciaMiniatura3D = {
   animacaoModo?: ModoAnimacaoMiniatura;
   animacaoIndice?: number;
   animacaoVelocidade?: number;
+  animacaoPausada?: boolean;
+  animacaoRevisao?: number;
 };
 const numero = (x: unknown, p: number, min: number, max: number) =>
   typeof x === 'number' && Number.isFinite(x) ? Math.max(min, Math.min(max, x)) : p;
@@ -63,6 +65,8 @@ export function normalizarMiniaturasCena3D(
       animacaoModo: normalizarModoAnimacaoMiniatura(v.animacaoModo),
       animacaoIndice: normalizarIndiceAnimacao(v.animacaoIndice),
       animacaoVelocidade: normalizarVelocidadeAnimacao(v.animacaoVelocidade),
+      ...(v.animacaoPausada === true ? { animacaoPausada: true } : {}),
+      ...(typeof v.animacaoRevisao === 'number' && Number.isSafeInteger(v.animacaoRevisao) && v.animacaoRevisao >= 0 ? { animacaoRevisao: v.animacaoRevisao } : {}),
     });
   }
   const contagem = new Map<string, number>();
@@ -109,7 +113,7 @@ export function vincularModeloAoPersonagem3D(
             nome: nomeModelo.slice(0, 70),
             oculto: false,
             ...(m.modeloId !== modeloId
-              ? { animacaoModo: 'automatico' as const, animacaoIndice: 0 }
+              ? { animacaoModo: 'automatico' as const, animacaoIndice: 0, animacaoPausada: false, animacaoRevisao: 0 }
               : {}),
           }
         : m,
@@ -211,6 +215,25 @@ export function definirVisibilidadeMiniaturas3D(lista: readonly InstanciaMiniatu
     if (!escolhidas.has(m.id) || Boolean(m.oculto) === oculto) return m;
     alteradas++;
     return {...m,oculto};
+  });
+  return {miniaturas,alteradas};
+}
+
+export type ComandoAnimacaoMiniatura3D = 'pausar' | 'continuar' | 'reiniciar';
+/** Comandos preservam o clipe e a velocidade escolhidos por cada miniatura. */
+export function controlarAnimacoesMiniaturas3D(lista: readonly InstanciaMiniatura3D[], ids: readonly string[], comando: ComandoAnimacaoMiniatura3D) {
+  const escolhidas = new Set(ids);
+  let alteradas = 0;
+  const miniaturas = lista.map(m => {
+    if (!escolhidas.has(m.id) || m.animacaoModo === 'desligado') return m;
+    if (comando === 'reiniciar') {
+      alteradas++;
+      return {...m,animacaoPausada:false,animacaoRevisao:((m.animacaoRevisao ?? 0)+1)%Number.MAX_SAFE_INTEGER};
+    }
+    const pausada = comando === 'pausar';
+    if (Boolean(m.animacaoPausada) === pausada) return m;
+    alteradas++;
+    return {...m,animacaoPausada:pausada};
   });
   return {miniaturas,alteradas};
 }
