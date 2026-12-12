@@ -118,3 +118,36 @@ export function desvincularMiniatura3D(
   const { personagemId: _, ...livre } = instancia;
   return { ...livre, x: posicao.x, z: posicao.z };
 }
+
+export type EdicaoColetivaMiniaturas3D = {
+  dx: number; dz: number; deltaAltura: number; fatorEscala: number; graus: number;
+};
+/** Transformações relativas; cada objeto conserva sua identidade e vínculo.
+ * O lote é rejeitado integralmente se ultrapassar os limites, sem deformar a disposição. */
+export function editarMiniaturasEmLote3D(
+  lista: readonly InstanciaMiniatura3D[], ids: readonly string[],
+  edicao: EdicaoColetivaMiniaturas3D, limiteX: number, limiteZ: number,
+): { miniaturas: InstanciaMiniatura3D[]; alteradas: number; vinculadas: number } {
+  const { dx, dz, deltaAltura, fatorEscala, graus } = edicao;
+  if (![dx,dz,deltaAltura,fatorEscala,graus,limiteX,limiteZ].every(Number.isFinite) ||
+      fatorEscala <= 0 || limiteX <= 0 || limiteZ <= 0) throw Error('Informe valores válidos.');
+  const escolhidas = new Set(ids);
+  let alteradas = 0, vinculadas = 0;
+  const miniaturas = lista.map(m => {
+    if (!escolhidas.has(m.id)) return m;
+    if (m.personagemId && (dx || dz)) vinculadas++;
+    const x = m.personagemId ? m.x : m.x + dx;
+    const z = m.personagemId ? m.z : m.z + dz;
+    const altura = m.altura + deltaAltura;
+    const escala = m.escala * fatorEscala;
+    const rotacao = graus ? ((m.rotacao + graus * Math.PI / 180 + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI : m.rotacao;
+    if ((!m.personagemId && (Math.abs(x) > limiteX || Math.abs(z) > limiteZ)) ||
+      altura < 0 || altura > 25 || escala < 0.1 - 1e-10 || escala > 8 + 1e-10)
+      throw Error('A transformação ultrapassa os limites de “' + m.nome + '”. Nenhuma miniatura foi alterada.');
+    const escalaFinal = Math.max(0.1,Math.min(8,escala));
+    if (x === m.x && z === m.z && altura === m.altura && escalaFinal === m.escala && rotacao === m.rotacao) return m;
+    alteradas++;
+    return {...m,x,z,altura,escala:escalaFinal,rotacao};
+  });
+  return {miniaturas,alteradas,vinculadas};
+}
