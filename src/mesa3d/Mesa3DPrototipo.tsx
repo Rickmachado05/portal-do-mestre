@@ -198,7 +198,8 @@ import {
   type InstanciaMiniatura3D,
 } from './miniaturasCena3D';
 import PreviewMiniatura3D from './PreviewMiniatura3D';
-import { miniaturaComAcaoVisual, planejarAcaoVisual, teclaAcaoVisual } from '../lib/acoesVisuais';
+import { miniaturaComAcaoVisual, planejarAcaoVisual } from '../lib/acoesVisuais';
+import { resolverAtalhoVisual } from '../lib/atalhosVisuais';
 import '../App.css';
 import './Mesa3DPrototipo.css';
 import './visualizadorEmbutido.css';
@@ -1427,8 +1428,8 @@ export default function Mesa3DPrototipo() {
     const idsExplicitos = idsAcaoMiniaturas.filter(id => lista.some(m => m.id === id));
     const idsRotacao = vinculada ? [vinculada.id] : idsExplicitos;
     // Ação visual única no token compartilhado; a skin e o GLB usam seus próprios vínculos.
-    const tecla = teclaAcaoVisual(ev.code);
-    if (!ev.shiftKey && tecla && !modoLoteMiniaturas) {
+    const tecla = resolverAtalhoVisual(ev);
+    if (tecla && !modoLoteMiniaturas) {
       const alvo = vinculada ?? (!token && idsExplicitos.length === 1 ? lista.find(m=>m.id===idsExplicitos[0]) : undefined);
       const personagemId = token ?? alvo?.personagemId;
       if (personagemId) {
@@ -9229,8 +9230,8 @@ export default function Mesa3DPrototipo() {
                               </div>
                             )}
                             <section className="m3d-mini-editor-bloco" aria-label="Atalhos de animação experimentais">
-                              <span className="m3d-mini-editor-titulo">ATALHOS MANUAIS · TESTE</span>
-                              {(['1','2'] as const).map(tecla=><label key={tecla}>Tecla {tecla}
+                              <span className="m3d-mini-editor-titulo">AÇÕES VISUAIS</span>
+                              {(['1','2'] as const).map(tecla=><label key={tecla}>Ação visual {tecla}
                                 <select value={miniaturaSelecionada.atalhosAnimacao?.[tecla] === undefined ? '' : String(miniaturaSelecionada.atalhosAnimacao[tecla])}
                                   onChange={e=>{
                                     const valor = e.target.value;
@@ -9245,7 +9246,7 @@ export default function Mesa3DPrototipo() {
                                   {nomesAnimacoesSelecionadas.map((nome,i)=><option key={i} value={i}>{nome}</option>)}
                                 </select>
                               </label>)}
-                              <small className="m3d-mini-visibilidade-ajuda">Selecione o personagem no mapa e pressione 1 ou 2; 0 retorna ao padrão. Ações sincronizadas com skins 2D, sem automação de combate. Teste local do mestre.</small>
+                              <small className="m3d-mini-visibilidade-ajuda">Selecione o personagem e use os atalhos definidos em Apoio › Atalhos. Ações sincronizadas com skins 2D, sem automação de combate.</small>
                             </section>
                             <p className="m3d-mini-muted">
                               {nomesAnimacoesSelecionadas.length
