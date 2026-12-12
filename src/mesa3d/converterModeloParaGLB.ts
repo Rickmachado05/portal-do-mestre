@@ -43,7 +43,12 @@ export async function converterModeloParaGLB(
   gerenciador.setURLModifier((url) => {
     if (url.startsWith('data:')) return url;
     if (url.startsWith('blob:')) { urls.add(url); return url; }
-    const f = buscarAnexo(url);
+    let f: File;
+    try { f = buscarAnexo(url); }
+    catch (e) {
+      erros.push(e instanceof Error ? e.message : nomeBase(url));
+      throw e;
+    }
     const existente = recursos.get(f);
     if (existente) return existente;
     const criado = URL.createObjectURL(f);
@@ -81,13 +86,14 @@ export async function converterModeloParaGLB(
           const mtl = buscarAnexo(bibliotecas[0]);
           const materiaisOBJ = new MTLLoader(gerenciador).parse(await mtl.text(), '');
           loader.setMaterials(materiaisOBJ);
+          avisos.push('OBJ/MTL: materiais legados são adaptados para PBR; confira as texturas e a orientação na prévia.');
         } else avisos.push('OBJ sem MTL: somente geometria e cores de vértice disponíveis; não inclui animações.');
         modelo = loader.parse(texto);
       } else {
         const geometria = new STLLoader(gerenciador).parse(await arquivo.arrayBuffer());
         const mat = new THREE.MeshStandardMaterial({ color: 0xb6b6b6, roughness: 0.8, vertexColors: geometria.hasAttribute('color') });
         modelo = new THREE.Mesh(geometria, mat);
-        avisos.push('STL: formato de geometria, sem texturas ou animações.');
+        avisos.push('STL: formato de geometria, sem texturas ou animações. Confira a orientação e a escala na prévia.');
       }
     } finally {
       gerenciador.itemEnd(barreira);
@@ -104,6 +110,9 @@ export async function converterModeloParaGLB(
       for (const mat of Array.isArray(obj.material) ? obj.material : [obj.material]) coletarMaterial(mat);
     });
     if (!triangulos || triangulos > 1_000_000) throw Error('Geometria ausente ou acima de 1 milhão de triângulos.');
+    if ([...materiais].some(m => 'alphaMap' in m && m.alphaMap)) {
+      avisos.push('Mapas de opacidade separados podem não ser preservados na conversão; prefira GLB se a transparência for essencial.');
+    }
     const adaptados = new Map<THREE.Material, THREE.Material>();
     const adaptar = (mat: THREE.Material): THREE.Material => {
       const anterior = adaptados.get(mat);
@@ -127,6 +136,7 @@ export async function converterModeloParaGLB(
       if (obj instanceof THREE.Mesh) obj.material = Array.isArray(obj.material) ? obj.material.map(adaptar) : adaptar(obj.material);
     });
     modelo.updateMatrixWorld(true);
+    avisos.push('Texturas acima de 4096 px podem ser redimensionadas durante a conversão.');
     const buffer = await new GLTFExporter().parseAsync(modelo, { binary: true, animations: modelo.animations, onlyVisible: false, maxTextureSize: 4096 });
     if (!(buffer instanceof ArrayBuffer)) throw Error('Falha ao gerar GLB.');
     if (buffer.byteLength > limite) throw Error('GLB convertido excede o limite. Reduza a geometria ou a resolução das texturas.');
