@@ -3399,3 +3399,38 @@ a {
 .m3d-miniaturas-panel .m3d-mini-lista-cena .m3d-mini-list-thumb {width:38px;height:38px;flex:0 0 38px;}
 .m3d-miniaturas-panel .m3d-mini-lista-cena .m3d-mini-list-item {padding:6px 8px;}
 .m3d-miniaturas-panel .m3d-mini-remover-cena button.m3d-delete {background:#382229!important;border:1px solid #a2696b!important;color:#ffd2d0!important;border-radius:7px;padding:8px;cursor:pointer;}
+
+/* Acabamento unificado dos controles nativos no painel de miniaturas. */
+.m3d-miniaturas-panel {color-scheme:dark;}
+.m3d-miniaturas-panel :is(input:not([type]),input[type='text'],input[type='number'],input[type='search'],select) {
+  color-scheme:dark;
+  background:#101923!important;color:#f0dfc4!important;
+  border:1px solid #6c5e49!important;border-radius:7px;
+  padding:7px 9px;min-height:32px;font-size:12px;
+  width:100%;box-sizing:border-box;
+}
+.m3d-miniaturas-panel select option {background:#18242e;color:#f0dfc4;}
+.m3d-miniaturas-panel :is(input,select):focus-visible {outline:2px solid #c9a577;outline-offset:1px;}
+.m3d-miniaturas-panel :is(input,select):disabled {opacity:.55;cursor:not-allowed;}
+.m3d-miniaturas-panel input[type='range'] {accent-color:#c9a577;background:transparent;padding:0;cursor:pointer;min-height:24px;}
+.m3d-miniaturas-panel input[type='checkbox'] {accent-color:#c9a577;}
+.m3d-miniaturas-panel .m3d-mini-acoes-cena .m3d-mini-details {
+  background:#19232d;border-color:#675944;padding:0;overflow:hidden;
+}
+.m3d-miniaturas-panel .m3d-mini-acoes-cena .m3d-mini-details > summary {
+  padding:10px 9px;background:#202b35;color:#eedbbd;
+  list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;
+  font-size:11px;
+}
+.m3d-miniaturas-panel .m3d-mini-acoes-cena .m3d-mini-details > summary::-webkit-details-marker {display:none;}
+.m3d-miniaturas-panel .m3d-mini-acoes-cena .m3d-mini-details > summary::after {content:'▸';color:#c9a577;flex:none;}
+.m3d-miniaturas-panel .m3d-mini-acoes-cena .m3d-mini-details[open] > summary {border-bottom:1px solid #675944;}
+.m3d-miniaturas-panel .m3d-mini-acoes-cena .m3d-mini-details[open] > summary::after {content:'▾';}
+.m3d-miniaturas-panel .m3d-mini-acoes-cena .m3d-mini-details > :not(summary) {margin:8px;}
+.m3d-mini-editor-bloco {display:grid;gap:8px;padding:9px;background:#111b25;border:1px solid #4e5357;border-radius:7px;min-width:0;}
+.m3d-mini-editor-titulo {color:#d6b787;font-size:10px;letter-spacing:.06em;font-weight:700;}
+.m3d-miniaturas-panel .m3d-mini-editor-bloco label {margin:0;font-size:11px;color:#d8c8ae;min-width:0;}
+.m3d-mini-editor-ajuda {margin:0;font-size:10px;line-height:1.5;color:#aebbc5;}
+.m3d-mini-editor-rotacao {display:flex;justify-content:space-between;align-items:center;gap:8px;}
+.m3d-mini-editor-rotacao strong {color:#e5c38d;font-variant-numeric:tabular-nums;}
+.m3d-miniaturas-panel .m3d-mini-acoes-cena .m3d-mini-remover-cena > button {width:calc(100% - 16px);}
