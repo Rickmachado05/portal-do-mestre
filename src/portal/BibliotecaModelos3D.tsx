@@ -1,7 +1,8 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { listarCampanhas } from '../hexatombe/campaignLibrary';
 import {
   listarMiniaturas3D,
+  chaveImagemMiniatura3D,
   CATEGORIAS_MINIATURAS_3D,
   atualizarOrganizacaoMiniaturas3D,
   filtrarMiniaturas3D,
@@ -22,6 +23,7 @@ import {
   type AnaliseMiniatura3D,
 } from '../lib/bibliotecaMiniaturas3D';
 import { urlVoltarMesa3D } from '../lib/navegacaoBibliotecaMiniaturas';
+import { carregarArquivos } from '../lib/storage';
 import './BibliotecaModelos3D.css';
 
 // O visualizador WebGL é carregado apenas quando o mestre escolhe um modelo.
@@ -49,6 +51,39 @@ export default function BibliotecaModelos3D() {
     { arquivo: File; analise?: AnaliseMiniatura3D; erro?: string }[]
   >([]);
   const [ocupado, setOcupado] = useState(false);
+  const [imagens, setImagens] = useState<Record<string, string>>({});
+  const [imagensProntas, setImagensProntas] = useState(false);
+  const [revisaoImagens, setRevisaoImagens] = useState(0);
+  const [modoGrade, setModoGrade] = useState(false);
+  const [gerandoImagens, setGerandoImagens] = useState(false);
+  const cancelarImagens = useRef(false);
+  const vivo = useRef(true);
+  const idsImagens = JSON.stringify(modelos.map((m) => m.id));
+  useEffect(() => {
+    vivo.current = true;
+    return () => { vivo.current = false; cancelarImagens.current = true; };
+  }, []);
+  useEffect(() => {
+    let ativo = true;
+    const urls: string[] = [];
+    const ids: string[] = JSON.parse(idsImagens);
+    setImagensProntas(false);
+    void carregarArquivos(ids.map(chaveImagemMiniatura3D)).then((blobs) => {
+      if (!ativo) return;
+      const resultado: Record<string, string> = {};
+      blobs.forEach((blob, i) => {
+        if (!blob || !blob.type.startsWith('image/')) return;
+        const url = URL.createObjectURL(blob);
+        urls.push(url);
+        resultado[ids[i]] = url;
+      });
+      setImagens(resultado);
+      setImagensProntas(true);
+    }).catch(() => {
+      if (ativo) { setImagens({}); setImagensProntas(true); }
+    });
+    return () => { ativo = false; urls.forEach((url) => URL.revokeObjectURL(url)); };
+  }, [idsImagens, revisaoImagens]);
   const [aviso, setAviso] = useState('');
   const [editarNome, setEditarNome] = useState(false);
   const [nome, setNome] = useState('');
@@ -110,6 +145,27 @@ export default function BibliotecaModelos3D() {
   const total = modelos.reduce((n, m) => n + m.bytes, 0);
   const mostrarErro = (e: unknown) =>
     setAviso(e instanceof Error ? e.message : 'A operação não foi concluída.');
+  const gerarImagens = async (ids: string[]) => {
+    if (ocupado || !ids.length) return;
+    setOcupado(true);
+    setGerandoImagens(true);
+    cancelarImagens.current = false;
+    try {
+      const { gerarMiniaturasBiblioteca3D } = await import('../mesa3d/gerarMiniaturasBiblioteca3D');
+      const resultado = await gerarMiniaturasBiblioteca3D(ids, (indice, total, id) => {
+        if (vivo.current) setAviso(`Gerando miniatura ${indice}/${total}: ${modelos.find(m => m.id === id)?.nome || id}`);
+      }, () => cancelarImagens.current || !vivo.current);
+      if (!vivo.current) return;
+      setAviso(`${resultado.geradas} imagem(ns) salva(s).${cancelarImagens.current ? ' Geração interrompida.' : ''}${resultado.falhas.length ? ' Falhas: ' + resultado.falhas.length + ' — ' + resultado.falhas[0] : ''}`);
+    } catch (e) { if (vivo.current) mostrarErro(e); }
+    finally {
+      if (vivo.current) {
+        setRevisaoImagens((v) => v + 1);
+        setGerandoImagens(false);
+        setOcupado(false);
+      }
+    }
+  };
   const organizar = (ids: readonly string[], dados: Parameters<typeof atualizarOrganizacaoMiniaturas3D>[1]) => {
     if (ocupado) return;
     try {
@@ -484,7 +540,15 @@ export default function BibliotecaModelos3D() {
                 </button>
               </div>
             )}
-            <div className="gm-modelos-lista">
+            <div className="gm-modelos-multiselect" aria-label="Visualização dos modelos">
+              <button type="button" aria-pressed={!modoGrade} className={!modoGrade ? 'ativo' : ''} onClick={() => setModoGrade(false)}>Lista</button>
+              <button type="button" aria-pressed={modoGrade} className={modoGrade ? 'ativo' : ''} onClick={() => setModoGrade(true)}>Galeria</button>
+              <button type="button" disabled={ocupado || !imagensProntas || !modelos.some(m => !imagens[m.id])}
+                onClick={() => void gerarImagens(modelos.filter(m => !imagens[m.id]).map(m => m.id))}>Gerar miniaturas faltantes</button>
+              {gerandoImagens && <button type="button" onClick={() => { cancelarImagens.current = true; }}>Interromper geração</button>}
+            </div>
+            <p className="gm-modelos-dica">{Object.keys(imagens).length}/{modelos.length} miniaturas estáticas salvas no navegador.</p>
+            <div className={`gm-modelos-lista ${modoGrade ? 'gm-modelos-grade' : ''}`}>
               {modelosFiltrados.map((m) => (
                 <div
                   key={m.id}
@@ -513,8 +577,8 @@ export default function BibliotecaModelos3D() {
                       setAviso('');
                     }}
                   >
-                    <span aria-hidden="true" className="gm-modelos-icone">
-                      ♟
+                    <span aria-hidden="true" className={`gm-modelos-icone ${imagens[m.id] ? 'gm-modelos-thumb' : ''}`}>
+                      {imagens[m.id] ? <img src={imagens[m.id]} alt="" loading="lazy" decoding="async" /> : '♟'}
                     </span>
                     <span>
                       <strong>{m.favorito ? '★ ' : ''}{m.nome}</strong>
@@ -549,11 +613,16 @@ export default function BibliotecaModelos3D() {
                   </div>
                   <span className="gm-modelos-tipo">{modelo.classificacao || 'GLB'}</span>
                 </div>
-                <Suspense
-                  fallback={<p className="gm-modelos-vazio">Preparando pré-visualização...</p>}
-                >
-                  <PreviewMiniatura3D key={modelo.id} modeloId={modelo.id} />
-                </Suspense>
+                {gerandoImagens ? <p className="gm-modelos-vazio">Prévia pausada durante a geração de imagens.</p> : (
+                  <Suspense fallback={<p className="gm-modelos-vazio">Preparando pré-visualização...</p>}>
+                    <PreviewMiniatura3D key={modelo.id} modeloId={modelo.id} />
+                  </Suspense>
+                )}
+                <div className="gm-modelos-multiselect">
+                  <button type="button" disabled={ocupado} onClick={() => void gerarImagens([modelo.id])}>
+                    {imagens[modelo.id] ? 'Atualizar miniatura' : 'Gerar miniatura deste modelo'}
+                  </button>
+                </div>
                 <p className="gm-modelos-dica">
                   Arraste sobre a miniatura para girá-la. O modelo não será modificado.
                 </p>
