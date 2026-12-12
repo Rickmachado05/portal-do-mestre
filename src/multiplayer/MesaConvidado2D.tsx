@@ -759,7 +759,11 @@ export default function MesaConvidado2D(props: Props) {
         className="pm-jogo-tabuleiro"
         ref={tabuleiroRef}
         aria-label="Cenário compartilhado"
-        onPointerDownCapture={iniciarDesenho}
+        tabIndex={-1}
+        onPointerDownCapture={e=>{
+          if(e.button===0 && !(e.target instanceof Element && e.target.closest('button,input,textarea,select,[contenteditable="true"],[role="textbox"],a'))) e.currentTarget.focus({preventScroll:true});
+          iniciarDesenho(e);
+        }}
         onPointerMoveCapture={moverDesenho}
         onPointerUpCapture={terminarDesenho}
         onPointerCancelCapture={terminarDesenho}
