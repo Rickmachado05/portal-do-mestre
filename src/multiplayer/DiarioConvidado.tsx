@@ -1,3 +1,4 @@
+import ConteudoJanela from '../lib/ConteudoJanela';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -255,6 +256,8 @@ export default function DiarioConvidado({
   const [busca, setBusca] = useState('');
   const [pastaId, setPastaId] = useState('');
   const [abertoId, setAbertoId] = useState('');
+  const [expandido,setExpandido]=useState(false);
+  useEffect(()=>{setExpandido(false);},[abertoId]);
   const lista = useMemo(() => {
     const texto = busca.trim().toLocaleLowerCase('pt-BR');
     return paginas
@@ -452,7 +455,7 @@ export default function DiarioConvidado({
             }}
           >
             <section
-              className="pm-bib-documento pm-jogo-diario-documento"
+              className={`pm-bib-documento pm-jogo-diario-documento ${expandido?'pm-bib-expandido':''}`}
               role="dialog"
               aria-modal="true"
               aria-label={`Documento: ${ativa.titulo}`}
@@ -460,6 +463,8 @@ export default function DiarioConvidado({
               <div className="pm-bib-documento-barra">
                 <span>{tipoIcone(ativa.tipo)}</span>
                 <strong>{ativa.titulo || 'Sem título'}</strong>
+                <button type="button" aria-pressed={expandido} aria-label={expandido?'Restaurar tamanho':'Expandir documento'}
+                  title={expandido?'Restaurar tamanho':'Expandir documento'} onClick={()=>setExpandido(v=>!v)}>{expandido?'❐':'□'}</button>
                 <button
                   type="button"
                   title="Fechar documento"
@@ -487,7 +492,7 @@ export default function DiarioConvidado({
                   </button>
                 )}
               </div>
-              <div className="pm-bib-documento-conteudo">
+              <ConteudoJanela className="pm-bib-documento-conteudo" titulo={ativa.titulo} key={`${ativa.id}-${modoExterno}`}>
                 {modoExterno === 'editar' &&
                 ativa.permissao === 'editar' &&
                 ativa.origem === 'personagem' ? (
@@ -548,7 +553,7 @@ export default function DiarioConvidado({
                     <small>Atualizado em {dataPt(ativa.atualizadaEm)}</small>
                   </div>
                 )}
-              </div>
+              </ConteudoJanela>
               <div className="pm-bib-documento-rodape">
                 <span>
                   {ativa.proprietario || 'Mestre'} ·{' '}

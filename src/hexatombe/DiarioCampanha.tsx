@@ -1,3 +1,4 @@
+import ConteudoJanela from '../lib/ConteudoJanela';
 import {
   useEffect,
   useMemo,
@@ -219,6 +220,8 @@ export default function DiarioCampanha({
   const [excluirId, setExcluirId] = useState('');
   const [aviso, setAviso] = useState('');
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
+  const [expandidaId,setExpandidaId]=useState('');
+  const expandida=Boolean(ativaId && expandidaId===ativaId);
   const drag = useRef<{ id: number; x: number; y: number; mouseX: number; mouseY: number } | null>(
     null,
   );
@@ -413,7 +416,7 @@ export default function DiarioCampanha({
     editar({ compartilhadoCom: novas });
   }
   function iniciarArrasto(e: ReactPointerEvent<HTMLDivElement>) {
-    if (e.button !== 0 || (e.target as HTMLElement).closest('button')) return;
+    if (expandida || e.button !== 0 || (e.target as HTMLElement).closest('button')) return;
     const janela = e.currentTarget.parentElement?.getBoundingClientRect();
     if (!janela) return;
     drag.current = {
@@ -666,10 +669,14 @@ export default function DiarioCampanha({
       {mostrarModal &&
         createPortal(
           <section
-            className="pm-bib-documento"
+            className={`pm-bib-documento ${expandida?'pm-bib-expandido':''}`}
             role="dialog"
             aria-label={`Documento ${ativa.titulo}`}
-            style={{ left: modalPos.x, top: modalPos.y }}
+            style={{
+              left: `clamp(8px, ${modalPos.x}px, max(8px, calc(100vw - min(470px, 100vw - 16px) - 8px)))`,
+              top: `clamp(8px, ${modalPos.y}px, max(8px, calc(100dvh - 240px)))`,
+              maxHeight: `min(82dvh, 720px, calc(100dvh - clamp(8px, ${modalPos.y}px, max(8px, calc(100dvh - 240px))) - 8px))`,
+            }}
           >
             <div
               className="pm-bib-documento-barra"
@@ -681,12 +688,16 @@ export default function DiarioCampanha({
               <span>{iconeTipo(ativa.tipo)}</span>
               <strong title={ativa.titulo}>{ativa.titulo || 'Sem título'}</strong>
               <small>ARRASTE PARA MOVER</small>
+              <button type="button" aria-pressed={expandida} aria-label={expandida?'Restaurar tamanho':'Expandir documento'}
+                title={expandida?'Restaurar tamanho':'Expandir documento'}
+                onClick={()=>setExpandidaId(expandida?'':ativa.id)}>{expandida?'❐':'□'}</button>
               <button
                 type="button"
                 title="Fechar documento"
                 aria-label="Fechar documento"
                 onClick={() => {
                   setAtivaId('');
+                  setExpandidaId('');
                   setExcluirId('');
                 }}
               >
@@ -740,7 +751,7 @@ export default function DiarioCampanha({
                 </button>
               )}
             </div>
-            <div className="pm-bib-documento-conteudo" key={`${ativa.id}-${modo}`}>
+            <ConteudoJanela className="pm-bib-documento-conteudo" titulo={ativa.titulo} key={`${ativa.id}-${modo}`}>
               {modo === 'visualizar' && (
                 <div className="pm-bib-leitura">
                   {imagemAtiva && (
@@ -940,7 +951,7 @@ export default function DiarioCampanha({
                   </small>
                 </div>
               )}
-            </div>
+            </ConteudoJanela>
             <div className="pm-bib-documento-rodape">
               <span role={aviso ? 'status' : undefined}>
                 {aviso ||
@@ -971,7 +982,7 @@ export default function DiarioCampanha({
                     </button>
                   </>
                 )}
-                <button type="button" onClick={() => setAtivaId('')}>
+                <button type="button" onClick={() => {setAtivaId('');setExpandidaId('');}}>
                   Fechar
                 </button>
               </div>

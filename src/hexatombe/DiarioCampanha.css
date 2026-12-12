@@ -724,3 +724,54 @@
   color: #aeb6c0;
   line-height: 1.55;
 }
+
+/* Diário: biblioteca em fluxo natural e uma única área de rolagem por documento. */
+.janela-flutuante .pm-bib{max-width:none;min-height:0}
+.janela-flutuante .pm-bib .pm-bib-lista{min-height:0;max-height:none;overflow:visible;padding:2px 0}
+.pm-bib .pm-bib-linha{flex:none}
+.pm-bib .pm-bib-linha .pm-bib-abrir{min-height:44px;padding:6px 7px!important}
+.pm-bib .pm-bib-linha-texto b{white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+.pm-bib .pm-bib-linha-texto small{overflow-wrap:anywhere}
+.pm-bib .pm-bib-linha-opcoes,.pm-bib .pm-bib-linha-excluir{flex:none;min-width:30px;min-height:32px}
+.pm-bib .pm-bib-caminho{flex-wrap:wrap;white-space:normal;overflow:visible}
+.pm-bib .pm-bib-caminho strong{min-width:0;overflow-wrap:anywhere}
+.pm-bib .pm-bib-como,.pm-bib .pm-bib-rodape{flex-wrap:wrap}
+.pm-bib .pm-bib-pesquisa>button{flex:none}
+.pm-bib-documento{min-height:0}
+.pm-bib-documento.pm-bib-expandido:not(.pm-jogo-diario-documento){
+  left:8px!important;top:8px!important;width:calc(100vw - 16px)!important;
+  height:calc(100dvh - 16px)!important;max-height:calc(100dvh - 16px)!important;resize:none
+}
+.pm-bib-documento .pm-bib-documento-barra,.pm-bib-documento .pm-bib-documento-tabs,.pm-bib-documento .pm-bib-documento-rodape{flex:none}
+.pm-bib-documento .pm-bib-documento-barra>button{flex:none;min-width:30px;min-height:28px}
+.pm-bib-documento.pm-bib-expandido .pm-bib-documento-barra{cursor:default}
+.pm-bib-documento .pm-bib-documento-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,88px),1fr));gap:3px}
+.pm-bib-documento .pm-bib-documento-tabs>button{min-width:0;white-space:normal;overflow-wrap:anywhere;min-height:31px;padding:5px!important}
+.pm-bib-documento>.pm-bib-documento-conteudo.pm-conteudo-rolavel{flex:1 1 auto;min-height:0;max-height:none;overflow:auto;scrollbar-width:auto;scrollbar-color:#ad916a #181a22;scrollbar-gutter:stable}
+.pm-bib-documento .pm-bib-conteudo-editavel{max-height:none;overflow:visible;min-height:145px}
+.pm-bib-documento .pm-bib-edicao-acoes,.pm-bib-documento .pm-bib-personagem{flex-wrap:wrap}
+.pm-bib-documento .pm-bib-personagem strong{min-width:60px;white-space:normal;overflow-wrap:anywhere}
+.pm-bib-documento .pm-bib-imagem-editar input,.pm-bib-documento textarea{max-width:100%;min-width:0}
+.pm-bib-documento .pm-bib-edicao textarea{width:100%;box-sizing:border-box;background:#171a20;color:#e9e5dc;border:1px solid #71614e;border-radius:5px;padding:9px;font:inherit;resize:vertical}
+.pm-bib-documento .pm-bib-leitura .pm-bib-texto-rico{font-size:13px;line-height:1.65}
+.pm-bib-documento .pm-bib-texto-rico img{max-width:100%;height:auto}
+.pm-bib-documento.pm-bib-expandido .pm-bib-leitura{max-width:90ch;margin-inline:auto}
+.pm-bib-documento.pm-bib-expandido .pm-bib-imagem-leitura{max-height:none;width:auto;height:auto}
+.pm-bib-documento>.pm-janela-rolagem{
+  flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px;
+  padding:4px 8px;background:#20212a;color:#cbb89f;font-size:11px;border-top:1px solid #665746
+}
+.pm-bib-documento>.pm-janela-rolagem>button{min-height:29px;padding:4px 6px;background:#2d2931;border-color:#7e6a53;color:#efdbbb}
+.pm-bib-documento :is(button,summary,.pm-conteudo-rolavel):focus-visible,.pm-bib button:focus-visible{outline:2px solid #d4ae7c;outline-offset:-2px}
+@media(max-height:650px),(max-width:620px){
+  .pm-bib-documento:not(.pm-jogo-diario-documento){max-height:calc(100dvh - 16px)}
+  .pm-bib-documento .pm-bib-documento-barra small{display:none}
+  .pm-bib-documento .pm-bib-documento-conteudo.pm-conteudo-rolavel{padding:8px 10px}
+  .pm-bib-documento .pm-bib-documento-rodape{padding:5px 8px}
+  .pm-bib-documento .pm-bib-imagem-leitura{max-height:55dvh}
+  .pm-bib-documento.pm-bib-expandido .pm-bib-imagem-leitura{max-height:none}
+}
+@media(max-width:560px){
+  .pm-bib-documento:not(.pm-jogo-diario-documento):not(.pm-bib-expandido){top:8px!important;max-height:calc(100dvh - 16px)!important}
+  .pm-bib-documento .pm-bib-documento-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

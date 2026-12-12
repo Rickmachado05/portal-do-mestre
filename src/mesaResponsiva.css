@@ -266,3 +266,6 @@ body:has(.janela-flutuante.pm-janela-expandida:not(.minimizada)) .hd-dados-centr
   .janela-recursos .hx-acoes-subtabs>button{min-height:34px;padding:5px;font-size:11px}
   .janela-recursos .pm-habilidades-pericias .impeto-a01-testes-campos{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Documentos independentes também ocultam o dock durante a expansão. */
+body:has(.pm-bib-documento.pm-bib-expandido) .hd-dados-central{display:none!important}
