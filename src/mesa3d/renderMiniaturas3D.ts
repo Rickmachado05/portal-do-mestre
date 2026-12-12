@@ -126,7 +126,7 @@ export function criarCamadaMiniaturas3D(
   const estilos = new Map<string, THREE.Mesh>();
   const animadores = new Map<
     string,
-    { mixer: THREE.AnimationMixer; chave: string; velocidade: number }
+    { mixer: THREE.AnimationMixer; chave: string; velocidade: number; pausada: boolean }
   >();
   let acumuladoAnimacao = 0;
   function liberarAnimacao(id: string) {
@@ -148,7 +148,7 @@ export function criarCamadaMiniaturas3D(
     );
     const clip = indice >= 0 ? clipes[indice] : undefined;
     const velocidade = normalizarVelocidadeAnimacao(inst.animacaoVelocidade);
-    const chave = clip ? `${inst.modeloId}:${indice}:${modo}` : '';
+    const chave = clip ? `${inst.modeloId}:${indice}:${modo}:${inst.animacaoRevisao ?? 0}` : '';
     const anterior = animadores.get(inst.id);
     // Visibilidade de Fog é apenas um filtro gráfico. Não destruir o
     // AnimationMixer em cada quadro em que a miniatura sai do campo de visão:
@@ -159,6 +159,7 @@ export function criarCamadaMiniaturas3D(
     }
     if (anterior?.chave === chave) {
       anterior.velocidade = velocidade;
+      anterior.pausada = Boolean(inst.animacaoPausada);
       return;
     }
     liberarAnimacao(inst.id);
@@ -167,7 +168,8 @@ export function criarCamadaMiniaturas3D(
     acao.setLoop(THREE.LoopRepeat, Infinity);
     acao.enabled = true;
     acao.play();
-    animadores.set(inst.id, { mixer, chave, velocidade });
+    mixer.update(0);
+    animadores.set(inst.id, { mixer, chave, velocidade, pausada: Boolean(inst.animacaoPausada) });
   }
   /** 30 Hz para bones leves; renderização da câmera continua na taxa normal. */
   function atualizarAnimacoes(dt: number) {
@@ -177,7 +179,7 @@ export function criarCamadaMiniaturas3D(
     const passo = Math.min(0.08, acumuladoAnimacao);
     acumuladoAnimacao = 0;
     for (const [id, anim] of animadores) {
-      if (!instancias.get(id)?.visible) continue;
+      if (anim.pausada || !instancias.get(id)?.visible) continue;
       anim.mixer.update(passo * anim.velocidade);
     }
   }
