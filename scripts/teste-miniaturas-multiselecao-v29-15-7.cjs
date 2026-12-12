@@ -47,6 +47,13 @@ new Function('module','exports','require',compiled)(mod,mod.exports,req=>{
  lib.excluirPastaVaziaMiniaturas3D('Inferno');
  assert.deepEqual(lib.listarPastasMiniaturas3D(),[],'pastas vazias excluídas sem apagar GLBs');
  assert.equal(lib.listarMiniaturas3D().length,3);
+ assert.equal(lib.atualizarOrganizacaoMiniaturas3D([usados,usados,livre1],{categoria:'Criaturas',favorito:true,etiquetas:[' Dragão ','dragão','Chefe','']}),2);
+ assert.deepEqual(lib.listarMiniaturas3D().find(m=>m.id===usados).etiquetas,['Dragão','Chefe']);
+ assert.deepEqual(lib.filtrarMiniaturas3D(lib.listarMiniaturas3D(),{busca:'dragao chefe',categoria:'Criaturas',favoritos:true}).map(m=>m.id),[usados,livre1]);
+ assert.equal(lib.filtrarMiniaturas3D(lib.listarMiniaturas3D(),{categoria:''}).length,1);
+ assert.equal(lib.atualizarOrganizacaoMiniaturas3D([usados],{favorito:false}),1);
+ assert.deepEqual(lib.filtrarMiniaturas3D(lib.listarMiniaturas3D(),{favoritos:true}).map(m=>m.id),[livre1]);
+ assert.equal(lib.localizarUsoMiniatura3D(usados).length,1,'organização preserva vínculo');
  const plano=lib.classificarModelosParaExclusao3D([livre1,usados,livre2,livre1,'mini-inexistente']);
  assert.deepEqual(plano,{livres:[livre1,livre2],protegidos:[usados]},'não selecionar repetidos nem modelos em uso');
  for(const id of plano.livres)await lib.excluirMiniaturaDaBiblioteca3D(id);
