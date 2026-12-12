@@ -53,7 +53,7 @@ export function planejarAcaoVisual(unidade: UnidadeComSkins, token: TokenAcaoVis
   const skin = slot === '0' ? configurada2D ? skinAtiva(unidade) : undefined : skinDoAtalho(unidade,token,slot);
   const efetiva = modelo ? miniaturaComAcaoVisual(modelo,token) : undefined;
   const nova = efetiva ? slot === '0'
-    ? configurada3D ? {...efetiva,animacaoModo:'automatico' as const,animacaoPausada:false,animacaoRevisao:((efetiva.animacaoRevisao ?? 0)+1)%Number.MAX_SAFE_INTEGER} : undefined
+    ? configurada3D ? {...efetiva,animacaoModo:modelo?.animacaoModo ?? 'automatico' as const,animacaoIndice:modelo?.animacaoIndice ?? 0,animacaoPausada:false,animacaoRevisao:((efetiva.animacaoRevisao ?? 0)+1)%Number.MAX_SAFE_INTEGER} : undefined
     : acionarAtalhoAnimacao3D(efetiva,slot,totalClipes) : undefined;
   if (skin === undefined && !nova) return undefined;
   const acaoVisual: EstadoAcaoVisual = {slot,animacao:token.acaoVisual?.animacao};
