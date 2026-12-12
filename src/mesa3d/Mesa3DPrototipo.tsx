@@ -197,6 +197,7 @@ import {
   type InstanciaMiniatura3D,
 } from './miniaturasCena3D';
 import PreviewMiniatura3D from './PreviewMiniatura3D';
+import { miniaturaComAcaoVisual, planejarAcaoVisual, teclaAcaoVisual } from '../lib/acoesVisuais';
 import '../App.css';
 import './Mesa3DPrototipo.css';
 import './visualizadorEmbutido.css';
@@ -1296,7 +1297,9 @@ export default function Mesa3DPrototipo() {
   };
   const selecionadoObjeto = cenario.objetos.find((o) => o.id === selecionado);
   const miniaturasCena = cenario.miniaturas ?? [];
-  const miniaturaSelecionada = miniaturasCena.find((m) => m.id === miniaturaSelecionadaId);
+  const resolverVisualMiniatura = (m: InstanciaMiniatura3D) => miniaturaComAcaoVisual(m,m.personagemId ? estadoRef.current.cenas.find(c=>c.id===leituraCenaId.current)?.tokens[m.personagemId] : undefined);
+  const miniaturaBrutaSelecionada = miniaturasCena.find((m) => m.id === miniaturaSelecionadaId);
+  const miniaturaSelecionada = miniaturaBrutaSelecionada ? miniaturaComAcaoVisual(miniaturaBrutaSelecionada,miniaturaBrutaSelecionada.personagemId ? estado.cenas.find(c=>c.id===cenaId)?.tokens[miniaturaBrutaSelecionada.personagemId] : undefined) : undefined;
   const totalOcultasMiniaturas = miniaturasCena.filter(m => m.oculto).length;
   const miniaturasFiltradasCena = miniaturasCena.filter(m => {
     if (filtroVisibilidadeMiniaturas === 'ocultas' && !m.oculto) return false;
@@ -1338,13 +1341,17 @@ export default function Mesa3DPrototipo() {
   const idsAcaoMiniaturas = modoLoteMiniaturas ? idsValidosLoteMiniaturas : miniaturaSelecionada ? idsGrupoMiniatura3D(miniaturasCena,miniaturaSelecionada.id) : [];
   const grupoSelecionado = miniaturaSelecionada?.grupoId;
   const idsAnimacoesSelecionadas = idsAcaoMiniaturas.filter(id => {
-    const m = miniaturasCena.find(v=>v.id===id);
+    const original = miniaturasCena.find(v=>v.id===id);
+    const m = original ? resolverVisualMiniatura(original) : undefined;
     return m && m.animacaoModo !== 'desligado' && (bibliotecaMiniaturas.find(b=>b.id===m.modeloId)?.animacoes ?? 0)>0;
   });
   const controlarAnimacaoNaCena = (comando: ComandoAnimacaoMiniatura3D, ids: readonly string[] = idsAnimacoesSelecionadas) => {
     if (!modoMestreRef.current || visaoIndividualRef.current || modoEdicaoRef.current || cinematicaRef.current || ferramentaFogRef.current) return;
     const atual = cenarioRef.current;
-    const resultado = controlarAnimacoesMiniaturas3D(atual.miniaturas ?? [],ids,comando);
+    const brutas = atual.miniaturas ?? [];
+    const efetivas = brutas.map(m=>ids.includes(m.id)?resolverVisualMiniatura(m):m);
+    const resultado = controlarAnimacoesMiniaturas3D(efetivas,ids,comando);
+    resultado.miniaturas = resultado.miniaturas.map((m,i)=>m===efetivas[i]?brutas[i]:m);
     if (resultado.alteradas && mudarCenario({...atual,miniaturas:resultado.miniaturas}))
       setAvisoMiniatura(`${resultado.alteradas} animação(ões) ${comando==='pausar'?'pausada(s)':comando==='continuar'?'retomada(s)':'reiniciada(s)'}.`);
   };
@@ -1418,16 +1425,43 @@ export default function Mesa3DPrototipo() {
     const vinculada = token ? lista.find(m => m.personagemId === token && !m.oculto) : undefined;
     const idsExplicitos = idsAcaoMiniaturas.filter(id => lista.some(m => m.id === id));
     const idsRotacao = vinculada ? [vinculada.id] : idsExplicitos;
-    // Ações visuais manuais: um personagem configurado por vez, sem combate/iniciativa.
-    if (!ev.shiftKey && (ev.code === 'Digit1' || ev.code === 'Digit2' || ev.code === 'Numpad1' || ev.code === 'Numpad2')) {
-      const alvo = vinculada ?? (!token && !modoLoteMiniaturas && idsExplicitos.length === 1 ? lista.find(m=>m.id===idsExplicitos[0]) : undefined);
-      const tecla = ev.code.endsWith('1') ? '1' : '2';
-      if (alvo?.atalhosAnimacao?.[tecla] !== undefined) {
+    // Ação visual única no token compartilhado; a skin e o GLB usam seus próprios vínculos.
+    const tecla = teclaAcaoVisual(ev.code);
+    if (!ev.shiftKey && tecla && !modoLoteMiniaturas) {
+      const alvo = vinculada ?? (!token && idsExplicitos.length === 1 ? lista.find(m=>m.id===idsExplicitos[0]) : undefined);
+      const personagemId = token ?? alvo?.personagemId;
+      if (personagemId) {
+        const estadoAtual = buscarCampanha();
+        const registro = estadoAtual.cenas.find(c=>c.id===leituraCenaId.current)?.tokens[personagemId];
+        const unidade = estadoAtual.unidades.find(u=>u.id===personagemId);
+        const modelo = lista.find(m=>m.personagemId===personagemId);
+        const total = modelo ? bibliotecaMiniaturasRef.current.find(b=>b.id===modelo.modeloId)?.animacoes ?? 0 : 0;
+        const proximo = registro && unidade ? planejarAcaoVisual(unidade,registro,modelo,tecla,total) : undefined;
+        if (proximo) {
+          ev.preventDefault();
+          if (!ev.repeat) {
+            const ok = alterarMesaCompartilhada(campanhaId,raw=>{
+              const cena = (raw.cenas as Record<string,unknown>[]).find(c=>c.id===leituraCenaId.current);
+              const tokens = cena?.tokens as Record<string,Record<string,unknown>> | undefined;
+              if (!tokens?.[personagemId]) return false;
+              tokens[personagemId] = {...tokens[personagemId],skinId:proximo.skinId,acaoVisual:proximo.acaoVisual};
+              return true;
+            });
+            if (ok) {
+              const atualizado = buscarCampanha();
+              estadoRef.current = atualizado;
+              setEstado(atualizado);
+              setAvisoMiniatura(`Ação visual ${tecla} acionada: ${unidade?.nome ?? 'Personagem'}.`);
+            }
+          }
+          return true;
+        }
+      } else if (alvo && (tecla === '0' ? Object.keys(alvo.atalhosAnimacao ?? {}).length : alvo.atalhosAnimacao?.[tecla] !== undefined)) {
         ev.preventDefault();
         if (!ev.repeat) {
           const atual = cenarioRef.current;
-          const total = bibliotecaMiniaturas.find(b=>b.id===alvo.modeloId)?.animacoes ?? 0;
-          const nova = acionarAtalhoAnimacao3D(alvo,tecla,total);
+          const total = bibliotecaMiniaturasRef.current.find(b=>b.id===alvo.modeloId)?.animacoes ?? 0;
+          const nova = tecla === '0' ? {...alvo,animacaoModo:'automatico' as const,animacaoPausada:false,animacaoRevisao:((alvo.animacaoRevisao ?? 0)+1)%Number.MAX_SAFE_INTEGER} : acionarAtalhoAnimacao3D(alvo,tecla,total);
           if (nova && mudarCenario({...atual,miniaturas:(atual.miniaturas ?? []).map(m=>m.id===alvo.id?nova:m)}))
             setAvisoMiniatura(`Ação visual ${tecla} acionada: ${alvo.nome}.`);
         }
@@ -1569,10 +1603,11 @@ export default function Mesa3DPrototipo() {
     const pontoLivre = anteriorToken
       ? percentualParaChao3D(anteriorToken, cenarioRef.current)
       : { x: anterior.x, z: anterior.z };
+    const editaAnimacao = ['animacaoModo','animacaoIndice','animacaoPausada','animacaoVelocidade','animacaoRevisao'].some(k=>Object.prototype.hasOwnProperty.call(alteracao,k));
     const base =
       novoVinculo && !alteracao.personagemId
         ? desvincularMiniatura3D(anterior, pontoLivre)
-        : anterior;
+        : editaAnimacao ? resolverVisualMiniatura(anterior) : anterior;
     const nova = { ...base, ...alteracao, id: anterior.id, modeloId: anterior.modeloId };
     if (novoVinculo && !alteracao.personagemId) delete nova.personagemId;
     if (alteracao.personagemId) {
@@ -2802,14 +2837,15 @@ export default function Mesa3DPrototipo() {
   // devem usar as mesmas miniaturas; o filtro de Observar/Fog é aplicado na sala.
   // Nunca utilizar modoMestre como argumento `mostrar`, pois a Terceira Pessoa
   // o define como false e desliga todas as miniaturas vinculadas.
+  const assinaturaAcoesVisuais3D = JSON.stringify(Object.entries(cenaAtual?.tokens ?? {}).map(([uid,t])=>[uid,t.acaoVisual]));
   useEffect(() => {
     salaRef.current?.configurarMiniaturas(
-      cenario.miniaturas ?? [],
+      (cenario.miniaturas ?? []).map(m=>miniaturaComAcaoVisual(m,m.personagemId ? cenaAtual?.tokens[m.personagemId] : undefined)),
       cenario,
       cenaAtual?.tokens ?? {},
       true,
     );
-  }, [cenario, visuaisCena, salaPronta, cenaId]);
+  }, [cenario, visuaisCena, assinaturaAcoesVisuais3D, salaPronta, cenaId]);
   useEffect(() => {
     const sala = salaRef.current;
     if (!sala) return;
@@ -8940,8 +8976,8 @@ export default function Mesa3DPrototipo() {
                         <details className="m3d-mini-details">
                           <summary>Animações em conjunto ({idsAnimacoesSelecionadas.length})</summary>
                           <div className="m3d-mini-animacao-acoes">
-                            <button type="button" disabled={!miniaturasCena.some(m=>idsAnimacoesSelecionadas.includes(m.id)&&!m.animacaoPausada)} onClick={()=>controlarAnimacaoNaCena('pausar')}>Ⅱ Pausar</button>
-                            <button type="button" disabled={!miniaturasCena.some(m=>idsAnimacoesSelecionadas.includes(m.id)&&m.animacaoPausada)} onClick={()=>controlarAnimacaoNaCena('continuar')}>▶ Continuar</button>
+                            <button type="button" disabled={!miniaturasCena.some(m=>idsAnimacoesSelecionadas.includes(m.id)&&!resolverVisualMiniatura(m).animacaoPausada)} onClick={()=>controlarAnimacaoNaCena('pausar')}>Ⅱ Pausar</button>
+                            <button type="button" disabled={!miniaturasCena.some(m=>idsAnimacoesSelecionadas.includes(m.id)&&resolverVisualMiniatura(m).animacaoPausada)} onClick={()=>controlarAnimacaoNaCena('continuar')}>▶ Continuar</button>
                             <button type="button" disabled={!idsAnimacoesSelecionadas.length} onClick={()=>controlarAnimacaoNaCena('reiniciar')}>↺ Reiniciar</button>
                           </div>
                           <small className="m3d-mini-visibilidade-ajuda">Cada modelo mantém seu próprio clipe e velocidade.</small>
@@ -9196,7 +9232,7 @@ export default function Mesa3DPrototipo() {
                                   {nomesAnimacoesSelecionadas.map((nome,i)=><option key={i} value={i}>{nome}</option>)}
                                 </select>
                               </label>)}
-                              <small className="m3d-mini-visibilidade-ajuda">Selecione o personagem no mapa e pressione 1 ou 2. Sem automação de combate. Teste local do mestre.</small>
+                              <small className="m3d-mini-visibilidade-ajuda">Selecione o personagem no mapa e pressione 1 ou 2; 0 retorna ao padrão. Ações sincronizadas com skins 2D, sem automação de combate. Teste local do mestre.</small>
                             </section>
                             <p className="m3d-mini-muted">
                               {nomesAnimacoesSelecionadas.length
