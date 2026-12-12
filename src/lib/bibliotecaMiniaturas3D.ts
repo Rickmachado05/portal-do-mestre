@@ -2,6 +2,7 @@
 import { carregarArquivo, excluirArquivo, salvarArquivo } from './storage';
 
 export const CHAVE_BIBLIOTECA_MINIATURAS = 'portal-mestre-biblioteca-miniaturas3d-v1';
+export const CHAVE_PASTAS_MINIATURAS = 'portal-mestre-pastas-miniaturas3d-v1';
 export const LIMITE_GLB_BYTES = 50 * 1024 * 1024;
 export const LIMITE_GLB_AVANCADO_BYTES = 100 * 1024 * 1024;
 export const LIMITE_BIBLIOTECA = 60;
@@ -34,6 +35,7 @@ export type Miniatura3DRegistro = {
   importadoEm: string;
   triangulos: number;
   sha256?: string;
+  pasta?: string;
   malhas?: number;
   texturas?: number;
   resolucoesTexturas?: TexturaMiniatura3D[];
@@ -63,10 +65,82 @@ export function listarMiniaturas3D(): Miniatura3DRegistro[] {
         ),
       )
       .slice(0, LIMITE_BIBLIOTECA)
-      .map((v) => ({ ...v, nome: v.nome.slice(0, 70) }));
+      .map((v) => {
+        let pasta = '';
+        try { pasta = normalizarPastaMiniatura3D(v.pasta); } catch { /* raiz */ }
+        return { ...v, nome: v.nome.slice(0, 70), ...(v.pasta !== undefined ? { pasta } : {}) };
+      });
   } catch {
     return [];
   }
+}
+
+/** Caminhos lógicos: não alteram o ID, bytes ou vínculos de cena do GLB. */
+export function normalizarPastaMiniatura3D(valor: unknown): string {
+  if (typeof valor !== 'string') return '';
+  const partes = valor.split('/').map((parte) => parte.trim()).filter(Boolean);
+  if (partes.length > 5 || partes.some((parte) => parte.length > 50 ||
+    parte === '.' || parte === '..' || /[\\\\\u0000-\u001f]/.test(parte))) {
+    throw Error('Use até 5 níveis de pastas, com nomes de até 50 caracteres, sem barras invertidas.');
+  }
+  return partes.join('/');
+}
+
+export function listarPastasMiniaturas3D(): string[] {
+  const pastas = new Set<string>();
+  const adicionar = (valor: unknown) => {
+    try {
+      const partes = normalizarPastaMiniatura3D(valor).split('/').filter(Boolean);
+      partes.forEach((_, i) => pastas.add(partes.slice(0, i + 1).join('/')));
+    } catch { /* Metadados antigos inválidos não impedem a abertura da biblioteca. */ }
+  };
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(CHAVE_PASTAS_MINIATURAS) || '[]');
+    if (Array.isArray(raw)) raw.forEach(adicionar);
+  } catch { /* Recupera caminhos dos modelos, se houver. */ }
+  listarMiniaturas3D().forEach((m) => adicionar(m.pasta));
+  return [...pastas].sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true }));
+}
+
+export function criarPastaMiniaturas3D(valor: string): string {
+  const pasta = normalizarPastaMiniatura3D(valor);
+  if (!pasta) throw Error('Informe o nome da pasta.');
+  const pastas = new Set(listarPastasMiniaturas3D());
+  const partes = pasta.split('/');
+  partes.forEach((_, i) => pastas.add(partes.slice(0, i + 1).join('/')));
+  if (pastas.size > 200) throw Error('Limite de 200 pastas atingido.');
+  localStorage.setItem(CHAVE_PASTAS_MINIATURAS, JSON.stringify([...pastas]));
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('portal-miniaturas-biblioteca-alterada'));
+  return pasta;
+}
+
+export function moverMiniaturasParaPasta3D(ids: readonly string[], destino: string): number {
+  const pasta = normalizarPastaMiniatura3D(destino);
+  if (pasta && !listarPastasMiniaturas3D().includes(pasta)) throw Error('Pasta não encontrada.');
+  const selecionados = new Set(ids);
+  let alterados = 0;
+  const modelos = listarMiniaturas3D().map((m) => {
+    if (!selecionados.has(m.id) || (m.pasta || '') === pasta) return m;
+    alterados++;
+    return { ...m, pasta };
+  });
+  if (alterados) {
+    localStorage.setItem(CHAVE_BIBLIOTECA_MINIATURAS, JSON.stringify(modelos));
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event('portal-miniaturas-biblioteca-alterada'));
+  }
+  return alterados;
+}
+
+export function excluirPastaVaziaMiniaturas3D(valor: string): void {
+  const pasta = normalizarPastaMiniatura3D(valor);
+  if (!pasta) throw Error('Não é possível excluir a raiz.');
+  const pastas = listarPastasMiniaturas3D();
+  if (pastas.some((p) => p.startsWith(pasta + '/')) ||
+    listarMiniaturas3D().some((m) => m.pasta === pasta || m.pasta?.startsWith(pasta + '/'))) {
+    throw Error('Mova os modelos e remova as subpastas antes de excluir esta pasta.');
+  }
+  localStorage.setItem(CHAVE_PASTAS_MINIATURAS, JSON.stringify(pastas.filter((p) => p !== pasta)));
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('portal-miniaturas-biblioteca-alterada'));
 }
 
 /** Lê apenas o cabeçalho de uma textura incorporada; não decodifica a imagem inteira. */
@@ -128,7 +202,7 @@ function dimensoesImagem(
   return {};
 }
 
-export type OpcoesImportacaoGLB = { modoAvancado?: boolean };
+export type OpcoesImportacaoGLB = { modoAvancado?: boolean; pasta?: string };
 /** Validação/inspeção sem carregar o GLB inteiro na memória nem executar animações. */
 export async function validarMiniaturaGLB(
   blob: Blob,
@@ -291,6 +365,8 @@ export async function importarMiniatura3D(
   opcoes: OpcoesImportacaoGLB = {},
 ): Promise<Miniatura3DRegistro> {
   if (!arquivo.name.toLowerCase().endsWith('.glb')) throw Error('Selecione um modelo GLB.');
+  const pasta = normalizarPastaMiniatura3D(opcoes.pasta);
+  if (pasta && !listarPastasMiniaturas3D().includes(pasta)) throw Error('Pasta de destino não encontrada.');
   const analise = await validarMiniaturaGLB(arquivo, opcoes);
   const atuais = listarMiniaturas3D();
   // Arquivos idênticos dividem os mesmos bytes em IndexedDB, inclusive em backups.
@@ -333,6 +409,7 @@ export async function importarMiniatura3D(
     classificacao,
     avisos,
     ...(sha256 ? { sha256 } : {}),
+    ...(pasta ? { pasta } : {}),
   };
   try {
     await salvarArquivo(chaveModelo3D(id), new Blob([arquivo], { type: 'model/gltf-binary' }));
