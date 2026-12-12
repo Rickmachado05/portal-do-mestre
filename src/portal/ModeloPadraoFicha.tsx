@@ -2,6 +2,18 @@ import { useEffect, useState } from 'react';
 import { chaveImagemMiniatura3D, chaveModelo3D, filtrarMiniaturas3D, listarMiniaturas3D } from '../lib/bibliotecaMiniaturas3D';
 import { carregarArquivo } from '../lib/storage';
 
+function PreviaSkin3D({modeloId}:{modeloId:string}){
+  const [url,definir]=useState('');
+  useEffect(()=>{
+    let ativo=true,endereco='';
+    definir('');
+    void carregarArquivo(chaveImagemMiniatura3D(modeloId)).then(blob=>{
+      if(ativo&&blob){endereco=URL.createObjectURL(blob);definir(endereco);}
+    }).catch(()=>{});
+    return ()=>{ativo=false;if(endereco)URL.revokeObjectURL(endereco);};
+  },[modeloId]);
+  return url?<img className="hx-skin3d-thumb" src={url} alt="Prévia do modelo" loading="lazy"/>:<span className="hx-skin3d-sem-thumb" aria-label="Sem prévia">GLB</span>;
+}
 type Props = {
   atual?: string;
   ocupado: boolean;
@@ -104,10 +116,11 @@ export default function ModeloPadraoFicha({ atual, ocupado, skins = [], salvar, 
     </section>
     <section className="hx-character-story hx-character-story-v2 hx-modelo-ficha">
       <h3>Skins 3D</h3>
-      <p>Cadastre formas alternativas do personagem. A troca durante a sessão não cria outra ficha nem altera o token 2D.</p>
+      <p>Cadastre formas alternativas do personagem. O vínculo opcional com skins 2D é configurado na aba Token da mesa, pois as imagens pertencem à campanha.</p>
       <fieldset disabled={ocupado || verificando}>
-        {skins.map(s => <div key={s} style={{justifyContent:'space-between'}}>
-          <strong>{modelos.find(m => m.id === s)?.nome || 'Modelo ausente na biblioteca'}</strong>
+        {skins.map(s => <div key={s} className="hx-skin3d-cartao">
+          <PreviaSkin3D modeloId={s}/>
+          <div className="hx-skin3d-texto"><strong>{modelos.find(m => m.id === s)?.nome || 'Modelo ausente na biblioteca'}</strong><small>{modelos.find(m=>m.id===s)?.pasta || 'Biblioteca 3D'}</small></div>
           <button className="hp-button" type="button" onClick={() => void atualizarSkins(skins.filter(id => id !== s))}>Remover vínculo</button>
         </div>)}
         {!skins.length && <small>Nenhuma forma alternativa cadastrada.</small>}
@@ -116,6 +129,7 @@ export default function ModeloPadraoFicha({ atual, ocupado, skins = [], salvar, 
           <option value="">Selecione um modelo da biblioteca</option>
           {filtrarMiniaturas3D(modelos,{busca:buscaSkin}).filter(m=>m.id!==atual&&!skins.includes(m.id)).map(m=><option key={m.id} value={m.id}>{m.pasta ? m.pasta+' / ' : ''}{m.nome}</option>)}
         </select>
+        {skinId && <div className="hx-skin3d-cartao"><PreviaSkin3D modeloId={skinId}/><strong>{modelos.find(m=>m.id===skinId)?.nome}</strong></div>}
         <div><button type="button" className="hp-button hp-button-primary" disabled={!skinId || skins.length>=24 || !atual} onClick={()=>void atualizarSkins([...skins,skinId])}>+ Adicionar skin</button></div>
         {!atual && <small>Vincule primeiro o modelo 3D padrão.</small>}
       </fieldset>

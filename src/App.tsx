@@ -61,7 +61,7 @@ import {
   passoEdicao,
 } from './lib/historicoEdicaoMesa';
 import { carregarCenario3D, salvarCenario3D } from './mesa3d/editorCena3D';
-import { planejarAcaoVisual, type EstadoAcaoVisual } from './lib/acoesVisuais';
+import { planejarAcaoComForma, type EstadoAcaoVisual } from './lib/acoesVisuais';
 import { resolverAtalhoVisual } from './lib/atalhosVisuais';
 import ConfigurarAtalhosVisuais from './lib/ConfigurarAtalhosVisuais';
 import { listarMiniaturas3D } from './lib/bibliotecaMiniaturas3D';
@@ -92,6 +92,9 @@ import {
   chaveImagemSkin,
   limparSkinNoToken,
   nomeSkinPadrao,
+  modeloDaSkin,
+  skinDoModelo,
+  vinculosSkinsValidos,
   otimizarImagemSkin,
   removerSkinUnidade,
   skinAtiva,
@@ -272,6 +275,7 @@ type Unidade = {
   tokenIdleVelocidade?: number;
   skins?: TokenSkin[]; // Skins extras: imagens armazenadas no IndexedDB da campanha.
   skinPadraoId?: string; // Skin que novas cenas utilizam por padrão.
+  vinculosSkins3D?: Record<string,string>;
   retratoEnquadramento?: AjusteRetrato; // Ajuste do retrato na mesa, independente da biblioteca.
   tokenEnquadramento?: EnquadramentoImagem; // Ajuste da arte original no círculo 2D.
   tokenAparencia?: AparenciaToken; // Borda e fundo do token original, sincronizados em 2D/3D.
@@ -2439,18 +2443,18 @@ function App() {
       }catch(e){setAlerta(e instanceof Error?e.message:'Não foi possível salvar a rotação.');}
       return;
     }
-    const total = modelo ? listarMiniaturas3D().find(m=>m.id===modelo.modeloId)?.animacoes ?? 0 : 0;
     const slot=pedido.comando;
     if(slot!=='0'&&slot!=='1'&&slot!=='2')return;
+    const plano=planejarAcaoComForma(unidade,token,modelo,slot,listarMiniaturas3D());
+    if(!plano || !persistirFormaDaAcao(cena.id,cenario,plano))return;
     setCampanha(c=>{
       if(c.cenaAtivaId!==pedido.cenaId)return c;
       return {...c,cenas:c.cenas.map(ce=>{
         if(ce.id!==pedido.cenaId)return ce;
         const t=ce.tokens[unidade.id];
         if(!t||t.oculto)return ce;
-        const proximo=planejarAcaoVisual(unidade,t,modelo,slot,total);
-        if(!proximo)return ce;
-        const nova={...ce,tokens:{...ce.tokens,[unidade.id]:{...t,...proximo}}};
+        const proximo=plano.token;
+        const nova={...ce,tokens:{...ce.tokens,[unidade.id]:{...t,skinId:proximo.skinId,acaoVisual:proximo.acaoVisual}}};
         registrarEdicao(CAMPAIGN_ID,ce.id,'cena',extrairEdicaoCena(ce),extrairEdicaoCena(nova));
         return nova;
       })};
@@ -2523,12 +2527,12 @@ function App() {
         const unidade = campanha.unidades.find(u=>u.id===tokenEmEdicaoId);
         const token = cenaAtual.tokens[tokenEmEdicaoId];
         const tecla = resolverAtalhoVisual(evento)!;
-        const modelo = (carregarCenario3D(CAMPAIGN_ID,cenaAtual.id).miniaturas ?? []).find(m=>m.personagemId===tokenEmEdicaoId);
-        const total = modelo ? listarMiniaturas3D().find(m=>m.id===modelo.modeloId)?.animacoes ?? 0 : 0;
-        const proximo = unidade && token ? planejarAcaoVisual(unidade,token,modelo,tecla,total) : undefined;
-        if (proximo) {
+        const cenario = carregarCenario3D(CAMPAIGN_ID,cenaAtual.id);
+        const modelo = (cenario.miniaturas ?? []).find(m=>m.personagemId===tokenEmEdicaoId);
+        const plano = unidade && token ? planejarAcaoComForma(unidade,token,modelo,tecla,listarMiniaturas3D()) : undefined;
+        if (plano) {
           evento.preventDefault();
-          if (!evento.repeat) alterarToken(tokenEmEdicaoId,p=>({...p,...proximo}));
+          if (!evento.repeat && persistirFormaDaAcao(cenaAtual.id,cenario,plano)) alterarToken(tokenEmEdicaoId,p=>({...p,skinId:plano.token.skinId,acaoVisual:plano.token.acaoVisual}));
           return;
         }
       }
@@ -2919,28 +2923,51 @@ function App() {
   function alterarCamada(nome: keyof Cena['camadas']) {
     atualizarCena((c) => ({ ...c, camadas: { ...c.camadas, [nome]: !c.camadas[nome] } }));
   }
+  function persistirFormaDaAcao(cenaId:string, cenario:ReturnType<typeof carregarCenario3D>, plano:NonNullable<ReturnType<typeof planejarAcaoComForma>>):boolean {
+    if(!plano.trocou || !plano.modelo)return true;
+    try {
+      const miniaturas=(cenario.miniaturas??[]).map(m=>m.id===plano.modelo?.id?plano.modelo!:m);
+      const salvo=salvarCenario3D(CAMPAIGN_ID,cenaId,{...cenario,miniaturas});
+      registrarEdicao(CAMPAIGN_ID,cenaId,'cenario3d',cenario,salvo);
+      enviar3D('cenario-visual-atualizado',cenaId);
+      return true;
+    } catch(e){setAlerta(e instanceof Error?e.message:'Não foi possível trocar a forma.');return false;}
+  }
+  function trocarSkin2D(unidade:Unidade, skinId?:string){
+    const token=cenaAtual.tokens[unidade.id];
+    if(!token)return;
+    const destino=modeloDaSkin(unidade,skinAtiva(unidade,{skinId}));
+    if(destino && !aplicarModeloDaFicha(destino,unidade.id,token,true,true))return;
+    alterarToken(unidade.id,p=>({...p,skinId,...(destino?{acaoVisual:undefined}:{})}));
+  }
+  function trocarSkin3D(unidade:Unidade, modeloId:string){
+    const token=cenaAtual.tokens[unidade.id];
+    if(!token || !aplicarModeloDaFicha(modeloId,unidade.id,token,true,true))return;
+    const skinId=skinDoModelo(unidade,modeloId);
+    alterarToken(unidade.id,p=>({...p,...(skinId!==undefined?{skinId}:{}),acaoVisual:undefined}));
+  }
   function aplicarModeloDaFicha(
     modeloId: string | undefined,
     unidadeId: string,
     ponto: { x: number; y: number },
     manual = false,
     trocaSkin = false,
-  ) {
-    if (!modeloId) return;
+  ): boolean {
+    if (!modeloId) return false;
     try {
       const cenaId = cenaAtual.id;
       const cenario = carregarCenario3D(CAMPAIGN_ID, cenaId);
       const lista = cenario.miniaturas ?? [];
       const anterior = lista.find(m => m.personagemId === unidadeId);
-      if (anterior && !manual) return;
+      if (anterior && !manual) return true;
       const modelo = listarMiniaturas3D().find(m => m.id === modeloId);
       if (!modelo) throw Error('Modelo da ficha ausente na biblioteca 3D. Confira o vínculo em Personagens.');
       if (anterior?.modeloId === modeloId) {
-        setAlerta('Este modelo já está vinculado ao token nesta cena.');
-        return;
+        if (!trocaSkin) setAlerta('Este modelo já está vinculado ao token nesta cena.');
+        return true;
       }
       if (anterior?.travado) throw Error('Desbloqueie a miniatura antes de trocar o modelo.');
-      if (anterior && !trocaSkin && !window.confirm(`Trocar “${anterior.nome}” por “${modelo.nome}” só nesta cena?`)) return;
+      if (anterior && !trocaSkin && !window.confirm(`Trocar “${anterior.nome}” por “${modelo.nome}” só nesta cena?`)) return false;
       const miniaturas = vincularModeloAoPersonagem3D(
         lista, modelo.id, modelo.nome, unidadeId, percentualParaChao3D(ponto, cenario),
       );
@@ -2950,8 +2977,10 @@ function App() {
       registrarEdicao(CAMPAIGN_ID, cenaId, 'cenario3d', cenario, salvo);
       enviar3D('cenario-visual-atualizado', cenaId);
       if (manual) setAlerta(`Modelo “${modelo.nome}” aplicado nesta cena.`);
+      return true;
     } catch (erro) {
       setAlerta(erro instanceof Error ? erro.message : 'Não foi possível aplicar o modelo 3D.');
+      return false;
     }
   }
   function adicionarTokenNaCena(unidade: Unidade) {
@@ -8307,15 +8336,28 @@ function App() {
                     <details className="token-opcoes-discretas" open={Boolean(dadosSelecionados.skins3DIds?.length)}>
                       <summary>Formas e skins 3D</summary>
                       <div className="config-token">
-                        <p className="aviso-pequeno">Troque a representação 3D nesta cena sem alterar a ficha, posição ou skin 2D.</p>
-                        <button type="button" onClick={() => aplicarModeloDaFicha(
-                          dadosSelecionados.modelo3DId, selecionado.id, cenaAtual.tokens[selecionado.id], true, true,
-                        )}>↺ Modelo original</button>
-                        {(dadosSelecionados.skins3DIds ?? []).map(id => (
-                          <button key={id} type="button" onClick={() => aplicarModeloDaFicha(
-                            id, selecionado.id, cenaAtual.tokens[selecionado.id], true, true,
-                          )}>{listarMiniaturas3D().find(m=>m.id===id)?.nome || 'Skin 3D indisponível'}</button>
-                        ))}
+                        <p className="aviso-pequeno">Vínculo opcional de mão dupla. Ao trocar uma forma vinculada, a outra representação acompanha. Configure cada par apenas uma vez.</p>
+                        {[...new Set([dadosSelecionados.modelo3DId,...(dadosSelecionados.skins3DIds??[]),...Object.keys(vinculosSkinsValidos(selecionado))])].map(id => {
+                          const registro=listarMiniaturas3D().find(m=>m.id===id);
+                          const pares=vinculosSkinsValidos(selecionado);
+                          return <div key={id} className="token-skins-selecao" style={{padding:'8px',border:'1px solid #79717a70',borderRadius:8}}>
+                            <button type="button" disabled={!registro} onClick={()=>trocarSkin3D(selecionado,id)}>{id===dadosSelecionados.modelo3DId?'↺ Original · ':''}{registro?.nome || 'Modelo indisponível'}</button>
+                            <label>Skin 2D vinculada
+                              <select className="campo" value={pares[id]??''} onChange={e=>{
+                                const skin=e.target.value;
+                                atualizarUnidade(selecionado.id,u=>{
+                                  const novos=vinculosSkinsValidos(u);
+                                  delete novos[id];
+                                  if(skin && !Object.values(novos).includes(skin))novos[id]=skin;
+                                  return {...u,vinculosSkins3D:novos};
+                                });
+                              }}>
+                                <option value="">Sem vínculo</option>
+                                {[{id:TOKEN_ORIGINAL,nome:'Original'},...skinsValidas(selecionado)].map(s=><option key={s.id} value={s.id} disabled={Object.entries(pares).some(([m,v])=>m!==id&&v===s.id)}>{s.nome}</option>)}
+                              </select>
+                            </label>
+                          </div>;
+                        })}
                       </div>
                     </details>
                   )}
@@ -8357,12 +8399,7 @@ function App() {
                           id="skin-token-cena"
                           disabled={!cenaAtual.tokens[selecionado.id]}
                           value={cenaAtual.tokens[selecionado.id]?.skinId || ''}
-                          onChange={(e) =>
-                            alterarToken(selecionado.id, (p) => ({
-                              ...p,
-                              skinId: e.target.value || undefined,
-                            }))
-                          }
+                          onChange={(e) => trocarSkin2D(selecionado,e.target.value || undefined)}
                         >
                           <option value="">Seguir padrão · {nomeSkinPadrao(selecionado)}</option>
                           <option value={TOKEN_ORIGINAL}>
@@ -8407,12 +8444,7 @@ function App() {
                             className={`token-skin-miniatura ${cenaAtual.tokens[selecionado.id] && skinAtiva(selecionado, cenaAtual.tokens[selecionado.id]) === TOKEN_ORIGINAL ? 'ativa' : ''}`}
                             disabled={!cenaAtual.tokens[selecionado.id]}
                             title="Selecionar imagem original nesta cena"
-                            onClick={() =>
-                              alterarToken(selecionado.id, (p) => ({
-                                ...p,
-                                skinId: TOKEN_ORIGINAL,
-                              }))
-                            }
+                            onClick={() => trocarSkin2D(selecionado,TOKEN_ORIGINAL)}
                           >
                             {urlTokens[selecionado.id] ? (
                               <TokenIdle
@@ -8451,9 +8483,7 @@ function App() {
                               className={`token-skin-miniatura ${cenaAtual.tokens[selecionado.id] && skinAtiva(selecionado, cenaAtual.tokens[selecionado.id]) === skin.id ? 'ativa' : ''}`}
                               disabled={!cenaAtual.tokens[selecionado.id]}
                               title={`Usar ${skin.nome} nesta cena`}
-                              onClick={() =>
-                                alterarToken(selecionado.id, (p) => ({ ...p, skinId: skin.id }))
-                              }
+                              onClick={() => trocarSkin2D(selecionado,skin.id)}
                             >
                               {urlSkins[`${selecionado.id}:${skin.id}`] ? (
                                 <TokenIdle

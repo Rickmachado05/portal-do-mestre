@@ -29,7 +29,7 @@ import { normalizarDesenhos, type TracoDesenho } from '../lib/anotacoesMesa';
 import { aparenciaTokenAtiva, corFundoToken, type AparenciaToken } from '../lib/aparenciaToken';
 import { enquadramentoTokenAtivo, type EnquadramentoImagem } from '../lib/enquadramentoToken';
 import { parametrosIdleAtivos, type TokenSkin, type AtalhosSkin2D } from '../lib/tokenSkins';
-import { miniaturaComAcaoVisual, planejarAcaoVisual, type EstadoAcaoVisual } from '../lib/acoesVisuais';
+import { miniaturaComAcaoVisual, planejarAcaoComForma, type EstadoAcaoVisual } from '../lib/acoesVisuais';
 import { carregarCenario3D, dimensoesTerreno3D } from '../mesa3d/editorCena3D';
 import { projetarCenarioPublico3D } from '../mesa3d/cenarioPublico3D';
 import { carregarMiniatura3D, listarMiniaturas3D } from '../lib/bibliotecaMiniaturas3D';
@@ -115,6 +115,7 @@ type Props = {
     tokenAparencia?: AparenciaToken;
     skins?: TokenSkin[];
     skinPadraoId?: string;
+    vinculosSkins3D?: Record<string,string>;
     tokenIdleGif?: boolean;
     tokenIdlePausado?: boolean;
     tokenIdleVelocidade?: number;
@@ -797,6 +798,7 @@ export default function PublicadorMesa({
       u.cor,
       u.skins,
       u.skinPadraoId,
+      u.vinculosSkins3D,
       u.tokenAparencia,
       u.tokenIdlePausado,
       u.tokenIdleVelocidade,
@@ -975,8 +977,8 @@ export default function PublicadorMesa({
               .map((u) => {
                 const t = cena.tokens[u.id];
                 const modelo = (cenarioAtual3D.miniaturas ?? []).find(m=>m.personagemId===u.id && !m.oculto && modelosProntos.has(m.modeloId));
-                const total = modelo ? listarMiniaturas3D().find(m=>m.id===modelo.modeloId)?.animacoes ?? 0 : 0;
-                const acoesVisuais = u.tipo==='jogador' ? (['0','1','2'] as const).filter(slot=>Boolean(planejarAcaoVisual(u,t,modelo,slot,total))) : [];
+                const biblioteca= listarMiniaturas3D();
+                const acoesVisuais = u.tipo==='jogador' ? (['0','1','2'] as const).filter(slot=>Boolean(planejarAcaoComForma(u,t,modelo,slot,biblioteca))) : [];
                 return {
                 id: u.id,
                 nome: cena.tokens[u.id].ocultarNome ? 'Personagem' : u.nome,

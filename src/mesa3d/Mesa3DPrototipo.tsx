@@ -198,7 +198,7 @@ import {
   type InstanciaMiniatura3D,
 } from './miniaturasCena3D';
 import PreviewMiniatura3D from './PreviewMiniatura3D';
-import { miniaturaComAcaoVisual, planejarAcaoVisual } from '../lib/acoesVisuais';
+import { miniaturaComAcaoVisual, planejarAcaoComForma } from '../lib/acoesVisuais';
 import { resolverAtalhoVisual } from '../lib/atalhosVisuais';
 import '../App.css';
 import './Mesa3DPrototipo.css';
@@ -1437,11 +1437,12 @@ export default function Mesa3DPrototipo() {
         const registro = estadoAtual.cenas.find(c=>c.id===leituraCenaId.current)?.tokens[personagemId];
         const unidade = estadoAtual.unidades.find(u=>u.id===personagemId);
         const modelo = lista.find(m=>m.personagemId===personagemId);
-        const total = modelo ? bibliotecaMiniaturasRef.current.find(b=>b.id===modelo.modeloId)?.animacoes ?? 0 : 0;
-        const proximo = registro && unidade ? planejarAcaoVisual(unidade,registro,modelo,tecla,total) : undefined;
-        if (proximo) {
+        const plano=registro && unidade ? planejarAcaoComForma(unidade,registro,modelo,tecla,bibliotecaMiniaturasRef.current) : undefined;
+        if (plano) {
+          const proximo=plano.token;
           ev.preventDefault();
           if (!ev.repeat) {
+            if(plano.trocou && plano.modelo && !mudarCenario({...cenarioRef.current,miniaturas:lista.map(m=>m.id===plano.modelo?.id?plano.modelo!:m)}))return true;
             const ok = alterarMesaCompartilhada(campanhaId,raw=>{
               const cena = (raw.cenas as Record<string,unknown>[]).find(c=>c.id===leituraCenaId.current);
               const tokens = cena?.tokens as Record<string,Record<string,unknown>> | undefined;

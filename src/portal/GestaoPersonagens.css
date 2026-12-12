@@ -1133,3 +1133,8 @@
   .hx-character-detail-content .token-padrao-ficha { padding: 12px; }
   .hx-modelo-ficha fieldset > div > button { flex: 1 1 120px; }
 }
+
+.hx-modelo-ficha fieldset > .hx-skin3d-cartao {display:flex;align-items:center;gap:12px;padding:9px;background:#14161d;border:1px solid #716b724d;border-radius:9px;min-height:64px}
+.hx-modelo-ficha .hx-skin3d-thumb,.hx-modelo-ficha .hx-skin3d-sem-thumb{width:64px;height:64px;flex:0 0 64px;object-fit:contain;border-radius:7px;background:#20222b}
+.hx-skin3d-sem-thumb{display:grid;place-items:center;font:600 11px system-ui;color:#a49b91}
+.hx-skin3d-texto{display:grid;gap:4px;flex:1;min-width:100px;overflow-wrap:anywhere}

@@ -18,6 +18,7 @@ export type TokenSkin = {
 export type UnidadeComSkins = {
   skins?: TokenSkin[];
   skinPadraoId?: string;
+  vinculosSkins3D?: Record<string,string>; // modelo GLB -> skin 2D, bijetivo
   tokenIdleGif?: boolean;
   tokenIdlePausado?: boolean;
   tokenIdleVelocidade?: number;
@@ -82,6 +83,25 @@ export function skinsValidas(unidade: UnidadeComSkins): TokenSkin[] {
   });
 }
 
+/** Mantém somente pares válidos e não permite duas formas com a mesma skin 2D. */
+export function vinculosSkinsValidos(unidade: UnidadeComSkins): Record<string,string> {
+  const validos = new Set([TOKEN_ORIGINAL as string,...skinsValidas(unidade).map(s=>s.id)]);
+  const usados = new Set<string>();
+  const pares: Record<string,string> = {};
+  const raw = unidade.vinculosSkins3D;
+  if(!raw || typeof raw !== 'object' || Array.isArray(raw)) return pares;
+  for(const [modelo,skin] of Object.entries(raw).slice(0,64)){
+    if(!/^mini-[\w-]{6,90}$/.test(modelo) || typeof skin!=='string' || !validos.has(skin) || usados.has(skin))continue;
+    pares[modelo]=skin;usados.add(skin);
+  }
+  return pares;
+}
+export function modeloDaSkin(unidade: UnidadeComSkins, skin: string): string | undefined {
+  return Object.entries(vinculosSkinsValidos(unidade)).find(([,s])=>s===skin)?.[0];
+}
+export function skinDoModelo(unidade: UnidadeComSkins, modelo: string): string | undefined {
+  return vinculosSkinsValidos(unidade)[modelo];
+}
 /** Um token sem skin selecionada segue a skin padrão do personagem. */
 export function skinAtiva(unidade: UnidadeComSkins, token?: TokenComSkin): string {
   const validos = new Set(skinsValidas(unidade).map((s) => s.id));
@@ -102,6 +122,7 @@ export function removerSkinUnidade<T extends UnidadeComSkins>(unidade: T, skinId
     ...unidade,
     skins: skinsValidas(unidade).filter((s) => s.id !== skinId),
     skinPadraoId: unidade.skinPadraoId === skinId ? TOKEN_ORIGINAL : unidade.skinPadraoId,
+    vinculosSkins3D: Object.fromEntries(Object.entries(vinculosSkinsValidos(unidade)).filter(([,s])=>s!==skinId)),
   };
 }
 

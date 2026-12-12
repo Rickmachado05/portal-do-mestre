@@ -5,7 +5,7 @@ import type { EfeitoCombate } from '../hexatombe/efeitosCombate';
  * O mesmo registro de campanha é utilizado pelos dois modos. */
 import type { BarreiraMapa } from './lighting';
 import { normalizarClima, type ConfigClima } from '../lib/weather';
-import type { TokenSkin, AtalhosSkin2D } from './tokenSkins';
+import { vinculosSkinsValidos, type TokenSkin, type AtalhosSkin2D } from './tokenSkins';
 import { normalizarAcaoVisual, type EstadoAcaoVisual } from './acoesVisuais';
 import { dimensoesToken3D } from './dimensoesToken3D';
 import { normalizarAjusteRetrato, type AjusteRetrato } from './retratoAjuste';
@@ -49,6 +49,7 @@ export type UnidadeMesa = {
   temPdf: boolean;
   skins?: TokenSkin[];
   skinPadraoId?: string;
+  vinculosSkins3D?: Record<string,string>;
   tokenIdleGif?: boolean;
   tokenIdlePausado?: boolean;
   tokenIdleVelocidade?: number;
@@ -142,6 +143,7 @@ export function normalizarEstadoCompartilhado(raw: unknown): EstadoMesa {
         temPdf: Boolean(u.temPdf),
         skins: Array.isArray(u.skins) ? (u.skins as TokenSkin[]) : [],
         skinPadraoId: typeof u.skinPadraoId === 'string' ? u.skinPadraoId : undefined,
+        vinculosSkins3D: vinculosSkinsValidos({skins:Array.isArray(u.skins)?u.skins as TokenSkin[]:[],vinculosSkins3D:u.vinculosSkins3D as Record<string,string> | undefined}),
         tokenIdleGif: u.tokenIdleGif === true,
         tokenIdlePausado: u.tokenIdlePausado === true,
         tokenIdleVelocidade: typeof u.tokenIdleVelocidade === 'number' ? u.tokenIdleVelocidade : 1,

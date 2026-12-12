@@ -1,5 +1,5 @@
-import { skinAtiva, skinDoAtalho, type TokenComSkin, type UnidadeComSkins } from './tokenSkins';
-import { acionarAtalhoAnimacao3D, type InstanciaMiniatura3D } from '../mesa3d/miniaturasCena3D';
+import { skinAtiva, skinDoAtalho, modeloDaSkin, type TokenComSkin, type UnidadeComSkins } from './tokenSkins';
+import { acionarAtalhoAnimacao3D, vincularModeloAoPersonagem3D, type InstanciaMiniatura3D } from '../mesa3d/miniaturasCena3D';
 
 export type SlotAcaoVisual = '0'|'1'|'2';
 export type EstadoAcaoVisual = {
@@ -62,4 +62,22 @@ export function planejarAcaoVisual(unidade: UnidadeComSkins, token: TokenAcaoVis
     modo:nova.animacaoModo ?? 'automatico',indice:nova.animacaoIndice ?? 0,revisao:nova.animacaoRevisao ?? 0,
   };
   return {...token,...(skin !== undefined ? {skinId:skin} : {}),acaoVisual};
+}
+
+/** Planejamento puro: a forma vinculada troca o GLB antes de resolver o clipe.
+ * A persistência continua sendo responsabilidade do mestre e do cenário. */
+export function planejarAcaoComForma(unidade: UnidadeComSkins, token: TokenAcaoVisual, modelo: InstanciaMiniatura3D | undefined, slot: SlotAcaoVisual, biblioteca: readonly {id:string;nome:string;animacoes?:number}[]) {
+  const skin=slot==='0' ? (skinDoAtalho(unidade,token,'1')||skinDoAtalho(unidade,token,'2') ? skinAtiva(unidade) : undefined) : skinDoAtalho(unidade,token,slot);
+  const destino=skin!==undefined?modeloDaSkin(unidade,skin):undefined;
+  let forma=modelo;
+  let base=token;
+  if(destino && modelo?.personagemId && destino!==modelo.modeloId){
+    const registro=biblioteca.find(b=>b.id===destino);
+    if(!registro || modelo.travado) return undefined;
+    forma={...vincularModeloAoPersonagem3D([modelo],registro.id,registro.nome,modelo.personagemId,modelo)[0],oculto:modelo.oculto};
+    base={...token,acaoVisual:undefined};
+  }
+  const total=forma?biblioteca.find(b=>b.id===forma?.modeloId)?.animacoes??0:0;
+  const resultado=planejarAcaoVisual(unidade,base,forma,slot,total);
+  return resultado?{token:resultado,modelo:forma,trocou:forma!==modelo}:undefined;
 }
