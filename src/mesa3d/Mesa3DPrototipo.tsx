@@ -438,9 +438,11 @@ export default function Mesa3DPrototipo() {
   const [painelVisivel, setPainelVisivel] = useState(false);
   const [chatAberto, setChatAberto] = useState(false);
   const [janelaMinimizada, setJanelaMinimizada] = useState(false);
-  const catalogoModelosAberto = painelVisivel && !janelaMinimizada && painelAtivo === 'miniaturas' && abaMiniaturas === 'biblioteca';
+  const painelModelosAberto = painelVisivel && !janelaMinimizada && painelAtivo === 'miniaturas' && abaMiniaturas !== 'importar';
+  const catalogoModelosAberto = painelModelosAberto && abaMiniaturas === 'biblioteca';
+  useEffect(() => { if (!catalogoModelosAberto) setPreviaModeloMesa(''); }, [catalogoModelosAberto]);
   useEffect(() => {
-    if (!catalogoModelosAberto) { setImagensModelosMesa({}); setPreviaModeloMesa(''); return; }
+    if (!painelModelosAberto) { setImagensModelosMesa({}); return; }
     let ativo = true;
     const urls: string[] = [];
     setImagensModelosMesa({});
@@ -457,7 +459,7 @@ export default function Mesa3DPrototipo() {
       setImagensModelosMesa(imagens);
     }).catch(() => { if (ativo) setImagensModelosMesa({}); });
     return () => { ativo = false; urls.forEach(url => URL.revokeObjectURL(url)); };
-  }, [catalogoModelosAberto, bibliotecaMiniaturas]);
+  }, [painelModelosAberto, bibliotecaMiniaturas]);
   useEffect(() => { setPreviaModeloMesa(''); }, [modeloMiniaturaId]);
   const [janelaPos, setJanelaPos] = useState<{ x: number; y: number } | null>(null);
   const arrastoJanelaRef = useRef<{
@@ -8668,66 +8670,31 @@ export default function Mesa3DPrototipo() {
                         value={buscaMiniaturasCena}
                         onChange={(e) => setBuscaMiniaturasCena(e.target.value)}
                       />
-                      <div className="m3d-mini-lista" aria-label="Miniaturas colocadas na cena">
-                        {miniaturasCena
-                          .filter((m) => {
-                            const nomePersonagem =
-                              estado.unidades.find((u) => u.id === m.personagemId)?.nome ?? '';
-                            return `${m.nome} ${nomePersonagem}`
-                              .toLocaleLowerCase('pt-BR')
-                              .includes(buscaMiniaturasCena.trim().toLocaleLowerCase('pt-BR'));
-                          })
-                          .map((m) => (
-                            <button
-                              type="button"
-                              key={m.id}
-                              className={`m3d-mini-list-item ${miniaturaSelecionadaId === m.id ? 'ativo' : ''}`}
-                              aria-pressed={miniaturaSelecionadaId === m.id}
-                              onClick={() => setMiniaturaSelecionadaId(m.id)}
-                            >
-                              <span className="m3d-mini-list-icon" aria-hidden="true">
-                                ♙
-                              </span>
-                              <span className="m3d-mini-list-text">
-                                <strong>{m.nome}</strong>
-                                <small>
-                                  {m.personagemId
-                                    ? `Personagem: ${estado.unidades.find((u) => u.id === m.personagemId)?.nome ?? 'Vinculado'}`
-                                    : 'Objeto independente'}
-                                  {m.oculto ? ' · Oculta' : ''}
-                                </small>
-                              </span>
-                              {miniaturaSelecionadaId === m.id && (
-                                <span className="m3d-mini-check" aria-label="Selecionado">
-                                  ✓
-                                </span>
-                              )}
-                            </button>
-                          ))}
-                        {!miniaturasCena.length && (
-                          <div className="m3d-mini-vazio">
-                            Esta cena ainda não tem miniaturas. Escolha uma na Biblioteca.
-                          </div>
-                        )}
-                        {miniaturasCena.length > 0 &&
-                          !miniaturasCena.some((m) =>
-                            `${m.nome} ${estado.unidades.find((u) => u.id === m.personagemId)?.nome ?? ''}`
-                              .toLocaleLowerCase('pt-BR')
-                              .includes(buscaMiniaturasCena.trim().toLocaleLowerCase('pt-BR')),
-                          ) && (
-                            <div className="m3d-mini-vazio">
-                              Nenhuma miniatura corresponde à pesquisa.
-                            </div>
-                          )}
-                      </div>
                       {miniaturaSelecionada && (
-                        <div className="m3d-mini-card" aria-label="Editor da miniatura selecionada">
+                        <div className="m3d-mini-card m3d-mini-acoes-cena" aria-label="Editor da miniatura selecionada">
                           <div className="m3d-mini-secao-titulo">
-                            <strong>Editar miniatura</strong>
+                            <div className="m3d-mini-selecionado-resumo">
+                              {imagensModelosMesa[miniaturaSelecionada.modeloId] && <img src={imagensModelosMesa[miniaturaSelecionada.modeloId]} alt="" />}
+                              <div><small>MINIATURA SELECIONADA</small><strong title={miniaturaSelecionada.nome}>{miniaturaSelecionada.nome}</strong></div>
+                            </div>
                             <span className="m3d-mini-status-chip">
                               {miniaturaSelecionada.personagemId ? 'Personagem' : 'Objeto'}
                             </span>
                           </div>
+                          <label className="m3d-mini-checkline">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(miniaturaSelecionada.oculto)}
+                              onChange={(e) =>
+                                alterarMiniatura(miniaturaSelecionada.id, {
+                                  oculto: e.target.checked,
+                                })
+                              }
+                            />{' '}
+                            Ocultar miniatura nesta cena
+                          </label>
+                          <details className="m3d-mini-details m3d-mini-editar-cena" key={miniaturaSelecionada.id}>
+                            <summary>Editar nome, vínculo e posição</summary>
                           <label>
                             Nome
                             <input
@@ -8757,18 +8724,6 @@ export default function Mesa3DPrototipo() {
                                   </option>
                                 ))}
                             </select>
-                          </label>
-                          <label className="m3d-mini-checkline">
-                            <input
-                              type="checkbox"
-                              checked={Boolean(miniaturaSelecionada.oculto)}
-                              onChange={(e) =>
-                                alterarMiniatura(miniaturaSelecionada.id, {
-                                  oculto: e.target.checked,
-                                })
-                              }
-                            />{' '}
-                            Ocultar miniatura nesta cena
                           </label>
                           <details className="m3d-mini-details" open>
                             <summary>Posição, tamanho e rotação</summary>
@@ -8849,6 +8804,7 @@ export default function Mesa3DPrototipo() {
                               />
                             </label>
                           </details>
+                          </details>
                           <details className="m3d-mini-details">
                             <summary>Animação idle (opcional)</summary>
                             <label>
@@ -8913,6 +8869,8 @@ export default function Mesa3DPrototipo() {
                                 : 'Este GLB não possui clipes de animação identificados.'}
                             </p>
                           </details>
+                          <details className="m3d-mini-details m3d-mini-remover-cena">
+                            <summary>Remover da cena</summary>
                           <button
                             type="button"
                             className="m3d-delete"
@@ -8934,8 +8892,61 @@ export default function Mesa3DPrototipo() {
                           >
                             Remover miniatura da cena
                           </button>
+                          </details>
                         </div>
                       )}
+                      <div className="m3d-mini-lista m3d-mini-lista-cena" aria-label="Miniaturas colocadas na cena">
+                        {miniaturasCena
+                          .filter((m) => {
+                            const nomePersonagem =
+                              estado.unidades.find((u) => u.id === m.personagemId)?.nome ?? '';
+                            return `${m.nome} ${nomePersonagem}`
+                              .toLocaleLowerCase('pt-BR')
+                              .includes(buscaMiniaturasCena.trim().toLocaleLowerCase('pt-BR'));
+                          })
+                          .map((m) => (
+                            <button
+                              type="button"
+                              key={m.id}
+                              className={`m3d-mini-list-item ${miniaturaSelecionadaId === m.id ? 'ativo' : ''}`}
+                              aria-pressed={miniaturaSelecionadaId === m.id}
+                              onClick={() => setMiniaturaSelecionadaId(m.id)}
+                            >
+                              <span className={`m3d-mini-list-icon ${imagensModelosMesa[m.modeloId] ? 'm3d-mini-list-thumb' : ''}`} aria-hidden="true">
+                                {imagensModelosMesa[m.modeloId] ? <img src={imagensModelosMesa[m.modeloId]} alt="" loading="lazy" decoding="async" /> : '♙'}
+                              </span>
+                              <span className="m3d-mini-list-text">
+                                <strong title={m.nome}>{m.nome}</strong>
+                                <small>
+                                  {m.personagemId
+                                    ? `Personagem: ${estado.unidades.find((u) => u.id === m.personagemId)?.nome ?? 'Vinculado'}`
+                                    : 'Objeto independente'}
+                                  {m.oculto ? ' · Oculta' : ''}
+                                </small>
+                              </span>
+                              {miniaturaSelecionadaId === m.id && (
+                                <span className="m3d-mini-check" aria-label="Selecionado">
+                                  ✓
+                                </span>
+                              )}
+                            </button>
+                          ))}
+                        {!miniaturasCena.length && (
+                          <div className="m3d-mini-vazio">
+                            Esta cena ainda não tem miniaturas. Escolha uma em Modelos salvos.
+                          </div>
+                        )}
+                        {miniaturasCena.length > 0 &&
+                          !miniaturasCena.some((m) =>
+                            `${m.nome} ${estado.unidades.find((u) => u.id === m.personagemId)?.nome ?? ''}`
+                              .toLocaleLowerCase('pt-BR')
+                              .includes(buscaMiniaturasCena.trim().toLocaleLowerCase('pt-BR')),
+                          ) && (
+                            <div className="m3d-mini-vazio">
+                              Nenhuma miniatura corresponde à pesquisa.
+                            </div>
+                          )}
+                      </div>
                     </div>
                   )}
                   {abaMiniaturas === 'importar' && (
