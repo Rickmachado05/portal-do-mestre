@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import {
   CATEGORIAS,
   EFEITOS,
@@ -32,7 +32,9 @@ export default function InventarioConvidado({
   onSolicitar,
   mensagem,
 }: Props) {
+  const idUnico=useId();
   const [filtro, setFiltro] = useState('todas');
+  const [buscaInventario,setBuscaInventario]=useState('');
   const [visualizando, setVisualizando] = useState<ItemCompartilhado | null>(null);
   const [transferindo, setTransferindo] = useState<string | null>(null);
   const [destino, setDestino] = useState('');
@@ -43,10 +45,11 @@ export default function InventarioConvidado({
     setQuantidade(1);
     setVisualizando(null);
   }, [inventario?.id]);
-  const itens = useMemo(
-    () => inventario?.itens.filter((item) => filtro === 'todas' || item.categoria === filtro) || [],
-    [inventario, filtro],
-  );
+  const itens = useMemo(()=>{
+    const busca=buscaInventario.trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');
+    return inventario?.itens.filter(item=>(filtro==='todas'||item.categoria===filtro) &&
+      item.nome.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').includes(busca)) || [];
+  },[inventario,filtro,buscaInventario]);
   const habilitado = online && !pendente;
   function iniciarTransferencia(item: ItemCompartilhado) {
     if (transferindo === item.id) {
@@ -75,11 +78,14 @@ export default function InventarioConvidado({
       ) : (
         <>
           <div className="pm-mp-inventario-filtro imp-inventario-filtros">
-            <label htmlFor="pm-filtro-jogador">Filtrar inventário por categoria</label>
+            <label htmlFor={`${idUnico}-busca`}>Buscar item</label>
+            <input id={`${idUnico}-busca`} type="search" placeholder="Nome do item…" value={buscaInventario}
+              onChange={e=>{setBuscaInventario(e.target.value);setTransferindo(null);}}/>
+            <label htmlFor={`${idUnico}-categoria`}>Categoria</label>
             <select
-              id="pm-filtro-jogador"
+              id={`${idUnico}-categoria`}
               value={filtro}
-              onChange={(e) => setFiltro(e.target.value)}
+              onChange={(e) => {setFiltro(e.target.value);setTransferindo(null);}}
             >
               <option value="todas">Todas as categorias</option>
               {(Object.keys(CATEGORIAS) as CategoriaItem[]).map((cat) => (
@@ -96,7 +102,7 @@ export default function InventarioConvidado({
           {itens.length === 0 ? (
             <p className="pm-mp-nota">
               {inventario.itens.length
-                ? 'Nenhum item nesta categoria.'
+                ? 'Nenhum item corresponde à busca ou categoria.'
                 : 'Seu personagem ainda não possui itens.'}
             </p>
           ) : (
@@ -119,19 +125,11 @@ export default function InventarioConvidado({
                         {item.valor ? ` · ${item.valor}` : ''}
                         {item.consumivel ? ' · Consome 1 ao usar' : ''}
                       </small>
-                      {item.descricao && <p>{item.descricao}</p>}
+                      {item.descricao && <details className="imp-item-descricao"><summary>Descrição</summary><p>{item.descricao}</p></details>}
                     </div>
                     <b className="pm-mp-item-quantidade">×{item.quantidade}</b>
                   </div>
-                  {(item.conteudo || item.imagemConteudo) && (
-                    <details className="pm-mp-item-documento">
-                      <summary>▣ Visualizar documento</summary>
-                      {item.imagemConteudo && (
-                        <img src={item.imagemConteudo} alt={`Documento: ${item.nome}`} />
-                      )}
-                      {item.conteudo && <p>{item.conteudo}</p>}
-                    </details>
-                  )}
+                  {/* O visualizador compartilhado já exibe imagem e texto completos do documento. */}
                   <div className="pm-mp-item-acoes imp-item-controles">
                     <button
                       type="button"

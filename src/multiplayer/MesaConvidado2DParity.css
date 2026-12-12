@@ -968,3 +968,14 @@
     min-height: 26px;
   }
 }
+
+/* Mesma densidade e aparência do inventário do mestre. */
+.pm-jogo .pm-mp-inventario.imp-inventario{gap:10px}
+.pm-jogo .pm-mp-inventario .pm-mp-inventario-filtro.imp-inventario-filtros{margin:0;padding:9px;gap:5px}
+.pm-jogo .pm-mp-inventario .pm-mp-item.imp-item-cartao{padding:10px}
+.pm-jogo .pm-mp-inventario .pm-mp-item-acoes.imp-item-controles{margin-top:9px;gap:6px}
+.pm-jogo .pm-mp-inventario .pm-mp-item-acoes.imp-item-controles > button.imp-item-ver{background:#304956;color:#dcf2f8;border-color:#729eae}
+.pm-jogo .pm-mp-inventario .pm-mp-item-quantidade{flex:none;align-self:flex-start;padding:3px 5px;border-radius:5px;background:#332c25;border:1px solid #63523d}
+@container (min-width:480px){
+  .pm-jogo .pm-mp-inventario .pm-mp-inventario-filtro.imp-inventario-filtros{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+}

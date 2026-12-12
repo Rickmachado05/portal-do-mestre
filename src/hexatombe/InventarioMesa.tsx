@@ -41,6 +41,8 @@ export default function InventarioMesa({
   const idUnico = useId();
   const [catalogo, setCatalogo] = useState<ModeloItem[]>([]);
   const [catalogoId, setCatalogoId] = useState('');
+  const [buscaInventario,setBuscaInventario]=useState('');
+  const [entregaAberta,setEntregaAberta]=useState(false);
   const [categoriaEntrega, setCategoriaEntrega] = useState('todas');
   const [escopoEntrega, setEscopoEntrega] = useState('disponiveis');
   const [entregando, setEntregando] = useState(false);
@@ -69,13 +71,12 @@ export default function InventarioMesa({
   const [novoRapido, setNovoRapido] = useState(false);
   const [visualizandoId, setVisualizandoId] = useState<string | null>(null);
   const itemVisualizado = itens.find((item) => item.id === visualizandoId) || null;
-  const itensFiltrados = useMemo(
-    () =>
-      categoriaFiltro === 'todas'
-        ? itens
-        : itens.filter((item) => item.categoria === categoriaFiltro),
-    [itens, categoriaFiltro],
-  );
+  const itensFiltrados = useMemo(() => {
+    const busca = buscaInventario.trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');
+    return itens.filter(item =>
+      (categoriaFiltro==='todas'||item.categoria===categoriaFiltro) &&
+      item.nome.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').includes(busca));
+  },[itens,categoriaFiltro,buscaInventario]);
   function abrirTransferencia(itemId: string) {
     setItemEmTransferencia(itemId);
     setDestinatarioId('');
@@ -115,7 +116,14 @@ export default function InventarioMesa({
           quando você usa o item.
         </p>
       </div>
-      <div className="imp-inventario-add">
+      <div className="imp-inventario-acesso">
+        <button type="button" className="imp-inventario-entrega-toggle" aria-expanded={entregaAberta}
+          aria-controls={`${idUnico}-entrega`} onClick={()=>setEntregaAberta(v=>!v)}>
+          <span>＋ Entregar item</span><span aria-hidden="true">{entregaAberta?'⌃':'⌄'}</span>
+        </button>
+        <button type="button" className="imp-item-criacao-atalho" onClick={()=>setNovoRapido(true)}>＋ Criar item</button>
+      </div>
+      <div className="imp-inventario-add" id={`${idUnico}-entrega`} hidden={!entregaAberta}>
         <label htmlFor={`${idUnico}-imp-item-catalogo`}>Entregar item do catálogo</label>
         <label className="imp-item-filtro-entrega">Acervo <select value={escopoEntrega} onChange={e=>{setEscopoEntrega(e.target.value);setCatalogoId('');}}><option value="disponiveis">Campanha e globais</option><option value="campanha">Somente esta campanha</option><option value="globais">Somente globais</option></select></label>
         <label className="imp-item-filtro-entrega">Categoria <select value={categoriaEntrega} onChange={e=>{setCategoriaEntrega(e.target.value);setCatalogoId('');}}><option value="todas">Todas as categorias</option>{Object.entries(CATEGORIAS).map(([id,nome])=><option key={id} value={id}>{nome}</option>)}</select></label>
@@ -167,20 +175,16 @@ export default function InventarioMesa({
             {entregando ? 'Preparando…' : '＋ Entregar'}
           </button>
         </div>
-        <button
-          type="button"
-          className="imp-item-criacao-atalho"
-          onClick={() => setNovoRapido(true)}
-        >
-          ＋ Criar item
-        </button>
-        {erroEntrega && <p role="alert">{erroEntrega}</p>}
         <a href="/itens/" target="_self">
           ⚒ Biblioteca completa de itens
         </a>
       </div>
+      {erroEntrega && <p role="alert" className="imp-inventario-erro">{erroEntrega}</p>}
       <div className="imp-inventario-filtros">
-        <label htmlFor={`${idUnico}-imp-filtro-categoria`}>Filtrar inventário por categoria</label>
+        <label htmlFor={`${idUnico}-imp-busca`}>Buscar item</label>
+        <input id={`${idUnico}-imp-busca`} type="search" placeholder="Nome do item…" value={buscaInventario}
+          onChange={e=>{setBuscaInventario(e.target.value);setItemEmTransferencia(null);}}/>
+        <label htmlFor={`${idUnico}-imp-filtro-categoria`}>Categoria</label>
         <select
           id={`${idUnico}-imp-filtro-categoria`}
           value={categoriaFiltro}
@@ -217,7 +221,7 @@ export default function InventarioMesa({
                     {item.valor ? ` · ${item.valor}` : ''}
                     {item.consumivel ? ' · Consome 1 ao usar' : ''}
                   </small>
-                  {item.descricao && <p>{item.descricao}</p>}
+                  {item.descricao && <details className="imp-item-descricao"><summary>Descrição</summary><p>{item.descricao}</p></details>}
                 </div>
               </div>
               <div className="imp-item-controles">
@@ -294,6 +298,7 @@ export default function InventarioMesa({
                     type="button"
                     onClick={() => setConfirmar(item.id)}
                     title="Retirar todas as unidades do inventário"
+                    aria-label={`Retirar ${item.nome} do inventário`}
                   >
                     ×
                   </button>
@@ -364,7 +369,7 @@ export default function InventarioMesa({
       ) : (
         <p className="imp-inventario-vazio">
           {itens.length
-            ? 'Nenhum item corresponde a esta categoria. Escolha outra no filtro.'
+            ? 'Nenhum item corresponde à busca ou categoria.'
             : `Nenhum item com ${nome}. Escolha um item do catálogo para começar.`}
         </p>
       )}
