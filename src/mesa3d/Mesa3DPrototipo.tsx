@@ -723,6 +723,10 @@ export default function Mesa3DPrototipo() {
   };
   const selecionarAnotacao3D = (tipo: 'luz' | 'marcador' | 'desenho' | null, id: string | null) => {
     const valor = tipo && id ? { tipo, id } : null;
+    if (valor) {
+      encerrarLoteMiniaturas();
+      setMiniaturaSelecionadaId(null);
+    }
     anotacaoSelecionadaRef.current = valor;
     setAnotacaoSelecionada(valor);
     salaRef.current?.selecionarAnotacaoVisual(tipo, id);
@@ -939,6 +943,10 @@ export default function Mesa3DPrototipo() {
     }
   };
   const selecionarTokenNoChao = (tokenId: string | null) => {
+    if (tokenId) {
+      encerrarLoteMiniaturas();
+      setMiniaturaSelecionadaId(null);
+    }
     tokenSelecionadoRef.current = tokenId;
     setTokenSelecionadoId(tokenId);
     if (EMBUTIDO_3D && window.parent !== window)
@@ -1289,6 +1297,12 @@ export default function Mesa3DPrototipo() {
   useEffect(() => {
     if (!painelModelosAberto || abaMiniaturas !== 'cena' || !modoMestre) encerrarLoteMiniaturas();
   }, [painelModelosAberto, abaMiniaturas, modoMestre]);
+  useEffect(() => {
+    if (!modoMestre || visaoIndividualId || modoEdicao || ferramenta || ferramentaFog) {
+      encerrarLoteMiniaturas();
+      setMiniaturaSelecionadaId(null);
+    }
+  }, [modoMestre, visaoIndividualId, modoEdicao, ferramenta, ferramentaFog]);
   const aplicarLoteMiniaturas = () => {
     if (!modoMestreRef.current || visaoIndividualRef.current || !modoLoteMiniaturas) return;
     try {
@@ -1310,11 +1324,11 @@ export default function Mesa3DPrototipo() {
     } catch(e) { setAvisoMiniatura(e instanceof Error ? e.message : 'Falha na edição coletiva.'); }
   };
   const idsAcaoMiniaturas = modoLoteMiniaturas ? idsValidosLoteMiniaturas : miniaturaSelecionada ? [miniaturaSelecionada.id] : [];
-  const acaoMiniaturas = (acao: 'duplicar' | 'remover' | 'girar', graus = 0) => {
-    if (!modoMestreRef.current || visaoIndividualRef.current || !painelModelosAberto || abaMiniaturas !== 'cena') return;
+  const acaoMiniaturas = (acao: 'duplicar' | 'remover' | 'girar', graus = 0, ids: readonly string[] = idsAcaoMiniaturas) => {
+    if (!modoMestreRef.current || visaoIndividualRef.current || modoEdicaoRef.current || cinematicaRef.current || ferramentaFogRef.current) return;
     const atual = cenarioRef.current;
     const lista = atual.miniaturas ?? [];
-    const escolhidas = lista.filter(m => idsAcaoMiniaturas.includes(m.id));
+    const escolhidas = lista.filter(m => ids.includes(m.id));
     if (!escolhidas.length) return;
     try {
       if (acao === 'remover') {
@@ -1347,20 +1361,33 @@ export default function Mesa3DPrototipo() {
   };
   atalhoMiniaturasRef.current = (ev) => {
     if (!modoMestreRef.current || visaoIndividualRef.current || cinematicaRef.current ||
-        !painelModelosAberto || abaMiniaturas !== 'cena' || !idsAcaoMiniaturas.length ||
+        modoEdicaoRef.current || ferramentaFogRef.current || ferramentaRef.current ||
         ev.ctrlKey || ev.altKey || ev.metaKey || document.querySelector('dialog[open],[role="dialog"][aria-modal="true"]')) return false;
-    // Permite o atalho com foco em uma miniatura da lista, mas não durante digitação.
     if (campoDeFormulario(ev.target) && !(ev.target instanceof HTMLElement && ev.target.closest('.m3d-mini-lista-cena .m3d-mini-list-item'))) return false;
-    if (ev.code === 'Delete' || ev.code === 'Backspace' || ev.code === 'KeyR') {
+    // Tokens continuam sendo selecionados pelo fluxo normal da mesa. A rotação
+    // encontra o modelo vinculado sem abrir o painel ou substituir o token.
+    const lista = cenarioRef.current.miniaturas ?? [];
+    const token = tokenSelecionadoRef.current;
+    const vinculada = token ? lista.find(m => m.personagemId === token && !m.oculto) : undefined;
+    const idsExplicitos = idsAcaoMiniaturas.filter(id => lista.some(m => m.id === id));
+    const idsRotacao = vinculada ? [vinculada.id] : idsExplicitos;
+    if (ev.code === 'KeyR' && idsRotacao.length) {
       ev.preventDefault();
-      if (!ev.repeat) {
-        if (ev.code === 'KeyR') acaoMiniaturas('girar', ev.shiftKey ? -15 : 15);
-        else acaoMiniaturas('remover');
-      }
+      if (!ev.repeat) acaoMiniaturas('girar', ev.shiftKey ? -15 : 15, idsRotacao);
       return true;
     }
-    if (ev.code === 'Escape') {
-      ev.preventDefault(); encerrarLoteMiniaturas(); setMiniaturaSelecionadaId(null); return true;
+    // Delete no personagem mantém a semântica original de retirar o token.
+    // Apenas uma seleção explícita de miniaturas remove a representação 3D.
+    if (!token && idsExplicitos.length && (ev.code === 'Delete' || ev.code === 'Backspace')) {
+      ev.preventDefault();
+      if (!ev.repeat) acaoMiniaturas('remover', 0, idsExplicitos);
+      return true;
+    }
+    if (ev.code === 'Escape' && (idsExplicitos.length || vinculada)) {
+      ev.preventDefault();
+      encerrarLoteMiniaturas(); setMiniaturaSelecionadaId(null);
+      if (vinculada) { selecionarTokenNoChao(null); setItemMesaSelecionado(null); }
+      return true;
     }
     return false;
   };
@@ -4180,9 +4207,6 @@ export default function Mesa3DPrototipo() {
           prepararSelecaoMiniatura();
           encerrarLoteMiniaturas();
           setMiniaturaSelecionadaId(modeloNoChao);
-          setAbaMiniaturas('cena');
-          setPainelAtivo('miniaturas');
-          setPainelVisivel(true);
           miniaturaArrastada = modeloNoChao;
           const mouse = coordenadasMouse(ev),
             modelo = cenarioRef.current.miniaturas?.find((m) => m.id === modeloNoChao);
