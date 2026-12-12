@@ -603,6 +603,9 @@ export function renomearMiniaturaDaBiblioteca3D(id: string, novoNome: string): v
 
 export async function excluirMiniaturaDaBiblioteca3D(id: string): Promise<void> {
   if (!modeloIdValido(id)) throw Error('Modelo inválido.');
+  const { listarFichas } = await import('../hexatombe/fichasLibrary');
+  const vinculada = (await listarFichas()).find(f => f.dados.modelo3DId === id);
+  if (vinculada) throw Error(`Desvincule o modelo da ficha de ${vinculada.nome} antes de excluí-lo.`);
   const atuais = listarMiniaturas3D();
   if (!atuais.some((m) => m.id === id)) throw Error('Modelo não encontrado na biblioteca.');
   const usos = localizarUsoMiniatura3D(id);

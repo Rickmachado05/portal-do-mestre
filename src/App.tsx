@@ -142,7 +142,7 @@ import { iniciarDadosAoVivo, encerrarDadosAoVivo } from './multiplayer/dadosAoVi
 import { chaveMestre, lerCredencial } from './multiplayer/api';
 import { incorporarRolagensMultiplayer } from './multiplayer/historicoCampanha.mjs';
 import type { RolagemCompartilhada, PedidoItemCompartilhado, PedidoVisualConvidado } from './multiplayer/api';
-import { editarMiniaturasEmLote3D } from './mesa3d/miniaturasCena3D';
+import { editarMiniaturasEmLote3D, vincularModeloAoPersonagem3D } from './mesa3d/miniaturasCena3D';
 import { dimensoesTerreno3D } from './mesa3d/editorCena3D';
 import { alterarMesaCompartilhada } from './mesa3d/administracaoMesa3D';
 import DiarioMestreMultiplayer from './multiplayer/DiarioMestreMultiplayer';
@@ -2917,11 +2917,46 @@ function App() {
   function alterarCamada(nome: keyof Cena['camadas']) {
     atualizarCena((c) => ({ ...c, camadas: { ...c.camadas, [nome]: !c.camadas[nome] } }));
   }
+  function aplicarModeloDaFicha(
+    modeloId: string | undefined,
+    unidadeId: string,
+    ponto: { x: number; y: number },
+    manual = false,
+  ) {
+    if (!modeloId) return;
+    try {
+      const cenaId = cenaAtual.id;
+      const cenario = carregarCenario3D(CAMPAIGN_ID, cenaId);
+      const lista = cenario.miniaturas ?? [];
+      const anterior = lista.find(m => m.personagemId === unidadeId);
+      if (anterior && !manual) return;
+      const modelo = listarMiniaturas3D().find(m => m.id === modeloId);
+      if (!modelo) throw Error('Modelo da ficha ausente na biblioteca 3D. Confira o vínculo em Personagens.');
+      if (anterior?.modeloId === modeloId) {
+        setAlerta('Este modelo já está vinculado ao token nesta cena.');
+        return;
+      }
+      if (anterior?.travado) throw Error('Desbloqueie a miniatura antes de trocar o modelo.');
+      if (anterior && !window.confirm(`Trocar “${anterior.nome}” por “${modelo.nome}” só nesta cena? Os atalhos de animação serão redefinidos.`)) return;
+      const miniaturas = vincularModeloAoPersonagem3D(
+        lista, modelo.id, modelo.nome, unidadeId, percentualParaChao3D(ponto, cenario),
+      );
+      const instancia = miniaturas.find(m => m.personagemId === unidadeId);
+      if (instancia && anterior?.oculto) instancia.oculto = true;
+      const salvo = salvarCenario3D(CAMPAIGN_ID, cenaId, { ...cenario, miniaturas });
+      registrarEdicao(CAMPAIGN_ID, cenaId, 'cenario3d', cenario, salvo);
+      enviar3D('cenario-visual-atualizado', cenaId);
+      if (manual) setAlerta(`Modelo “${modelo.nome}” aplicado nesta cena.`);
+    } catch (erro) {
+      setAlerta(erro instanceof Error ? erro.message : 'Não foi possível aplicar o modelo 3D.');
+    }
+  }
   function adicionarTokenNaCena(unidade: Unidade) {
     const ponto = gradeAtual.encaixarTokens
       ? encaixarNaGrade({ x: 50, y: 50 }, gradeAtual)
       : { x: 50, y: 50 };
     alterarToken(unidade.id, (p) => ({ ...p, ...ponto }));
+    aplicarModeloDaFicha(fichas.find(f => f.id === unidade.fichaId)?.dados.modelo3DId, unidade.id, ponto);
   }
   function retirarTokenDaCena(idUnidade: string) {
     if (cenaAtual.tokens[idUnidade]?.travado) {
@@ -4346,6 +4381,8 @@ function App() {
         ca: dados.ca,
         turnoImpeto: undefined,
       }));
+      const token = cenaAtual.tokens[ligada.id];
+      if (token) aplicarModeloDaFicha(dados.modelo3DId, ligada.id, token);
       void retratoDaFicha(f, ligada.id);
       if (!ligada.temToken) void aplicarTokenPadraoDaFicha(f, ligada.id);
       adicionarRegistro(`Ficha de ${dados.name} atualizada na mesa (HP ajustado e EN preservada).`);
@@ -4396,6 +4433,7 @@ function App() {
       ),
     }));
     setSelecionadoId(personagem.id);
+    aplicarModeloDaFicha(dados.modelo3DId, personagem.id, personagem);
     void retratoDaFicha(f, personagem.id);
     void aplicarTokenPadraoDaFicha(f, personagem.id);
     adicionarRegistro(
@@ -4790,7 +4828,8 @@ function App() {
   function fimPan() {
     panRef.current = null;
   }
-  const fichaSelecionadaA01 = fichas.find((f) => f.id === selecionado?.fichaId)?.dados.impeto;
+  const dadosSelecionados = fichas.find((f) => f.id === selecionado?.fichaId)?.dados;
+  const fichaSelecionadaA01 = dadosSelecionados?.impeto;
   const abaFichaExibida =
     abaFicha === 'personagem' && !fichaSelecionadaA01 ? 'atributos' : abaFicha;
   const recurso = (
@@ -8260,6 +8299,11 @@ function App() {
                       </p>
                     </div>
                   </details>
+                  {dadosSelecionados?.modelo3DId && cenaAtual.tokens[selecionado.id] && (
+                    <button type="button" onClick={() => aplicarModeloDaFicha(
+                      dadosSelecionados.modelo3DId, selecionado.id, cenaAtual.tokens[selecionado.id], true,
+                    )}>Aplicar modelo 3D da ficha nesta cena</button>
+                  )}
                   <details className="token-opcoes-discretas galeria-skins-detalhes">
                     <summary>Galeria de skins do token</summary>
                     <div className="config-token">
@@ -9501,7 +9545,7 @@ function App() {
                   <div>
                     <strong>{f.nome}</strong>
                     <small>
-                      {ROTULOS_PAPEL[papel]} · {descricaoFicha(f)}
+                      {ROTULOS_PAPEL[papel]} · {descricaoFicha(f)}{f.dados.modelo3DId && ' · GLB'}
                     </small>
                     {usaRegrasImpeto && (
                       <small>

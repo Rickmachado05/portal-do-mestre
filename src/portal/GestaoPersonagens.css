@@ -1031,3 +1031,16 @@
     padding: 9px 12px;
   }
 }
+
+.hx-modelo-ficha { margin-bottom: 16px; }
+.hx-modelo-ficha fieldset {
+  min-width: 0;
+  display: grid;
+  gap: 10px;
+  border: 0;
+  padding: 12px 0 0;
+}
+.hx-modelo-ficha .campo { width: 100%; min-width: 0; box-sizing: border-box; }
+.hx-modelo-ficha fieldset > div { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.hx-modelo-ficha img { object-fit: contain; border-radius: 8px; }
+.hx-modelo-ficha a { color: #e5bf84; font-size: 13px; }

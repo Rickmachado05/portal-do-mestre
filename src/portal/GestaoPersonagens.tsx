@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { carregarArquivo, salvarArquivo, excluirArquivo } from '../lib/storage';
 import { chaveTokenFicha, validarTokenArquivo } from '../lib/bibliotecaTokens';
+import ModeloPadraoFicha from './ModeloPadraoFicha';
 import TokenPadraoFicha from '../lib/TokenPadraoFicha';
 import { lerArquivoRetrato, RETRATO_ACEITOS } from '../lib/retratoFicha';
 import ImagemRetrato, {
@@ -810,7 +811,7 @@ export default function GestaoPersonagens({ fichas, campanhas, onChange }: Props
                   <small>Atualizada em {dataCurta(selecionada.atualizadoEm)}</small>
                   <small className="hx-character-retrato-ajuda">
                     Retrato: PNG, JPG, WebP ou GIF em loop. Token padrão configurado separadamente
-                    na aba Token.
+                    na aba Token e 3D.
                   </small>
                   {erroRetrato && (
                     <p role="alert" className="hx-character-retrato-erro">
@@ -879,7 +880,7 @@ export default function GestaoPersonagens({ fichas, campanhas, onChange }: Props
                     ['pericias', 'Perícias'],
                     ['escolhas', 'Construção'],
                     ['tecnicas', 'Técnicas'],
-                    ['token', 'Token'],
+                    ['token', 'Token e 3D'],
                     ['vinculos', 'Campanhas'],
                   ] as const
                 )
@@ -901,6 +902,22 @@ export default function GestaoPersonagens({ fichas, campanhas, onChange }: Props
               </nav>
               <div className="hx-character-detail-content" role="tabpanel">
                 {abaDetalhes === 'token' && (
+                  <>
+                  <ModeloPadraoFicha
+                    key={selecionada.id}
+                    atual={selecionada.dados.modelo3DId}
+                    ocupado={processando}
+                    salvar={async modelo3DId => {
+                      setProcessando(true);
+                      try {
+                        const nova = await salvarOuAtualizarFicha({ ...selecionada.dados, modelo3DId }, selecionada.id);
+                        setSelecionada(nova);
+                        await onChange();
+                      } finally {
+                        setProcessando(false);
+                      }
+                    }}
+                  />
                   <TokenPadraoFicha
                     fichaId={selecionada.id}
                     temToken={selecionada.dados.temTokenPadrao === true}
@@ -908,6 +925,7 @@ export default function GestaoPersonagens({ fichas, campanhas, onChange }: Props
                     desabilitado={processando}
                     onAlterar={(arquivo) => alterarTokenFicha(selecionada, arquivo)}
                   />
+                  </>
                 )}
                 {abaDetalhes === 'resumo' && (
                   <>

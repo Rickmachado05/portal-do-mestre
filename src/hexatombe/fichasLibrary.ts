@@ -31,6 +31,7 @@ export type FichaDados = {
   papel?: PapelFicha;
   /** Token padrão salvo separadamente no IndexedDB (ficha-token:<id>). */
   temTokenPadrao?: boolean;
+  modelo3DId?: string;
   tokenPadraoAnimado?: boolean;
   objetivo?: string;
   comportamento?: string;
@@ -253,6 +254,8 @@ export function validarFicha(input: unknown): FichaDados {
     class: v.class.slice(0, 40),
     papel: papelDaFicha(v as { papel?: string }),
     temTokenPadrao: v.temTokenPadrao === true,
+    ...(typeof v.modelo3DId === 'string' && /^mini-[a-z0-9-]{6,90}$/i.test(v.modelo3DId)
+      ? { modelo3DId: v.modelo3DId } : {}),
     tokenPadraoAnimado: v.temTokenPadrao === true && v.tokenPadraoAnimado === true,
     objetivo: typeof v.objetivo === 'string' ? v.objetivo.slice(0, 1600) : '',
     comportamento: typeof v.comportamento === 'string' ? v.comportamento.slice(0, 1600) : '',
@@ -379,6 +382,9 @@ export async function salvarOuAtualizarFicha(dados: unknown, id?: string): Promi
   const anterior = id ? await buscarFicha(id) : undefined;
   if (id && !anterior)
     throw new Error('Ficha não encontrada. Reabra pela biblioteca para salvar com segurança.');
+  // Editores de regras podem enviar só os campos que conhecem.
+  if (anterior?.dados.modelo3DId && !Object.hasOwn(dados as object, 'modelo3DId'))
+    safe.modelo3DId = anterior.dados.modelo3DId;
   const record: FichaRegistro = {
     id: anterior?.id || crypto.randomUUID(),
     nome: safe.name,
