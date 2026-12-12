@@ -3484,3 +3484,9 @@ a {
 .m3d-miniaturas-panel .m3d-mini-list-item.m3d-mini-oculta .m3d-mini-list-icon {opacity:.5;}
 .m3d-miniaturas-panel .m3d-mini-list-item.m3d-mini-oculta .m3d-mini-list-text small {color:#d8b88b;}
 .m3d-mini-visibilidade-ajuda {font-size:10px;color:#aebbc5;line-height:1.4;}
+
+/* Reprodução de clipes na mesa, individual e coletiva. */
+.m3d-miniaturas-panel .m3d-mini-animacao-acoes {display:flex;flex-wrap:wrap;gap:5px;min-width:0;}
+.m3d-miniaturas-panel .m3d-mini-animacao-acoes button {flex:1 1 80px;appearance:none;min-height:30px;padding:6px 5px;background:#202b35!important;color:#f1dfc3!important;border:1px solid #78664c!important;border-radius:7px;font-size:11px;font-weight:650;cursor:pointer;}
+.m3d-miniaturas-panel .m3d-mini-animacao-acoes button:hover {filter:brightness(1.18);}
+.m3d-miniaturas-panel .m3d-mini-animacao-acoes button:disabled {opacity:.42;cursor:not-allowed;}
