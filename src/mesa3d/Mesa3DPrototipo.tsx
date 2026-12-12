@@ -167,6 +167,10 @@ import {
 } from '../lib/historicoEdicaoMesa';
 import {
   listarMiniaturas3D,
+  listarPastasMiniaturas3D,
+  filtrarMiniaturas3D,
+  CATEGORIAS_MINIATURAS_3D,
+  chaveImagemMiniatura3D,
   importarMiniatura3D,
   validarMiniaturaGLB,
   formatarMB,
@@ -391,6 +395,30 @@ export default function Mesa3DPrototipo() {
     'biblioteca',
   );
   const [buscaMiniaturas, setBuscaMiniaturas] = useState('');
+  const [pastaModelosMesa, setPastaModelosMesa] = useState<string | null>(null);
+  const [categoriaModelosMesa, setCategoriaModelosMesa] = useState<string | null>(null);
+  const [favoritosModelosMesa, setFavoritosModelosMesa] = useState(false);
+  const [galeriaModelosMesa, setGaleriaModelosMesa] = useState(() => {
+    try { return localStorage.getItem('portal-mestre-mesa-modelos-visualizacao-v1') !== 'lista'; }
+    catch { return true; }
+  });
+  const [imagensModelosMesa, setImagensModelosMesa] = useState<Record<string, string>>({});
+  const [previaModeloMesa, setPreviaModeloMesa] = useState('');
+  const pastasModelosMesa = useMemo(() => listarPastasMiniaturas3D(), [bibliotecaMiniaturas]);
+  const categoriasModelosMesa = useMemo(() => [...new Set<string>([
+    ...CATEGORIAS_MINIATURAS_3D, ...bibliotecaMiniaturas.map(m => m.categoria || '').filter(Boolean),
+  ])], [bibliotecaMiniaturas]);
+  const modelosMesaFiltrados = useMemo(() => filtrarMiniaturas3D(bibliotecaMiniaturas, {
+    busca: buscaMiniaturas, pasta: pastaModelosMesa, categoria: categoriaModelosMesa, favoritos: favoritosModelosMesa,
+  }), [bibliotecaMiniaturas, buscaMiniaturas, pastaModelosMesa, categoriaModelosMesa, favoritosModelosMesa]);
+  useEffect(() => {
+    try { localStorage.setItem('portal-mestre-mesa-modelos-visualizacao-v1', galeriaModelosMesa ? 'galeria' : 'lista'); }
+    catch { /* preferência opcional */ }
+  }, [galeriaModelosMesa]);
+  useEffect(() => {
+    if (pastaModelosMesa && !pastasModelosMesa.includes(pastaModelosMesa)) setPastaModelosMesa(null);
+    if (categoriaModelosMesa && !categoriasModelosMesa.includes(categoriaModelosMesa)) setCategoriaModelosMesa(null);
+  }, [pastasModelosMesa, categoriasModelosMesa, pastaModelosMesa, categoriaModelosMesa]);
   const [buscaMiniaturasCena, setBuscaMiniaturasCena] = useState('');
   const modeloMiniaturaRef = useRef('');
   const [miniaturaSelecionadaId, setMiniaturaSelecionadaId] = useState<string | null>(null);
@@ -410,6 +438,27 @@ export default function Mesa3DPrototipo() {
   const [painelVisivel, setPainelVisivel] = useState(false);
   const [chatAberto, setChatAberto] = useState(false);
   const [janelaMinimizada, setJanelaMinimizada] = useState(false);
+  const catalogoModelosAberto = painelVisivel && !janelaMinimizada && painelAtivo === 'miniaturas' && abaMiniaturas === 'biblioteca';
+  useEffect(() => {
+    if (!catalogoModelosAberto) { setImagensModelosMesa({}); setPreviaModeloMesa(''); return; }
+    let ativo = true;
+    const urls: string[] = [];
+    setImagensModelosMesa({});
+    const ids = bibliotecaMiniaturas.map(m => m.id);
+    void carregarArquivos(ids.map(chaveImagemMiniatura3D)).then(blobs => {
+      if (!ativo) return;
+      const imagens: Record<string, string> = {};
+      blobs.forEach((blob, i) => {
+        if (!blob || !blob.type.startsWith('image/')) return;
+        const url = URL.createObjectURL(blob);
+        urls.push(url);
+        imagens[ids[i]] = url;
+      });
+      setImagensModelosMesa(imagens);
+    }).catch(() => { if (ativo) setImagensModelosMesa({}); });
+    return () => { ativo = false; urls.forEach(url => URL.revokeObjectURL(url)); };
+  }, [catalogoModelosAberto, bibliotecaMiniaturas]);
+  useEffect(() => { setPreviaModeloMesa(''); }, [modeloMiniaturaId]);
   const [janelaPos, setJanelaPos] = useState<{ x: number; y: number } | null>(null);
   const arrastoJanelaRef = useRef<{
     inicioX: number;
@@ -8366,7 +8415,7 @@ export default function Mesa3DPrototipo() {
                   <div className="m3d-mini-tabs" role="tablist" aria-label="Seções de miniaturas">
                     {(
                       [
-                        ['biblioteca', 'Biblioteca'],
+                        ['biblioteca', 'Modelos salvos'],
                         ['cena', 'Na cena'],
                         ['importar', 'Importar'],
                       ] as const
@@ -8404,18 +8453,41 @@ export default function Mesa3DPrototipo() {
                       <input
                         type="search"
                         aria-label="Buscar modelos 3D"
-                        placeholder="Buscar na biblioteca..."
+                        placeholder="Nome, etiqueta, categoria..."
                         value={buscaMiniaturas}
                         onChange={(e) => setBuscaMiniaturas(e.target.value)}
                       />
-                      <div className="m3d-mini-lista" aria-label="Modelos da biblioteca">
-                        {bibliotecaMiniaturas
-                          .filter((modelo) =>
-                            modelo.nome
-                              .toLocaleLowerCase('pt-BR')
-                              .includes(buscaMiniaturas.trim().toLocaleLowerCase('pt-BR')),
-                          )
-                          .map((modelo) => (
+                      <div className="m3d-mini-filtros-catalogo">
+                        <label>Pasta
+                          <select value={pastaModelosMesa === null ? 'todas' : 'p:' + pastaModelosMesa}
+                            onChange={e => setPastaModelosMesa(e.target.value === 'todas' ? null : e.target.value.slice(2))}>
+                            <option value="todas">Todas as pastas</option>
+                            <option value="p:">Sem pasta</option>
+                            {pastasModelosMesa.map(p => <option key={p} value={'p:' + p}>{p}</option>)}
+                          </select>
+                        </label>
+                        <label>Categoria
+                          <select value={categoriaModelosMesa === null ? 'todas' : 'c:' + categoriaModelosMesa}
+                            onChange={e => setCategoriaModelosMesa(e.target.value === 'todas' ? null : e.target.value.slice(2))}>
+                            <option value="todas">Todas as categorias</option>
+                            <option value="c:">Sem categoria</option>
+                            {categoriasModelosMesa.map(cat => <option key={cat} value={'c:' + cat}>{cat}</option>)}
+                          </select>
+                        </label>
+                        <label className="m3d-mini-checkline">
+                          <input type="checkbox" checked={favoritosModelosMesa} onChange={e => setFavoritosModelosMesa(e.target.checked)} />
+                          Somente favoritos
+                        </label>
+                        <div className="m3d-mini-modos-catalogo">
+                          <button type="button" className={!galeriaModelosMesa ? 'm3d-tool-on' : ''} aria-pressed={!galeriaModelosMesa}
+                            onClick={() => setGaleriaModelosMesa(false)}>Lista</button>
+                          <button type="button" className={galeriaModelosMesa ? 'm3d-tool-on' : ''} aria-pressed={galeriaModelosMesa}
+                            onClick={() => setGaleriaModelosMesa(true)}>Galeria</button>
+                          <span>{modelosMesaFiltrados.length}/{bibliotecaMiniaturas.length}</span>
+                        </div>
+                      </div>
+                      <div className={`m3d-mini-lista ${galeriaModelosMesa ? 'm3d-mini-galeria' : ''}`} aria-label="Modelos da biblioteca">
+                        {modelosMesaFiltrados.map((modelo) => (
                             <button
                               type="button"
                               key={modelo.id}
@@ -8427,11 +8499,13 @@ export default function Mesa3DPrototipo() {
                                 colocandoMiniaturaRef.current = false;
                               }}
                             >
-                              <span className="m3d-mini-list-icon" aria-hidden="true">
-                                ♙
+                              <span className={`m3d-mini-list-icon ${imagensModelosMesa[modelo.id] ? 'm3d-mini-list-thumb' : ''}`} aria-hidden="true">
+                                {imagensModelosMesa[modelo.id] ? <img src={imagensModelosMesa[modelo.id]} alt="" loading="lazy" decoding="async" /> : '♙'}
                               </span>
                               <span className="m3d-mini-list-text">
-                                <strong>{modelo.nome}</strong>
+                                <strong>{modelo.favorito ? '★ ' : ''}{modelo.nome}</strong>
+                                {modelo.pasta && <small>📁 {modelo.pasta}</small>}
+                                {modelo.categoria && <small>{modelo.categoria}</small>}
                                 <small>
                                   {formatarMB(modelo.bytes)} ·{' '}
                                   {modelo.triangulos.toLocaleString('pt-BR')} triângulos
@@ -8452,13 +8526,9 @@ export default function Mesa3DPrototipo() {
                           </div>
                         )}
                         {bibliotecaMiniaturas.length > 0 &&
-                          !bibliotecaMiniaturas.some((m) =>
-                            m.nome
-                              .toLocaleLowerCase('pt-BR')
-                              .includes(buscaMiniaturas.trim().toLocaleLowerCase('pt-BR')),
-                          ) && (
+                          modelosMesaFiltrados.length === 0 && (
                             <div className="m3d-mini-vazio">
-                              Nenhum modelo corresponde à pesquisa.
+                              Nenhum modelo corresponde aos filtros.
                             </div>
                           )}
                       </div>
@@ -8468,7 +8538,15 @@ export default function Mesa3DPrototipo() {
                             <strong>
                               {bibliotecaMiniaturas.find((m) => m.id === modeloMiniaturaId)?.nome}
                             </strong>
-                            <PreviewMiniatura3D modeloId={modeloMiniaturaId} />
+                            {previaModeloMesa === modeloMiniaturaId && catalogoModelosAberto ? (
+                              <PreviewMiniatura3D modeloId={modeloMiniaturaId} />
+                            ) : imagensModelosMesa[modeloMiniaturaId] ? (
+                              <img className="m3d-mini-selecionado-thumb" src={imagensModelosMesa[modeloMiniaturaId]} alt="" />
+                            ) : null}
+                            <button type="button" className="m3d-button-subtle"
+                              onClick={() => setPreviaModeloMesa(previaModeloMesa === modeloMiniaturaId ? '' : modeloMiniaturaId)}>
+                              {previaModeloMesa === modeloMiniaturaId ? 'Fechar prévia 3D' : 'Abrir prévia 3D'}
+                            </button>
                             <div className="m3d-mini-acoes">
                               <button
                                 type="button"
