@@ -34,8 +34,14 @@ export default function PreviewMiniatura3D({ modeloId }: { modeloId: string }) {
     // Evita um segundo loop WebGL de 60 FPS concorrendo com a Mesa 3D.
     const cena = new THREE.Scene(),
       camera = new THREE.PerspectiveCamera(38, 1, 0.1, 60);
-    camera.position.set(3.2, 2.35, 4.2);
-    camera.lookAt(0, 0.9, 0);
+    const alvo = new THREE.Vector3(0, 0.9, 0);
+    const direcao = new THREE.Vector3(3.2, 1.45, 4.2).normalize();
+    let distancia = 3.6;
+    const ajustarCamera = () => {
+      camera.position.copy(alvo).addScaledVector(direcao, distancia);
+      camera.lookAt(alvo);
+    };
+    ajustarCamera();
     cena.add(new THREE.HemisphereLight(0xdbeaff, 0x846849, 2.1));
     const sol = new THREE.DirectionalLight(0xffe8c9, 2.6);
     sol.position.set(-4, 7, 5);
@@ -106,6 +112,13 @@ export default function PreviewMiniatura3D({ modeloId }: { modeloId: string }) {
       arrastando = false;
     };
     const canvas = renderer.domElement;
+    const zoom = (e: WheelEvent) => {
+      e.preventDefault();
+      distancia = THREE.MathUtils.clamp(distancia * Math.exp(e.deltaY * (e.deltaMode === 1 ? 0.035 : 0.0015)), 0.85, 16);
+      ajustarCamera();
+      solicitarDesenho();
+    };
+    canvas.addEventListener('wheel', zoom, { passive: false });
     canvas.addEventListener('pointerdown', down);
     canvas.addEventListener('pointermove', move);
     canvas.addEventListener('pointerup', up);
@@ -144,6 +157,7 @@ export default function PreviewMiniatura3D({ modeloId }: { modeloId: string }) {
         mixer.uncacheRoot(modelo);
       }
       observer.disconnect();
+      canvas.removeEventListener('wheel', zoom);
       canvas.removeEventListener('pointerdown', down);
       canvas.removeEventListener('pointermove', move);
       canvas.removeEventListener('pointerup', up);
@@ -159,6 +173,7 @@ export default function PreviewMiniatura3D({ modeloId }: { modeloId: string }) {
         }
       });
       renderer.dispose();
+      renderer.forceContextLoss();
       canvas.remove();
     };
   }, [modeloId]);
