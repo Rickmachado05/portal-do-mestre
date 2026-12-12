@@ -906,7 +906,16 @@ export default function GestaoPersonagens({ fichas, campanhas, onChange }: Props
                   <ModeloPadraoFicha
                     key={selecionada.id}
                     atual={selecionada.dados.modelo3DId}
+                    skins={selecionada.dados.skins3DIds}
                     ocupado={processando}
+                    salvarSkins={async skins3DIds => {
+                      setProcessando(true);
+                      try {
+                        const nova = await salvarOuAtualizarFicha({ ...selecionada.dados, skins3DIds }, selecionada.id);
+                        setSelecionada(nova);
+                        await onChange();
+                      } finally { setProcessando(false); }
+                    }}
                     salvar={async modelo3DId => {
                       setProcessando(true);
                       try {

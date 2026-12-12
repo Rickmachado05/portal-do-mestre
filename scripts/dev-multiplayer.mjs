@@ -3,6 +3,8 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 const raiz=resolve(dirname(fileURLToPath(import.meta.url)),'..');
+// O proxy Vite altera o Host para 8787; permita apenas as origens locais do dev.
+process.env.PORTAL_ORIGENS_VERCEL=[process.env.PORTAL_ORIGENS_VERCEL,'http://127.0.0.1:5173','http://localhost:5173'].filter(Boolean).join(',');
 const filhos=[];
 let saindo=false;
 function finalizar(codigo=0){

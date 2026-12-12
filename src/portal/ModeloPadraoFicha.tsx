@@ -5,15 +5,20 @@ import { carregarArquivo } from '../lib/storage';
 type Props = {
   atual?: string;
   ocupado: boolean;
+  skins?: string[];
   salvar: (id?: string) => Promise<void>;
+  salvarSkins: (ids: string[]) => Promise<void>;
 };
 
-export default function ModeloPadraoFicha({ atual, ocupado, salvar }: Props) {
+export default function ModeloPadraoFicha({ atual, ocupado, skins = [], salvar, salvarSkins }: Props) {
   const [modelos, atualizar] = useState(listarMiniaturas3D);
   const [busca, buscar] = useState('');
   const [id, escolher] = useState(atual || '');
   const [imagem, mostrar] = useState('');
   const [aviso, informar] = useState('');
+  const [skinId, escolherSkin] = useState('');
+  const [buscaSkin, buscarSkin] = useState('');
+  const [avisoSkin, informarSkin] = useState('');
   const vinculado = modelos.find(m => m.id === atual);
   const escolhido = modelos.find(m => m.id === id);
   const resultados = filtrarMiniaturas3D(modelos, { busca });
@@ -53,7 +58,23 @@ export default function ModeloPadraoFicha({ atual, ocupado, salvar }: Props) {
     } finally { verificar(false); }
   }
 
+  async function atualizarSkins(valor: string[]) {
+    verificar(true);
+    informarSkin('');
+    try {
+      if (valor.length > 24) throw Error('Limite de 24 skins por ficha.');
+      if (valor.includes(skinId) && !skins.includes(skinId) && (!listarMiniaturas3D().some(m => m.id === skinId) || !(await carregarArquivo(chaveModelo3D(skinId)))))
+        throw Error('Arquivo GLB indisponível.');
+      await salvarSkins(valor);
+      escolherSkin('');
+      buscarSkin('');
+    } catch (erro) {
+      informarSkin(erro instanceof Error ? erro.message : 'Não foi possível salvar as skins.');
+    } finally { verificar(false); }
+  }
+
   return (
+    <>
     <section className="hx-character-story hx-character-story-v2 hx-modelo-ficha">
       <h3>Modelo 3D padrão</h3>
       <strong>{vinculado?.nome || (atual ? 'Modelo ausente na biblioteca' : 'Sem modelo vinculado')}</strong>
@@ -81,5 +102,25 @@ export default function ModeloPadraoFicha({ atual, ocupado, salvar }: Props) {
       </fieldset>
       <small role="status">{aviso}</small>
     </section>
+    <section className="hx-character-story hx-character-story-v2 hx-modelo-ficha">
+      <h3>Skins 3D</h3>
+      <p>Cadastre formas alternativas do personagem. A troca durante a sessão não cria outra ficha nem altera o token 2D.</p>
+      <fieldset disabled={ocupado || verificando}>
+        {skins.map(s => <div key={s} style={{justifyContent:'space-between'}}>
+          <strong>{modelos.find(m => m.id === s)?.nome || 'Modelo ausente na biblioteca'}</strong>
+          <button className="hp-button" type="button" onClick={() => void atualizarSkins(skins.filter(id => id !== s))}>Remover vínculo</button>
+        </div>)}
+        {!skins.length && <small>Nenhuma forma alternativa cadastrada.</small>}
+        <input className="campo" type="search" aria-label="Buscar skin 3D" placeholder="Buscar forma alternativa" value={buscaSkin} onChange={e=>{buscarSkin(e.target.value);escolherSkin('');}}/>
+        <select className="campo" aria-label="Selecionar skin 3D" value={skinId} onChange={e=>escolherSkin(e.target.value)}>
+          <option value="">Selecione um modelo da biblioteca</option>
+          {filtrarMiniaturas3D(modelos,{busca:buscaSkin}).filter(m=>m.id!==atual&&!skins.includes(m.id)).map(m=><option key={m.id} value={m.id}>{m.pasta ? m.pasta+' / ' : ''}{m.nome}</option>)}
+        </select>
+        <div><button type="button" className="hp-button hp-button-primary" disabled={!skinId || skins.length>=24 || !atual} onClick={()=>void atualizarSkins([...skins,skinId])}>+ Adicionar skin</button></div>
+        {!atual && <small>Vincule primeiro o modelo 3D padrão.</small>}
+      </fieldset>
+      <small role="status">{avisoSkin}</small>
+    </section>
+    </>
   );
 }

@@ -550,7 +550,7 @@ export function localizarUsoMiniatura3D(
     if (!chave?.startsWith(prefixo)) continue;
     const valor = storage.getItem(chave);
     if (!valor || !valor.includes(id)) continue;
-    let cena: { miniaturas?: { modeloId?: string }[] };
+    let cena: { miniaturas?: { modeloId?: string; animacoesPorModelo?: Record<string,unknown> }[] };
     try {
       cena = JSON.parse(valor) as typeof cena;
     } catch {
@@ -558,7 +558,7 @@ export function localizarUsoMiniatura3D(
         'Existe uma cena 3D com dados ilegíveis. Faça um backup e revise a cena antes de excluir modelos.',
       );
     }
-    if (!Array.isArray(cena?.miniaturas) || !cena.miniaturas.some((m) => m?.modeloId === id))
+    if (!Array.isArray(cena?.miniaturas) || !cena.miniaturas.some((m) => m?.modeloId === id || (m?.animacoesPorModelo && Object.hasOwn(m.animacoesPorModelo,id))))
       continue;
     const resto = chave.slice(prefixo.length),
       separador = resto.indexOf(':');
@@ -604,7 +604,7 @@ export function renomearMiniaturaDaBiblioteca3D(id: string, novoNome: string): v
 export async function excluirMiniaturaDaBiblioteca3D(id: string): Promise<void> {
   if (!modeloIdValido(id)) throw Error('Modelo inválido.');
   const { listarFichas } = await import('../hexatombe/fichasLibrary');
-  const vinculada = (await listarFichas()).find(f => f.dados.modelo3DId === id);
+  const vinculada = (await listarFichas()).find(f => f.dados.modelo3DId === id || f.dados.skins3DIds?.includes(id));
   if (vinculada) throw Error(`Desvincule o modelo da ficha de ${vinculada.nome} antes de excluí-lo.`);
   const atuais = listarMiniaturas3D();
   if (!atuais.some((m) => m.id === id)) throw Error('Modelo não encontrado na biblioteca.');

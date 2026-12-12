@@ -32,6 +32,8 @@ export type FichaDados = {
   /** Token padrão salvo separadamente no IndexedDB (ficha-token:<id>). */
   temTokenPadrao?: boolean;
   modelo3DId?: string;
+  /** Formas alternativas: referências ao mesmo acervo GLB, nunca cópias de arquivos. */
+  skins3DIds?: string[];
   tokenPadraoAnimado?: boolean;
   objetivo?: string;
   comportamento?: string;
@@ -107,6 +109,11 @@ export type FichaRegistro = {
   atualizadoEm: string;
   dados: FichaDados;
 };
+
+function normalizarSkins3DFicha(raw: unknown, padrao?: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return [...new Set(raw.filter((id): id is string => typeof id === 'string' && /^mini-[a-z0-9-]{6,90}$/i.test(id) && id !== padrao))].slice(0,24);
+}
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -256,6 +263,7 @@ export function validarFicha(input: unknown): FichaDados {
     temTokenPadrao: v.temTokenPadrao === true,
     ...(typeof v.modelo3DId === 'string' && /^mini-[a-z0-9-]{6,90}$/i.test(v.modelo3DId)
       ? { modelo3DId: v.modelo3DId } : {}),
+    skins3DIds: normalizarSkins3DFicha(v.skins3DIds, v.modelo3DId),
     tokenPadraoAnimado: v.temTokenPadrao === true && v.tokenPadraoAnimado === true,
     objetivo: typeof v.objetivo === 'string' ? v.objetivo.slice(0, 1600) : '',
     comportamento: typeof v.comportamento === 'string' ? v.comportamento.slice(0, 1600) : '',
@@ -385,6 +393,8 @@ export async function salvarOuAtualizarFicha(dados: unknown, id?: string): Promi
   // Editores de regras podem enviar só os campos que conhecem.
   if (anterior?.dados.modelo3DId && !Object.hasOwn(dados as object, 'modelo3DId'))
     safe.modelo3DId = anterior.dados.modelo3DId;
+  if (anterior?.dados.skins3DIds && !Object.hasOwn(dados as object, 'skins3DIds'))
+    safe.skins3DIds = normalizarSkins3DFicha(anterior.dados.skins3DIds, safe.modelo3DId);
   const record: FichaRegistro = {
     id: anterior?.id || crypto.randomUUID(),
     nome: safe.name,

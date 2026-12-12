@@ -27,7 +27,9 @@ export type InstanciaMiniatura3D = {
   animacaoRevisao?: number;
   /** Atalhos manuais experimentais; somente instâncias configuradas respondem. */
   atalhosAnimacao?: Partial<Record<'1'|'2', 'automatico'|'desligado'|number>>;
+  animacoesPorModelo?: Record<string, ConfigAnimacaoForma3D>;
 };
+type ConfigAnimacaoForma3D = Pick<InstanciaMiniatura3D,'animacaoModo'|'animacaoIndice'|'animacaoVelocidade'|'atalhosAnimacao'>;
 export function normalizarAtalhosAnimacao3D(raw: unknown): InstanciaMiniatura3D['atalhosAnimacao'] {
   if (!raw || typeof raw !== 'object') return undefined;
   const fonte = raw as Record<string, unknown>;
@@ -45,6 +47,23 @@ export function acionarAtalhoAnimacao3D(m: InstanciaMiniatura3D, tecla: '1'|'2',
   return {...m, animacaoModo: typeof valor === 'number' ? 'clip' : valor,
     animacaoIndice: typeof valor === 'number' ? valor : m.animacaoIndice,
     animacaoPausada:false, animacaoRevisao:((m.animacaoRevisao ?? 0)+1)%Number.MAX_SAFE_INTEGER};
+}
+function normalizarAnimacoesPorModelo(raw: unknown): InstanciaMiniatura3D['animacoesPorModelo'] {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const resultado: NonNullable<InstanciaMiniatura3D['animacoesPorModelo']> = {};
+  for (const [id, valor] of Object.entries(raw).slice(0,25)) {
+    if (!/^mini-[\w-]{6,90}$/.test(id) || !valor || typeof valor !== 'object') continue;
+    const v = valor as Record<string,unknown>;
+    resultado[id] = {animacaoModo:normalizarModoAnimacaoMiniatura(v.animacaoModo),animacaoIndice:normalizarIndiceAnimacao(v.animacaoIndice),animacaoVelocidade:normalizarVelocidadeAnimacao(v.animacaoVelocidade),atalhosAnimacao:normalizarAtalhosAnimacao3D(v.atalhosAnimacao)};
+  }
+  return Object.keys(resultado).length ? resultado : undefined;
+}
+function trocarAnimacoesDaForma(m: InstanciaMiniatura3D, id: string): Partial<InstanciaMiniatura3D> {
+  const historico = {...m.animacoesPorModelo};
+  historico[m.modeloId] = {animacaoModo:m.animacaoModo,animacaoIndice:m.animacaoIndice,animacaoVelocidade:m.animacaoVelocidade,atalhosAnimacao:m.atalhosAnimacao};
+  const destino = historico[id];
+  delete historico[id];
+  return {animacaoModo:destino?.animacaoModo ?? 'automatico',animacaoIndice:destino?.animacaoIndice ?? 0,animacaoVelocidade:destino?.animacaoVelocidade ?? 1,atalhosAnimacao:destino?.atalhosAnimacao,animacaoPausada:false,animacaoRevisao:((m.animacaoRevisao ?? 0)+1)%Number.MAX_SAFE_INTEGER,animacoesPorModelo:historico};
 }
 const numero = (x: unknown, p: number, min: number, max: number) =>
   typeof x === 'number' && Number.isFinite(x) ? Math.max(min, Math.min(max, x)) : p;
@@ -86,6 +105,7 @@ export function normalizarMiniaturasCena3D(
       animacaoIndice: normalizarIndiceAnimacao(v.animacaoIndice),
       animacaoVelocidade: normalizarVelocidadeAnimacao(v.animacaoVelocidade),
       ...(normalizarAtalhosAnimacao3D(v.atalhosAnimacao) ? {atalhosAnimacao: normalizarAtalhosAnimacao3D(v.atalhosAnimacao)} : {}),
+      ...(normalizarAnimacoesPorModelo(v.animacoesPorModelo) ? {animacoesPorModelo:normalizarAnimacoesPorModelo(v.animacoesPorModelo)} : {}),
       ...(v.animacaoPausada === true ? { animacaoPausada: true } : {}),
       ...(typeof v.animacaoRevisao === 'number' && Number.isSafeInteger(v.animacaoRevisao) && v.animacaoRevisao >= 0 ? { animacaoRevisao: v.animacaoRevisao } : {}),
     });
@@ -134,7 +154,7 @@ export function vincularModeloAoPersonagem3D(
             nome: nomeModelo.slice(0, 70),
             oculto: false,
             ...(m.modeloId !== modeloId
-              ? { animacaoModo: 'automatico' as const, animacaoIndice: 0, animacaoPausada: false, animacaoRevisao: 0, atalhosAnimacao: undefined }
+              ? trocarAnimacoesDaForma(m, modeloId)
               : {}),
           }
         : m,

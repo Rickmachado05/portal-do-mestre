@@ -2924,6 +2924,7 @@ function App() {
     unidadeId: string,
     ponto: { x: number; y: number },
     manual = false,
+    trocaSkin = false,
   ) {
     if (!modeloId) return;
     try {
@@ -2939,7 +2940,7 @@ function App() {
         return;
       }
       if (anterior?.travado) throw Error('Desbloqueie a miniatura antes de trocar o modelo.');
-      if (anterior && !window.confirm(`Trocar “${anterior.nome}” por “${modelo.nome}” só nesta cena? Os atalhos de animação serão redefinidos.`)) return;
+      if (anterior && !trocaSkin && !window.confirm(`Trocar “${anterior.nome}” por “${modelo.nome}” só nesta cena?`)) return;
       const miniaturas = vincularModeloAoPersonagem3D(
         lista, modelo.id, modelo.nome, unidadeId, percentualParaChao3D(ponto, cenario),
       );
@@ -8303,9 +8304,20 @@ function App() {
                     </div>
                   </details>
                   {dadosSelecionados?.modelo3DId && cenaAtual.tokens[selecionado.id] && (
-                    <button type="button" onClick={() => aplicarModeloDaFicha(
-                      dadosSelecionados.modelo3DId, selecionado.id, cenaAtual.tokens[selecionado.id], true,
-                    )}>Aplicar modelo 3D da ficha nesta cena</button>
+                    <details className="token-opcoes-discretas" open={Boolean(dadosSelecionados.skins3DIds?.length)}>
+                      <summary>Formas e skins 3D</summary>
+                      <div className="config-token">
+                        <p className="aviso-pequeno">Troque a representação 3D nesta cena sem alterar a ficha, posição ou skin 2D.</p>
+                        <button type="button" onClick={() => aplicarModeloDaFicha(
+                          dadosSelecionados.modelo3DId, selecionado.id, cenaAtual.tokens[selecionado.id], true, true,
+                        )}>↺ Modelo original</button>
+                        {(dadosSelecionados.skins3DIds ?? []).map(id => (
+                          <button key={id} type="button" onClick={() => aplicarModeloDaFicha(
+                            id, selecionado.id, cenaAtual.tokens[selecionado.id], true, true,
+                          )}>{listarMiniaturas3D().find(m=>m.id===id)?.nome || 'Skin 3D indisponível'}</button>
+                        ))}
+                      </div>
+                    </details>
                   )}
                   <details className="token-opcoes-discretas galeria-skins-detalhes">
                     <summary>Galeria de skins do token</summary>
