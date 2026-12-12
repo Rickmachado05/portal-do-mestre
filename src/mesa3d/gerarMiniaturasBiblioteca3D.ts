@@ -1,10 +1,8 @@
 /** Captura estática, local e sequencial: nunca cria um visualizador por cartão. */
 import * as THREE from 'three';
-import { carregarMiniatura3D, listarMiniaturas3D } from '../lib/bibliotecaMiniaturas3D';
+import { carregarMiniatura3D, listarMiniaturas3D, chaveImagemMiniatura3D } from '../lib/bibliotecaMiniaturas3D';
 import { salvarArquivo } from '../lib/storage';
 import { lerModeloGLB } from './renderMiniaturas3D';
-
-export const chaveImagemMiniatura3D = (id: string) => 'portal-mestre-miniatura3d-thumb-v1:' + id;
 
 function descartarModelo(modelo: THREE.Object3D) {
   const geometrias = new Set<THREE.BufferGeometry>();
@@ -40,7 +38,7 @@ export async function gerarMiniaturasBiblioteca3D(
   const falhas: string[] = [];
   let geradas = 0;
   if (!fila.length || cancelado()) return { geradas, falhas };
-  const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
+  const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true, powerPreference: 'low-power' });
   try {
     renderer.setPixelRatio(1);
     renderer.setSize(256, 256, false);
