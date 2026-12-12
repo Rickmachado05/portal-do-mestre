@@ -2065,6 +2065,11 @@ export default function Mesa3DPrototipo() {
         estadoRef.current = atual;
         setEstado(atual);
       }
+      if (tipo === 'cenario-visual-atualizado' && valor === leituraCenaId.current) {
+        const atualizado = carregarCenario3D(campanhaId,leituraCenaId.current);
+        cenarioRef.current = atualizado;
+        setCenario(atualizado);
+      }
       if (tipo === 'skins-atualizadas') {
         // Mensagem enviada DEPOIS da gravação pela interface principal.
         // Não recria o palco nem move tokens, apenas atualiza imagens e metadados.
