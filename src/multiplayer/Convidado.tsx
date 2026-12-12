@@ -23,6 +23,7 @@ import {
   type CredencialSala,
   type ResumoSala,
   type MesaPublica,
+  type PedidoVisualConvidado,
   type FichaCompartilhada,
   type RolagemCompartilhada,
   type InventarioCompartilhado,
@@ -140,6 +141,26 @@ export default function Convidado() {
     sala?.mesaControlada &&
     status === 'Conectado',
   );
+  useEffect(()=>{
+    if(!credencial || !meuPersonagem || !tokenProprio || !mesa || !sala?.mesaControlada || status!=='Conectado')return;
+    const acionar=(ev:KeyboardEvent)=>{
+      if(ev.defaultPrevented||ev.repeat||ev.altKey||ev.ctrlKey||ev.metaKey||document.querySelector('dialog[open],[role="dialog"][aria-modal="true"]'))return;
+      const alvo=ev.target;
+      if(alvo instanceof HTMLElement&&(alvo.isContentEditable||alvo.closest('input,textarea,select,[contenteditable="true"],[role="textbox"]')))return;
+      let comando: PedidoVisualConvidado['comando']|undefined;
+      if(ev.code==='KeyR'&&mesa.modoMesa==='3d'&&tokenProprio.rotacaoModeloPermitida&&!tokenProprio.travado)comando=ev.shiftKey?'girar-esquerda':'girar-direita';
+      else if(!ev.shiftKey&&/^(Digit|Numpad)[012]$/.test(ev.code)){
+        const slot=ev.code.slice(-1) as '0'|'1'|'2';
+        if(tokenProprio.acoesVisuais?.includes(slot))comando=slot;
+      }
+      if(!comando)return;
+      ev.preventDefault();
+      void solicitar(`${urlSala(credencial.codigo)}/acao-visual`,{method:'POST',headers:autorizar(credencial.token),body:JSON.stringify({cenaId:mesa.cenaId,personagemId:meuPersonagem,comando})})
+        .catch(e=>setErro(e instanceof Error?e.message:'Ação visual recusada.'));
+    };
+    window.addEventListener('keydown',acionar);
+    return()=>window.removeEventListener('keydown',acionar);
+  },[credencial,meuPersonagem,tokenProprio,mesa,sala?.mesaControlada,status]);
   // A imagem do token usa exclusivamente a posição validada pelo mestre.
   // A posição do mouse continua servindo para solicitar movimento, mas não
   // aparece como se atravessasse paredes antes da resposta oficial.
