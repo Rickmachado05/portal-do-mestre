@@ -2,7 +2,7 @@ const fs=require('node:fs');
 const assert=require('node:assert/strict');
 const ts=require('typescript');
 const base='src/';
-for(const file of ['lib/bibliotecaMiniaturas3D.ts','portal/BibliotecaModelos3D.tsx','mesa3d/Mesa3DPrototipo.tsx','mesa3d/gerarMiniaturasBiblioteca3D.ts']){
+for(const file of ['lib/bibliotecaMiniaturas3D.ts','portal/BibliotecaModelos3D.tsx','mesa3d/Mesa3DPrototipo.tsx','mesa3d/gerarMiniaturasBiblioteca3D.ts','mesa3d/converterModeloParaGLB.ts']){
   const original=fs.readFileSync(base+file,'utf8');
   const parsed=ts.transpileModule(original,{fileName:file,reportDiagnostics:true,compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022}});
   const errors=(parsed.diagnostics||[]).filter(d=>d.category===ts.DiagnosticCategory.Error);
@@ -13,6 +13,10 @@ assert.match(mesa,/<a className="m3d-mini-portal-link" href=\{urlBibliotecaGloba
 const biblioteca=fs.readFileSync(base+'portal/BibliotecaModelos3D.tsx','utf8');
 for(const palavra of ['multiselecao','Selecionar visíveis','Excluir selecionados','Limpar seleção','classificarModelosParaExclusao3D','window.confirm','excluirMiniaturaDaBiblioteca3D'])assert.ok(biblioteca.includes(palavra),palavra);
 assert.match(biblioteca,/type="checkbox" aria-label=\{`Selecionar \$\{m.nome\}`\}/);
+const conversor=fs.readFileSync(base+'mesa3d/converterModeloParaGLB.ts','utf8');
+for(const palavra of ['FBXLoader','OBJLoader','MTLLoader','STLLoader','GLTFLoader','GLTFExporter','setURLModifier','URL.revokeObjectURL','binary: true'])assert.ok(conversor.includes(palavra),palavra);
+assert.match(biblioteca,/converterModeloParaGLB/);
+assert.match(biblioteca,/validarMiniaturaGLB\(convertido\.arquivo/);
 const css=fs.readFileSync(base+'portal/BibliotecaModelos3D.css','utf8');
 assert.match(css,/\.gm-modelos-item-row\.marcado/);
 
