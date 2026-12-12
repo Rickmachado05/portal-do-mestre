@@ -1,0 +1,33 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const ts = require('typescript');
+function carregar(rel, mods = {}) {
+  const result = ts.transpileModule(fs.readFileSync(rel,'utf8'), {compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},reportDiagnostics:true});
+  assert.equal((result.diagnostics || []).filter(d => d.category === ts.DiagnosticCategory.Error).length,0);
+  const mod = {exports:{}};
+  new Function('require','module','exports',result.outputText)(id => {if (!(id in mods)) throw Error(id);return mods[id];},mod,mod.exports);
+  return mod.exports;
+}
+const anim = carregar('src/mesa3d/animacoesMiniaturas3D.ts');
+const { editarMiniaturasEmLote3D } = carregar('src/mesa3d/miniaturasCena3D.ts', {'./animacoesMiniaturas3D':anim});
+const a={id:'inst-aaaaaa',modeloId:'mini-aaaaaa',nome:'Árvore',x:1,z:2,altura:1,escala:1,rotacao:0};
+const b={...a,id:'inst-bbbbbb',nome:'Mago',x:4,z:5,escala:2,personagemId:'mago',oculto:true};
+const c={...a,id:'inst-cccccc',nome:'Mesa',x:-3};
+const lista=[a,b,c], antes=JSON.stringify(lista);
+const r=editarMiniaturasEmLote3D(lista,[a.id,b.id,b.id],{dx:2,dz:-1,deltaAltura:0.5,fatorEscala:1.5,graus:90},10,10);
+assert.equal(r.alteradas,2);assert.equal(r.vinculadas,1);
+assert.equal(r.miniaturas[0].x,3);assert.equal(r.miniaturas[0].z,1);
+assert.equal(r.miniaturas[0].altura,1.5);assert.equal(r.miniaturas[0].escala,1.5);
+assert.ok(Math.abs(r.miniaturas[0].rotacao-Math.PI/2)<1e-10);
+assert.equal(r.miniaturas[1].x,4);assert.equal(r.miniaturas[1].z,5);
+assert.equal(r.miniaturas[1].escala,3);assert.equal(r.miniaturas[1].personagemId,'mago');
+assert.equal(r.miniaturas[1].oculto,true);assert.equal(r.miniaturas[2],c);
+assert.equal(JSON.stringify(lista),antes);
+const neutra={dx:0,dz:0,deltaAltura:0,fatorEscala:1,graus:0};
+assert.equal(editarMiniaturasEmLote3D(lista,[a.id],neutra,10,10).alteradas,0);
+assert.throws(()=>editarMiniaturasEmLote3D(lista,[a.id,b.id],{...neutra,fatorEscala:5},10,10),/limites/);
+assert.throws(()=>editarMiniaturasEmLote3D(lista,[a.id],{...neutra,dx:20},10,10),/limites/);
+assert.throws(()=>editarMiniaturasEmLote3D(lista,[a.id],{...neutra,deltaAltura:-2},10,10),/limites/);
+assert.throws(()=>editarMiniaturasEmLote3D(lista,[a.id],{...neutra,fatorEscala:0},10,10),/válidos/);
+assert.equal(JSON.stringify(lista),antes);
+console.log('Edição coletiva: transformações, vínculos, limites e imutabilidade aprovados.');
