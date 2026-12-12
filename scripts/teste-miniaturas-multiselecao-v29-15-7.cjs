@@ -32,6 +32,21 @@ new Function('module','exports','require',compiled)(mod,mod.exports,req=>{
 });
 (async()=>{
  const lib=mod.exports;
+ assert.deepEqual(lib.listarPastasMiniaturas3D(),[],'biblioteca legada abre sem pastas');
+ assert.equal(lib.criarPastaMiniaturas3D(' Inferno / Limbo '),'Inferno/Limbo');
+ assert.deepEqual(lib.listarPastasMiniaturas3D(),['Inferno','Inferno/Limbo']);
+ assert.throws(()=>lib.criarPastaMiniaturas3D('Inferno/../Outra'),/níveis de pastas/);
+ assert.equal(lib.moverMiniaturasParaPasta3D([usados,livre1,livre1],'Inferno/Limbo'),2);
+ assert.equal(lib.listarMiniaturas3D().find(m=>m.id===usados).pasta,'Inferno/Limbo');
+ assert.equal(lib.localizarUsoMiniatura3D(usados).length,1,'mover pasta preserva referência de cena');
+ assert.throws(()=>lib.excluirPastaVaziaMiniaturas3D('Inferno/Limbo'),/Mova os modelos/);
+ assert.throws(()=>lib.excluirPastaVaziaMiniaturas3D('Inferno'),/Mova os modelos/);
+ assert.throws(()=>lib.moverMiniaturasParaPasta3D([usados],'Inexistente'),/Pasta não encontrada/);
+ assert.equal(lib.moverMiniaturasParaPasta3D([usados,livre1],''),2);
+ lib.excluirPastaVaziaMiniaturas3D('Inferno/Limbo');
+ lib.excluirPastaVaziaMiniaturas3D('Inferno');
+ assert.deepEqual(lib.listarPastasMiniaturas3D(),[],'pastas vazias excluídas sem apagar GLBs');
+ assert.equal(lib.listarMiniaturas3D().length,3);
  const plano=lib.classificarModelosParaExclusao3D([livre1,usados,livre2,livre1,'mini-inexistente']);
  assert.deepEqual(plano,{livres:[livre1,livre2],protegidos:[usados]},'não selecionar repetidos nem modelos em uso');
  for(const id of plano.livres)await lib.excluirMiniaturaDaBiblioteca3D(id);
