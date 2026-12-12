@@ -146,7 +146,8 @@ function normalizarCenario3D(entrada,modelos,idsVisiveis){
       altura:num(m.altura,0,0,25),escala:num(m.escala,1,.1,8),rotacao:num(m.rotacao,0,-Math.PI*2,Math.PI*2),
       ...(m.personagemId?{personagemId:m.personagemId}:{}),
       animacaoModo:['automatico','clip','desligado'].includes(m.animacaoModo)?m.animacaoModo:'automatico',
-      animacaoIndice:num(m.animacaoIndice,0,0,127),animacaoVelocidade:num(m.animacaoVelocidade,1,.25,2)}];
+      animacaoIndice:Math.trunc(num(m.animacaoIndice,0,0,127)),animacaoVelocidade:num(m.animacaoVelocidade,1,.25,2),
+      animacaoPausada:m.animacaoPausada===true,animacaoRevisao:Number.isSafeInteger(m.animacaoRevisao)&&m.animacaoRevisao>=0?m.animacaoRevisao:0,travado:m.travado===true}];
   });
   return {versao:1,base,piso,objetos,miniaturas,
     mapaUnico:entrada.mapaUnico===true,larguraTerreno:num(entrada.larguraTerreno,18,4,120),
@@ -202,6 +203,9 @@ function normalizarMesa(entrada,midias=new Map(),modelos3D=new Map()){
       ocultarNome:token.ocultarNome===true,
       modoNome3D:['sempre','hover'].includes(token.modoNome3D)?token.modoNome3D:'oculto',fundo,enquadramento,
       idlePausado:token.idlePausado===true,idleVelocidade,
+      acoesVisuais:token.tipo==='jogador'&&Array.isArray(token.acoesVisuais)?['0','1','2'].filter(k=>token.acoesVisuais.includes(k)):[],
+      ...(['0','1','2'].includes(token.acaoVisualAtiva)?{acaoVisualAtiva:token.acaoVisualAtiva}:{}),
+      rotacaoModeloPermitida:token.tipo==='jogador'&&token.rotacaoModeloPermitida===true&&token.travado!==true,
       ...(imagemToken?{imagem:imagemToken}:{}),...(animacao?{animacao}:{})}];
   });
   // Recortes visuais JÁ CENSURADOS no computador do mestre. Não reter a
@@ -833,7 +837,7 @@ export function criarAplicacaoMultiplayer({diretorioPersistencia=null,diretorioP
       }catch(e){erro(res,400,e.message);}
       return;
     }
-    const m=rota.match(/^\/api\/multiplayer\/salas\/([A-Z2-9]{8})(?:\/(entrar|eu|eventos|sair|encerrar|mesa|ambiente|posicoes|ficha|fichas|inventario|inventarios|item|pedidos-itens|validar-item|resultado-item|diario|diario-personagem|atribuir|mover|bloqueio-arrasto|previa-3d|desenho|rolagens|rolar|chat|perfil-mestre|dados-ao-vivo|musica|musicas\/[a-f0-9-]{36}|midias|midias\/[a-f0-9]{32}|modelos3d\/mini-[a-zA-Z0-9-]{6,90}|rolagens\/[a-zA-Z0-9._-]{1,90}\/video))?$/);
+    const m=rota.match(/^\/api\/multiplayer\/salas\/([A-Z2-9]{8})(?:\/(entrar|eu|eventos|sair|encerrar|mesa|ambiente|posicoes|ficha|fichas|inventario|inventarios|item|pedidos-itens|validar-item|resultado-item|diario|diario-personagem|atribuir|mover|acao-visual|bloqueio-arrasto|previa-3d|desenho|rolagens|rolar|chat|perfil-mestre|dados-ao-vivo|musica|musicas\/[a-f0-9-]{36}|midias|midias\/[a-f0-9]{32}|modelos3d\/mini-[a-zA-Z0-9-]{6,90}|rolagens\/[a-zA-Z0-9._-]{1,90}\/video))?$/);
     if(!m){erro(res,404,'Rota inexistente.');return;}
     const sala=salas.get(m[1]);
     if(!sala){erro(res,404,'Esta sala não existe ou foi encerrada.');return;}
@@ -1736,6 +1740,39 @@ export function criarAplicacaoMultiplayer({diretorioPersistencia=null,diretorioP
     }
     // O servidor valida a permissão e transmite o PEDIDO apenas ao mestre.
     // Somente a mesa do mestre aplica colisões, grade e salva as posições reais.
+    if(req.method==='POST' && acao==='acao-visual'){
+      if(pessoa.papel!=='convidado'||!pessoa.personagemId){erro(res,403,'É necessário um personagem atribuído.');return;}
+      try{
+        const corpo=await lerJson(req);
+        const personagemId=pessoa.personagemId;
+        const mesa=sala.mesa;
+        if(!personagemId||!mesa||corpo?.cenaId!==mesa.cenaId||!['total','individual'].includes(mesa.visibilidade)){
+          erro(res,409,'Cena indisponível ou desatualizada.');return;
+        }
+        if(corpo.personagemId!==personagemId){erro(res,403,'Somente o personagem atribuído pode ser controlado.');return;}
+        const visivel=mesaParaPessoa(sala,pessoa);
+        const token=visivel?.tokens.find(t=>t.id===personagemId&&t.tipo==='jogador');
+        const comando=corpo.comando;
+        if(!token||!['0','1','2','girar-direita','girar-esquerda'].includes(comando)){
+          erro(res,403,'Ação visual indisponível.');return;
+        }
+        const girar=comando==='girar-direita'||comando==='girar-esquerda';
+        if(girar){
+          if(mesa.modoMesa!=='3d'||token.travado||!token.rotacaoModeloPermitida||
+            !visivel.cenario3D?.miniaturas.some(m=>m.personagemId===personagemId&&!m.travado)){
+            erro(res,403,'Rotação indisponível.');return;
+          }
+        }else if(!token.acoesVisuais?.includes(comando)){
+          erro(res,403,'Atalho não configurado pelo mestre.');return;
+        }
+        if(![...sala.controladores].some(c=>!c.writableEnded)){erro(res,409,'Abra a mesa do mestre.');return;}
+        if(Date.now()-(pessoa.ultimaAcaoVisual||0)<80){enviar(res,200,{ok:true,descartado:true});return;}
+        pessoa.ultimaAcaoVisual=Date.now();
+        publicarSomenteControlador(sala,{tipo:'pedido-visual',cenaId:mesa.cenaId,personagemId,comando});
+        enviar(res,202,{ok:true,pendente:true});
+      }catch(e){erro(res,400,e.message||'Ação visual inválida.');}
+      return;
+    }
     if(req.method==='POST' && acao==='mover'){
       if(pessoa.papel!=='convidado'){erro(res,403,'A movimentação remota é exclusiva dos convidados.');return;}
       if(!pessoa.personagemId){erro(res,403,'O mestre ainda não atribuiu um personagem.');return;}
