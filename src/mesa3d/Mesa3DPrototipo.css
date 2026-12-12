@@ -3385,3 +3385,17 @@ a {
 .m3d-miniaturas-panel .m3d-mini-galeria .m3d-mini-list-text small {font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .m3d-miniaturas-panel .m3d-mini-galeria .m3d-mini-metadados-catalogo {display:none;}
 .m3d-miniaturas-panel .m3d-mini-lista:not(.m3d-mini-galeria) .m3d-mini-list-thumb {height:38px;width:38px;flex:0 0 38px;}
+
+/* Administração da cena: seleção e ações frequentes acima da lista. */
+.m3d-miniaturas-panel .m3d-mini-acoes-cena {
+  padding:8px;gap:7px;background:#151b24;border-color:#8a704f;
+}
+.m3d-miniaturas-panel .m3d-mini-acoes-cena .m3d-mini-secao-titulo {align-items:center;min-width:0;}
+.m3d-miniaturas-panel .m3d-mini-acoes-cena .m3d-mini-selecionado-resumo {flex:1;min-width:0;}
+.m3d-miniaturas-panel .m3d-mini-acoes-cena .m3d-mini-details {padding:7px 8px;}
+.m3d-miniaturas-panel .m3d-mini-acoes-cena .m3d-mini-checkline {padding:6px 8px;border:1px solid #5d5548;border-radius:6px;background:#202832;}
+.m3d-miniaturas-panel .m3d-mini-acoes-cena .m3d-mini-checkline input {accent-color:#c9a577;}
+.m3d-miniaturas-panel .m3d-mini-lista-cena {max-height:290px;}
+.m3d-miniaturas-panel .m3d-mini-lista-cena .m3d-mini-list-thumb {width:38px;height:38px;flex:0 0 38px;}
+.m3d-miniaturas-panel .m3d-mini-lista-cena .m3d-mini-list-item {padding:6px 8px;}
+.m3d-miniaturas-panel .m3d-mini-remover-cena button.m3d-delete {background:#382229!important;border:1px solid #a2696b!important;color:#ffd2d0!important;border-radius:7px;padding:8px;cursor:pointer;}
