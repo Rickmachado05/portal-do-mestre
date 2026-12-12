@@ -3470,3 +3470,17 @@ a {
 .m3d-miniaturas-panel .m3d-mini-grupo-acoes small {font-size:11px;color:#d6b787;line-height:1.4;}
 .m3d-miniaturas-panel .m3d-mini-grupo-acoes button {appearance:none;background:#202b35!important;color:#f1dfc3!important;border:1px solid #78664c!important;border-radius:7px;padding:7px 5px;font-size:11px;font-weight:650;cursor:pointer;}
 .m3d-miniaturas-panel .m3d-mini-grupo-acoes button:disabled {opacity:.45;cursor:not-allowed;}
+
+/* Visibilidade de miniaturas: filtros e ações acessíveis sem expandir o editor. */
+.m3d-miniaturas-panel .m3d-mini-visibilidade-filtros {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;}
+.m3d-miniaturas-panel .m3d-mini-visibilidade-acoes {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;}
+.m3d-miniaturas-panel :is(.m3d-mini-visibilidade-filtros,.m3d-mini-visibilidade-acoes) button {
+  appearance:none;background:#202b35!important;color:#f1dfc3!important;border:1px solid #78664c!important;
+  border-radius:7px;padding:7px 4px;min-width:0;font-size:11px;font-weight:650;cursor:pointer;
+}
+.m3d-miniaturas-panel .m3d-mini-visibilidade-filtros button[aria-pressed='true'] {background:#55432d!important;border-color:#ba985f!important;color:#fff2dc!important;}
+.m3d-miniaturas-panel .m3d-mini-visibilidade-filtros button small {font-size:10px;color:#d6b787;margin-left:2px;}
+.m3d-miniaturas-panel .m3d-mini-visibilidade-acoes button:disabled {opacity:.42;cursor:not-allowed;}
+.m3d-miniaturas-panel .m3d-mini-list-item.m3d-mini-oculta .m3d-mini-list-icon {opacity:.5;}
+.m3d-miniaturas-panel .m3d-mini-list-item.m3d-mini-oculta .m3d-mini-list-text small {color:#d8b88b;}
+.m3d-mini-visibilidade-ajuda {font-size:10px;color:#aebbc5;line-height:1.4;}
