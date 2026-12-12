@@ -189,6 +189,8 @@ import {
   agruparMiniaturasCena3D,
   desagruparMiniaturasCena3D,
   definirVisibilidadeMiniaturas3D,
+  controlarAnimacoesMiniaturas3D,
+  type ComandoAnimacaoMiniatura3D,
   vincularModeloAoPersonagem3D,
   desvincularMiniatura3D,
   type InstanciaMiniatura3D,
@@ -1334,6 +1336,17 @@ export default function Mesa3DPrototipo() {
   };
   const idsAcaoMiniaturas = modoLoteMiniaturas ? idsValidosLoteMiniaturas : miniaturaSelecionada ? idsGrupoMiniatura3D(miniaturasCena,miniaturaSelecionada.id) : [];
   const grupoSelecionado = miniaturaSelecionada?.grupoId;
+  const idsAnimacoesSelecionadas = idsAcaoMiniaturas.filter(id => {
+    const m = miniaturasCena.find(v=>v.id===id);
+    return m && m.animacaoModo !== 'desligado' && (bibliotecaMiniaturas.find(b=>b.id===m.modeloId)?.animacoes ?? 0)>0;
+  });
+  const controlarAnimacaoNaCena = (comando: ComandoAnimacaoMiniatura3D, ids: readonly string[] = idsAnimacoesSelecionadas) => {
+    if (!modoMestreRef.current || visaoIndividualRef.current || modoEdicaoRef.current || cinematicaRef.current || ferramentaFogRef.current) return;
+    const atual = cenarioRef.current;
+    const resultado = controlarAnimacoesMiniaturas3D(atual.miniaturas ?? [],ids,comando);
+    if (resultado.alteradas && mudarCenario({...atual,miniaturas:resultado.miniaturas}))
+      setAvisoMiniatura(`${resultado.alteradas} animação(ões) ${comando==='pausar'?'pausada(s)':comando==='continuar'?'retomada(s)':'reiniciada(s)'}.`);
+  };
   const alterarVisibilidadeMiniaturas = (oculto: boolean) => {
     if (!modoMestreRef.current || visaoIndividualRef.current || modoEdicaoRef.current || cinematicaRef.current || ferramentaFogRef.current) return;
     const atual = cenarioRef.current;
@@ -8907,6 +8920,15 @@ export default function Mesa3DPrototipo() {
                             <button type="button" disabled={!miniaturasCena.some(m=>idsAcaoMiniaturas.includes(m.id)&&!m.oculto)} onClick={()=>alterarVisibilidadeMiniaturas(true)}>Ocultar</button>
                             <button type="button" disabled={!miniaturasCena.some(m=>idsAcaoMiniaturas.includes(m.id)&&m.oculto)} onClick={()=>alterarVisibilidadeMiniaturas(false)}>Revelar</button>
                           </div>
+                        <details className="m3d-mini-details">
+                          <summary>Animações em conjunto ({idsAnimacoesSelecionadas.length})</summary>
+                          <div className="m3d-mini-animacao-acoes">
+                            <button type="button" disabled={!miniaturasCena.some(m=>idsAnimacoesSelecionadas.includes(m.id)&&!m.animacaoPausada)} onClick={()=>controlarAnimacaoNaCena('pausar')}>Ⅱ Pausar</button>
+                            <button type="button" disabled={!miniaturasCena.some(m=>idsAnimacoesSelecionadas.includes(m.id)&&m.animacaoPausada)} onClick={()=>controlarAnimacaoNaCena('continuar')}>▶ Continuar</button>
+                            <button type="button" disabled={!idsAnimacoesSelecionadas.length} onClick={()=>controlarAnimacaoNaCena('reiniciar')}>↺ Reiniciar</button>
+                          </div>
+                          <small className="m3d-mini-visibilidade-ajuda">Cada modelo mantém seu próprio clipe e velocidade.</small>
+                        </details>
                         <span className="m3d-mini-editor-titulo">TRANSFORMAÇÕES RELATIVAS</span>
                         <div className="m3d-mini-grid">
                           {([
@@ -9073,7 +9095,7 @@ export default function Mesa3DPrototipo() {
                             </section>
                           </details>
                           <details className="m3d-mini-details">
-                            <summary>Animação idle (opcional)</summary>
+                            <summary>Animação idle (opcional){miniaturaSelecionada.animacaoPausada ? ' · pausada' : ''}</summary>
                             <label>
                               Reprodução
                               <select
@@ -9082,6 +9104,7 @@ export default function Mesa3DPrototipo() {
                                   alterarMiniatura(miniaturaSelecionada.id, {
                                     animacaoModo: e.target.value as
                                       'automatico' | 'desligado' | 'clip',
+                                    animacaoPausada: false,
                                   })
                                 }
                               >
@@ -9100,6 +9123,7 @@ export default function Mesa3DPrototipo() {
                                   onChange={(e) =>
                                     alterarMiniatura(miniaturaSelecionada.id, {
                                       animacaoIndice: Number(e.target.value),
+                                      animacaoPausada: false,
                                     })
                                   }
                                 >
@@ -9130,6 +9154,14 @@ export default function Mesa3DPrototipo() {
                                   />
                                 </label>
                               )}
+                            {nomesAnimacoesSelecionadas.length > 0 && miniaturaSelecionada.animacaoModo !== 'desligado' && (
+                              <div className="m3d-mini-animacao-acoes">
+                                <button type="button" onClick={()=>controlarAnimacaoNaCena(miniaturaSelecionada.animacaoPausada?'continuar':'pausar',[miniaturaSelecionada.id])}>
+                                  {miniaturaSelecionada.animacaoPausada?'▶ Continuar':'Ⅱ Pausar'}
+                                </button>
+                                <button type="button" onClick={()=>controlarAnimacaoNaCena('reiniciar',[miniaturaSelecionada.id])}>↺ Reiniciar</button>
+                              </div>
+                            )}
                             <p className="m3d-mini-muted">
                               {nomesAnimacoesSelecionadas.length
                                 ? `${nomesAnimacoesSelecionadas.length} clipe(s) encontrados no GLB.`
