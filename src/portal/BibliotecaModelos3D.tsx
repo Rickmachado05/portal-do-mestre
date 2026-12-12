@@ -16,6 +16,7 @@ import {
   renomearMiniaturaDaBiblioteca3D,
   validarMiniaturaGLB,
   importarMiniatura3D,
+  substituirMiniaturaDaBiblioteca3D,
   formatarMB,
   LIMITE_BIBLIOTECA,
   LIMITE_TOTAL_BIBLIOTECA_BYTES,
@@ -47,6 +48,8 @@ export default function BibliotecaModelos3D() {
   const [avancado, setAvancado] = useState(false);
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [nomeOriginal, setNomeOriginal] = useState('');
+  const [substituirId, setSubstituirId] = useState('');
+  const modeloSubstituido = modelos.find(m => m.id === substituirId);
   const [analise, setAnalise] = useState<AnaliseMiniatura3D | null>(null);
   const [lote, setLote] = useState<
     { arquivo: File; nomeOriginal?: string; analise?: AnaliseMiniatura3D; erro?: string }[]
@@ -234,17 +237,29 @@ export default function BibliotecaModelos3D() {
     }
   };
   const importar = async (file: File) => {
+    if (ocupado) return;
+    if (substituirId && (!modeloSubstituido || !window.confirm(
+      'Substituir o arquivo de “' + modeloSubstituido.nome + '” em todas as campanhas? ' +
+      'O nome, ID, pastas e posições serão preservados. As animações e a aparência podem mudar. ' +
+      'Faça backup, encerre a sessão multiplayer e feche outras abas da mesa antes de confirmar.'
+    ))) return;
     setOcupado(true);
     setAviso('Salvando o modelo...');
     try {
-      const registro = await importarMiniatura3D(file, { modoAvancado: avancado, pasta: pastaImportacao });
+      const registro = substituirId
+        ? await substituirMiniaturaDaBiblioteca3D(substituirId, file, { modoAvancado: avancado })
+        : await importarMiniatura3D(file, { modoAvancado: avancado, pasta: pastaImportacao });
+      if (substituirId) {
+        setRevisaoImagens(v => v + 1);
+        setSubstituirId('');
+      }
       setPastaAtual(registro.pasta || '');
       atualizar();
       setSelecionado(registro.id);
       setAba('biblioteca');
       setArquivo(null);
       setAnalise(null);
-      setAviso(`${registro.nome} disponível em todas as campanhas deste perfil.`);
+      setAviso(substituirId ? 'Modelo substituído. Reabra a mesa e gere a nova miniatura. Inicie uma nova sala multiplayer para testar a atualização.' : `${registro.nome} disponível em todas as campanhas deste perfil.`);
     } catch (e) {
       mostrarErro(e);
     } finally {
@@ -440,7 +455,7 @@ export default function BibliotecaModelos3D() {
           aria-selected={aba === 'importar'}
           className={aba === 'importar' ? 'ativo' : ''}
           disabled={ocupado}
-          onClick={() => { setPastaImportacao(pastaAtual || ''); setAba('importar'); }}
+          onClick={() => { setSubstituirId(''); setArquivo(null); setAnalise(null); setLote([]); setPastaImportacao(pastaAtual || ''); setAba('importar'); }}
         >
           ＋ Importar modelo
         </button>
@@ -628,7 +643,7 @@ export default function BibliotecaModelos3D() {
                 </div>
                 {gerandoImagens ? <p className="gm-modelos-vazio">Prévia pausada durante a geração de imagens.</p> : (
                   <Suspense fallback={<p className="gm-modelos-vazio">Preparando pré-visualização...</p>}>
-                    <PreviewMiniatura3D key={modelo.id} modeloId={modelo.id} />
+                    <PreviewMiniatura3D key={modelo.id + ':' + (modelo.atualizadoEm || '')} modeloId={modelo.id} />
                   </Suspense>
                 )}
                 <div className="gm-modelos-multiselect">
@@ -709,6 +724,10 @@ export default function BibliotecaModelos3D() {
                       ✎ Renomear
                     </button>
                   )}
+                  <button type="button" disabled={ocupado} onClick={() => {
+                    setSubstituirId(modelo.id); setArquivo(null); setAnalise(null); setLote([]);
+                    setAviso(''); setAba('importar');
+                  }}>Substituir arquivo 3D</button>
                   <button
                     type="button"
                     className="excluir"
@@ -757,7 +776,7 @@ export default function BibliotecaModelos3D() {
           <div className="gm-modelos-cabecalho">
             <div>
               <small>NOVO MODELO</small>
-              <h2>Importar modelo 3D</h2>
+              <h2>{modeloSubstituido ? 'Substituir: ' + modeloSubstituido.nome : 'Importar modelo 3D'}</h2>
             </div>
           </div>
           <p>
@@ -765,6 +784,13 @@ export default function BibliotecaModelos3D() {
             antes de salvar. Se houver arquivos auxiliares (.mtl, .bin ou texturas), selecione-os
             junto com o modelo, após extrair qualquer ZIP. Confira materiais e animações na prévia.
           </p>
+          {substituirId && <div className="gm-modelos-uso" role="note">
+            <strong>Substituição global do modelo</strong>
+            <p>Preserva ID, nome, pastas, etiquetas, favoritos e configurações nas cenas. O novo arquivo será usado ao reabrir as mesas. Encerre a sessão multiplayer antes de substituir; faça backup e confira os clipes de animação depois.</p>
+            <button type="button" disabled={ocupado} onClick={() => {
+              setSubstituirId(''); setArquivo(null); setAnalise(null); setLote([]); setAba('biblioteca');
+            }}>Voltar sem substituir</button>
+          </div>}
           <label className="gm-modelos-toggle">
             <input
               type="checkbox"
@@ -784,13 +810,13 @@ export default function BibliotecaModelos3D() {
               </small>
             </span>
           </label>
-          <div className="gm-modelos-pastas">
+          {!substituirId && <div className="gm-modelos-pastas">
             <label>Pasta de destino dos novos GLBs
               <select value={pastaImportacao} disabled={ocupado}
                 onChange={(e) => setPastaImportacao(e.target.value)}>{opcoesPastas()}</select>
             </label>
             <small>Arquivos idênticos já existentes mantêm sua pasta original.</small>
-          </div>
+          </div>}
           <label className="gm-modelos-arquivo">
             Escolher modelos e arquivos auxiliares
             <input
@@ -806,6 +832,11 @@ export default function BibliotecaModelos3D() {
                 if (!modelos.length) {
                   setArquivo(null); setAnalise(null); setLote([]);
                   if (arquivos.length) setAviso('Selecione pelo menos um modelo GLB, GLTF, FBX, OBJ ou STL.');
+                  return;
+                }
+                if (substituirId && modelos.length > 1) {
+                  setArquivo(null); setAnalise(null); setLote([]);
+                  setAviso('Selecione apenas um modelo de substituição e seus anexos.');
                   return;
                 }
                 if (modelos.length > 1) void analisarLote(modelos, anexos);
@@ -855,7 +886,7 @@ export default function BibliotecaModelos3D() {
               )}
               <div className="gm-modelos-acoes">
                 <button type="button" disabled={ocupado} onClick={() => void importar(arquivo)}>
-                  Confirmar importação
+                  {substituirId ? 'Confirmar substituição' : 'Confirmar importação'}
                 </button>
                 <button
                   type="button"
