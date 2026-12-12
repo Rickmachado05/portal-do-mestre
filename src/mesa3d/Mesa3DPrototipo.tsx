@@ -188,6 +188,7 @@ import {
   idsGrupoMiniatura3D,
   agruparMiniaturasCena3D,
   desagruparMiniaturasCena3D,
+  definirVisibilidadeMiniaturas3D,
   vincularModeloAoPersonagem3D,
   desvincularMiniatura3D,
   type InstanciaMiniatura3D,
@@ -425,6 +426,7 @@ export default function Mesa3DPrototipo() {
     if (categoriaModelosMesa && !categoriasModelosMesa.includes(categoriaModelosMesa)) setCategoriaModelosMesa(null);
   }, [pastasModelosMesa, categoriasModelosMesa, pastaModelosMesa, categoriaModelosMesa]);
   const [buscaMiniaturasCena, setBuscaMiniaturasCena] = useState('');
+  const [filtroVisibilidadeMiniaturas, setFiltroVisibilidadeMiniaturas] = useState<'todas'|'visiveis'|'ocultas'>('todas');
   const modeloMiniaturaRef = useRef('');
   const [miniaturaSelecionadaId, setMiniaturaSelecionadaId] = useState<string | null>(null);
   const [modoLoteMiniaturas, setModoLoteMiniaturas] = useState(false);
@@ -1292,7 +1294,10 @@ export default function Mesa3DPrototipo() {
   const selecionadoObjeto = cenario.objetos.find((o) => o.id === selecionado);
   const miniaturasCena = cenario.miniaturas ?? [];
   const miniaturaSelecionada = miniaturasCena.find((m) => m.id === miniaturaSelecionadaId);
+  const totalOcultasMiniaturas = miniaturasCena.filter(m => m.oculto).length;
   const miniaturasFiltradasCena = miniaturasCena.filter(m => {
+    if (filtroVisibilidadeMiniaturas === 'ocultas' && !m.oculto) return false;
+    if (filtroVisibilidadeMiniaturas === 'visiveis' && m.oculto) return false;
     const nomePersonagem = estado.unidades.find(u => u.id === m.personagemId)?.nome ?? '';
     return `${m.nome} ${nomePersonagem} ${m.grupoNome || ''}`.toLocaleLowerCase('pt-BR').includes(buscaMiniaturasCena.trim().toLocaleLowerCase('pt-BR'));
   });
@@ -1329,6 +1334,13 @@ export default function Mesa3DPrototipo() {
   };
   const idsAcaoMiniaturas = modoLoteMiniaturas ? idsValidosLoteMiniaturas : miniaturaSelecionada ? idsGrupoMiniatura3D(miniaturasCena,miniaturaSelecionada.id) : [];
   const grupoSelecionado = miniaturaSelecionada?.grupoId;
+  const alterarVisibilidadeMiniaturas = (oculto: boolean) => {
+    if (!modoMestreRef.current || visaoIndividualRef.current || modoEdicaoRef.current || cinematicaRef.current || ferramentaFogRef.current) return;
+    const atual = cenarioRef.current;
+    const resultado = definirVisibilidadeMiniaturas3D(atual.miniaturas ?? [],idsAcaoMiniaturas,oculto);
+    if (resultado.alteradas && mudarCenario({...atual,miniaturas:resultado.miniaturas}))
+      setAvisoMiniatura(`${resultado.alteradas} miniatura(s) ${oculto?'ocultada(s)':'revelada(s)'}.`);
+  };
   const acaoGrupoMiniaturas = (acao: 'agrupar' | 'desagrupar' | 'bloquear' | 'desbloquear') => {
     if (!modoMestreRef.current || visaoIndividualRef.current || modoEdicaoRef.current || cinematicaRef.current) return;
     const atual = cenarioRef.current, lista = atual.miniaturas ?? [];
@@ -8851,6 +8863,11 @@ export default function Mesa3DPrototipo() {
                         value={buscaMiniaturasCena}
                         onChange={(e) => setBuscaMiniaturasCena(e.target.value)}
                       />
+                      <div className="m3d-mini-visibilidade-filtros" aria-label="Filtrar visibilidade dos modelos">
+                        {([['todas','Todas',miniaturasCena.length],['visiveis','Visíveis',miniaturasCena.length-totalOcultasMiniaturas],['ocultas','Ocultas',totalOcultasMiniaturas]] as const).map(([valor,nome,total])=>(
+                          <button type="button" key={valor} aria-pressed={filtroVisibilidadeMiniaturas===valor} onClick={()=>setFiltroVisibilidadeMiniaturas(valor)}>{nome} <small>{total}</small></button>
+                        ))}
+                      </div>
                       <div className="m3d-mini-lote-barra">
                         <button type="button" aria-pressed={modoLoteMiniaturas} onClick={() => {
                           if (modoLoteMiniaturas) encerrarLoteMiniaturas();
@@ -8864,7 +8881,7 @@ export default function Mesa3DPrototipo() {
                       </div>
                       {modoLoteMiniaturas && <div className="m3d-mini-card m3d-mini-acoes-cena m3d-mini-lote">
                         <div className="m3d-mini-lote-barra">
-                          <button type="button" disabled={!miniaturasFiltradasCena.length} onClick={() => setIdsLoteMiniaturas(ids => [...new Set([...ids, ...miniaturasFiltradasCena.flatMap(m => idsGrupoMiniatura3D(miniaturasCena,m.id))])])}>Selecionar visíveis na lista</button>
+                          <button type="button" disabled={!miniaturasFiltradasCena.length} onClick={() => setIdsLoteMiniaturas(ids => [...new Set([...ids, ...miniaturasFiltradasCena.flatMap(m => idsGrupoMiniatura3D(miniaturasCena,m.id))])])}>Selecionar resultados</button>
                           <button type="button" disabled={!idsValidosLoteMiniaturas.length} onClick={() => setIdsLoteMiniaturas([])}>Limpar</button>
                         </div>
                         <div className="m3d-mini-atalhos-cena" aria-label="Ações rápidas de miniaturas">
@@ -8886,6 +8903,10 @@ export default function Mesa3DPrototipo() {
                           <button type="button" disabled={!idsAcaoMiniaturas.length} onClick={()=>acaoGrupoMiniaturas('bloquear')}>🔒 Bloquear</button>
                           <button type="button" disabled={!idsAcaoMiniaturas.length} onClick={()=>acaoGrupoMiniaturas('desbloquear')}>Desbloquear</button>
                         </div>
+                        <div className="m3d-mini-visibilidade-acoes">
+                            <button type="button" disabled={!miniaturasCena.some(m=>idsAcaoMiniaturas.includes(m.id)&&!m.oculto)} onClick={()=>alterarVisibilidadeMiniaturas(true)}>Ocultar</button>
+                            <button type="button" disabled={!miniaturasCena.some(m=>idsAcaoMiniaturas.includes(m.id)&&m.oculto)} onClick={()=>alterarVisibilidadeMiniaturas(false)}>Revelar</button>
+                          </div>
                         <span className="m3d-mini-editor-titulo">TRANSFORMAÇÕES RELATIVAS</span>
                         <div className="m3d-mini-grid">
                           {([
@@ -8931,18 +8952,11 @@ export default function Mesa3DPrototipo() {
                             </button>
                             {grupoSelecionado && <button type="button" onClick={()=>acaoGrupoMiniaturas('desagrupar')}>Desagrupar</button>}
                           </div>
-                          <label className="m3d-mini-checkline">
-                            <input
-                              type="checkbox"
-                              checked={Boolean(miniaturaSelecionada.oculto)}
-                              onChange={(e) =>
-                                alterarMiniatura(miniaturaSelecionada.id, {
-                                  oculto: e.target.checked,
-                                })
-                              }
-                            />{' '}
-                            Ocultar miniatura nesta cena
-                          </label>
+                          <div className="m3d-mini-visibilidade-acoes">
+                            <button type="button" disabled={!miniaturasCena.some(m=>idsAcaoMiniaturas.includes(m.id)&&!m.oculto)} onClick={()=>alterarVisibilidadeMiniaturas(true)}>Ocultar</button>
+                            <button type="button" disabled={!miniaturasCena.some(m=>idsAcaoMiniaturas.includes(m.id)&&m.oculto)} onClick={()=>alterarVisibilidadeMiniaturas(false)}>Revelar</button>
+                          </div>
+                          <small className="m3d-mini-visibilidade-ajuda">Visibilidade do modelo 3D; não altera a ficha ou a visibilidade do token.</small>
                           <details className="m3d-mini-details m3d-mini-editar-cena" key={miniaturaSelecionada.id}>
                             <summary>Editar nome, vínculo e posição{grupoSelecionado ? ' · membro' : ''}</summary>
                             <section className="m3d-mini-editor-bloco" aria-label="Identidade e vínculo">
@@ -9130,7 +9144,7 @@ export default function Mesa3DPrototipo() {
                             <button
                               type="button"
                               key={m.id}
-                              className={`m3d-mini-list-item ${(idsAcaoMiniaturas.includes(m.id)) ? 'ativo' : ''}`}
+                              className={`m3d-mini-list-item ${idsAcaoMiniaturas.includes(m.id) ? 'ativo' : ''} ${m.oculto?'m3d-mini-oculta':''}`}
                               aria-pressed={idsAcaoMiniaturas.includes(m.id)}
                               onClick={() => {
                                 prepararSelecaoMiniatura();
@@ -9165,14 +9179,9 @@ export default function Mesa3DPrototipo() {
                             Esta cena ainda não tem miniaturas. Escolha uma em Modelos salvos.
                           </div>
                         )}
-                        {miniaturasCena.length > 0 &&
-                          !miniaturasCena.some((m) =>
-                            `${m.nome} ${estado.unidades.find((u) => u.id === m.personagemId)?.nome ?? ''} ${m.grupoNome || ''}`
-                              .toLocaleLowerCase('pt-BR')
-                              .includes(buscaMiniaturasCena.trim().toLocaleLowerCase('pt-BR')),
-                          ) && (
+                        {miniaturasCena.length > 0 && !miniaturasFiltradasCena.length && (
                             <div className="m3d-mini-vazio">
-                              Nenhuma miniatura corresponde à pesquisa.
+                              Nenhuma miniatura corresponde aos filtros.
                             </div>
                           )}
                       </div>
