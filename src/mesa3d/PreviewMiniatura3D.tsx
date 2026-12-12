@@ -4,12 +4,32 @@ import { carregarMiniatura3D } from '../lib/bibliotecaMiniaturas3D';
 import { lerModeloGLB, normalizarModeloNoChao } from './renderMiniaturas3D';
 import { escolherIndiceIdle } from './animacoesMiniaturas3D';
 /** Preview isolado, carregado apenas com a biblioteca aberta. */
-export default function PreviewMiniatura3D({ modeloId }: { modeloId: string }) {
+export default function PreviewMiniatura3D({ modeloId, controles = false }: { modeloId: string; controles?: boolean }) {
   const ref = useRef<HTMLDivElement>(null),
     [erro, setErro] = useState('');
+  const [clipes, setClipes] = useState<string[]>([]);
+  const [indice, setIndice] = useState(-1);
+  const [tocando, setTocando] = useState(false);
+  const [velocidade, setVelocidade] = useState(1);
+  const [pronto, setPronto] = useState(false);
+  const comandos = useRef<{
+    selecionar: (i: number) => void;
+    tocar: () => void;
+    pausar: () => void;
+    reiniciar: () => void;
+    velocidade: (v: number) => void;
+    altura: (delta: number) => void;
+    restaurar: () => void;
+  } | null>(null);
   useEffect(() => {
     const root = ref.current;
     if (!root) return;
+    setErro('');
+    setClipes([]);
+    setIndice(-1);
+    setTocando(false);
+    setVelocidade(1);
+    setPronto(false);
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
@@ -26,18 +46,27 @@ export default function PreviewMiniatura3D({ modeloId }: { modeloId: string }) {
       rotacao = 0,
       arrastando = false,
       ultimoX = 0,
+      ultimoY = 0,
       modelo: THREE.Group | null = null;
     let mixer: THREE.AnimationMixer | null = null,
       ultimoQuadro = 0,
       animarIdle = false;
+    let clipesModelo: THREE.AnimationClip[] = [];
+    let acao: THREE.AnimationAction | null = null;
+    let velocidadeAtual = 1;
     // Prévia estática: redesenha somente quando o modelo ou a câmera mudam.
     // Evita um segundo loop WebGL de 60 FPS concorrendo com a Mesa 3D.
     const cena = new THREE.Scene(),
       camera = new THREE.PerspectiveCamera(38, 1, 0.1, 60);
     const alvo = new THREE.Vector3(0, 0.9, 0);
-    const direcao = new THREE.Vector3(3.2, 1.45, 4.2).normalize();
+    const azimute = Math.atan2(3.2, 4.2);
+    const elevacaoInicial = Math.atan2(1.45, Math.hypot(3.2, 4.2));
+    let elevacao = elevacaoInicial;
     let distancia = 3.6;
     const ajustarCamera = () => {
+      const direcao = new THREE.Vector3(
+        Math.sin(azimute) * Math.cos(elevacao), Math.sin(elevacao), Math.cos(azimute) * Math.cos(elevacao),
+      );
       camera.position.copy(alvo).addScaledVector(direcao, distancia);
       camera.lookAt(alvo);
     };
@@ -78,6 +107,67 @@ export default function PreviewMiniatura3D({ modeloId }: { modeloId: string }) {
     const solicitarDesenho = () => {
       if (ativo && !document.hidden && !frame) frame = requestAnimationFrame(desenhar);
     };
+    const selecionar = (i: number) => {
+      if (!mixer) return;
+      mixer.stopAllAction();
+      acao = i >= 0 && i < clipesModelo.length ? mixer.clipAction(clipesModelo[i]) : null;
+      if (acao) {
+        acao.reset().setLoop(THREE.LoopRepeat, Infinity);
+        acao.setEffectiveTimeScale(velocidadeAtual);
+        acao.play();
+      }
+      animarIdle = !!acao;
+      ultimoQuadro = 0;
+      setIndice(acao ? i : -1);
+      setTocando(animarIdle);
+      solicitarDesenho();
+    };
+    comandos.current = {
+      selecionar,
+      tocar: () => {
+        if (!acao) return;
+        acao.paused = false;
+        animarIdle = true;
+        ultimoQuadro = 0;
+        setTocando(true);
+        solicitarDesenho();
+      },
+      pausar: () => {
+        if (!acao) return;
+        acao.paused = true;
+        animarIdle = false;
+        ultimoQuadro = 0;
+        setTocando(false);
+        solicitarDesenho();
+      },
+      reiniciar: () => {
+        if (!acao || !mixer) return;
+        acao.reset().setEffectiveTimeScale(velocidadeAtual).play();
+        mixer.update(0);
+        animarIdle = true;
+        ultimoQuadro = 0;
+        setTocando(true);
+        solicitarDesenho();
+      },
+      velocidade: (v) => {
+        velocidadeAtual = v;
+        acao?.setEffectiveTimeScale(v);
+        setVelocidade(v);
+      },
+      altura: (delta) => {
+        alvo.y = THREE.MathUtils.clamp(alvo.y + delta, -2, 5);
+        ajustarCamera();
+        solicitarDesenho();
+      },
+      restaurar: () => {
+        alvo.set(0, 0.9, 0);
+        elevacao = elevacaoInicial;
+        distancia = 3.6;
+        rotacao = 0;
+        ajustarCamera();
+        solicitarDesenho();
+      },
+    };
     const visibilidade = () => {
       ultimoQuadro = 0;
       if (document.hidden) {
@@ -100,12 +190,20 @@ export default function PreviewMiniatura3D({ modeloId }: { modeloId: string }) {
     const down = (e: PointerEvent) => {
       arrastando = true;
       ultimoX = e.clientX;
+      ultimoY = e.clientY;
       renderer.domElement.setPointerCapture(e.pointerId);
     };
     const move = (e: PointerEvent) => {
       if (!arrastando) return;
-      rotacao += (e.clientX - ultimoX) * 0.012;
+      if (controles && e.shiftKey) {
+        alvo.y = THREE.MathUtils.clamp(alvo.y + (e.clientY - ultimoY) * distancia * 0.0025, -2, 5);
+      } else {
+        rotacao += (e.clientX - ultimoX) * 0.012;
+        if (controles) elevacao = THREE.MathUtils.clamp(elevacao + (e.clientY - ultimoY) * 0.009, -1.35, 1.35);
+      }
       ultimoX = e.clientX;
+      ultimoY = e.clientY;
+      ajustarCamera();
       solicitarDesenho();
     };
     const up = () => {
@@ -132,14 +230,12 @@ export default function PreviewMiniatura3D({ modeloId }: { modeloId: string }) {
         if (!ativo) return;
         modelo = normalizarModeloNoChao(arquivo);
         cena.add(modelo);
-        const indice = escolherIndiceIdle(
-          arquivo.animations.map((a) => a.name),
-          'automatico',
-        );
-        if (indice >= 0) {
+        clipesModelo = arquivo.animations;
+        setClipes(clipesModelo.map((a, i) => a.name || 'Animação ' + (i + 1)));
+        setPronto(true);
+        if (clipesModelo.length) {
           mixer = new THREE.AnimationMixer(modelo);
-          mixer.clipAction(arquivo.animations[indice]).setLoop(THREE.LoopRepeat, Infinity).play();
-          animarIdle = true;
+          selecionar(escolherIndiceIdle(clipesModelo.map((a) => a.name), 'automatico'));
         }
         solicitarDesenho();
         setErro('');
@@ -150,6 +246,7 @@ export default function PreviewMiniatura3D({ modeloId }: { modeloId: string }) {
     solicitarDesenho();
     return () => {
       ativo = false;
+      comandos.current = null;
       cancelAnimationFrame(frame);
       document.removeEventListener('visibilitychange', visibilidade);
       if (mixer && modelo) {
@@ -176,10 +273,40 @@ export default function PreviewMiniatura3D({ modeloId }: { modeloId: string }) {
       renderer.forceContextLoss();
       canvas.remove();
     };
-  }, [modeloId]);
+  }, [modeloId, controles]);
   return (
-    <div className="m3d-mini-preview" ref={ref} aria-label="Prévia 3D giratória">
-      {erro && <div className="m3d-mini-preview-error">{erro}</div>}
-    </div>
+    <>
+      <div className="m3d-mini-preview" ref={ref} aria-label="Prévia 3D giratória">
+        {erro && <div className="m3d-mini-preview-error">{erro}</div>}
+      </div>
+      {controles && <div className="gm-modelos-preview-controles">
+        <div className="gm-modelos-multiselect" aria-label="Enquadramento da prévia">
+          <button type="button" disabled={!pronto} onClick={() => comandos.current?.altura(0.25)}>↑ Subir visão</button>
+          <button type="button" disabled={!pronto} onClick={() => comandos.current?.altura(-0.25)}>↓ Baixar visão</button>
+          <button type="button" disabled={!pronto} onClick={() => comandos.current?.restaurar()}>Centralizar</button>
+        </div>
+        <div className="gm-modelos-pastas">
+          <strong>Testar animações ({clipes.length})</strong>
+          {clipes.length ? <>
+            <label>Clipe de animação
+              <select value={indice} onChange={e => comandos.current?.selecionar(Number(e.target.value))}>
+                <option value={-1}>Sem animação (pose original)</option>
+                {clipes.map((nome, i) => <option key={i} value={i}>{nome}</option>)}
+              </select>
+            </label>
+            <div className="gm-modelos-multiselect">
+              <button type="button" disabled={indice < 0} onClick={() => tocando ? comandos.current?.pausar() : comandos.current?.tocar()}>
+                {tocando ? 'Ⅱ Pausar' : '▶ Reproduzir'}
+              </button>
+              <button type="button" disabled={indice < 0} onClick={() => comandos.current?.reiniciar()}>↺ Reiniciar</button>
+            </div>
+            <label>Velocidade: {velocidade.toFixed(2)}×
+              <input type="range" min={0.25} max={2} step={0.25} value={velocidade} onChange={e => comandos.current?.velocidade(Number(e.target.value))} />
+            </label>
+            <small>Reprodução em loop apenas na prévia. Nenhuma configuração da mesa é alterada.</small>
+          </> : <small>{pronto ? 'Este modelo não contém clipes de animação.' : 'Aguardando carregamento do modelo.'}</small>}
+        </div>
+      </div>}
+    </>
   );
 }
