@@ -171,12 +171,12 @@ export function criarCamadaMiniaturas3D(
     mixer.update(0);
     animadores.set(inst.id, { mixer, chave, velocidade, pausada: Boolean(inst.animacaoPausada) });
   }
-  /** 30 Hz para bones leves; renderização da câmera continua na taxa normal. */
-  function atualizarAnimacoes(dt: number) {
+  /** Frequência local de bones; câmera e movimento continuam na taxa normal. */
+  function atualizarAnimacoes(dt: number, hz: 30|20|15 = 30) {
     if (!vivo || !mostrarCamada || !animadores.size) return;
     acumuladoAnimacao += Math.max(0, Math.min(0.05, dt));
-    if (acumuladoAnimacao < 1 / 30) return;
-    const passo = Math.min(0.08, acumuladoAnimacao);
+    if (acumuladoAnimacao < 1 / hz) return;
+    const passo = Math.min(hz === 30 ? 0.08 : 1 / hz + 0.05, acumuladoAnimacao);
     acumuladoAnimacao = 0;
     for (const [id, anim] of animadores) {
       if (anim.pausada || !instancias.get(id)?.visible) continue;
