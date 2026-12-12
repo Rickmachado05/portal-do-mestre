@@ -564,3 +564,8 @@
 .gm-modelos-pastas button:disabled,.gm-modelos-multiselect-status button.gm-modelos-mover:disabled {
   opacity:.45;cursor:not-allowed;
 }
+
+.gm-modelos-pastas label.gm-modelos-favoritos-filtro {
+  display:flex;align-items:center;gap:8px;cursor:pointer;
+}
+.gm-modelos-favoritos-filtro input {accent-color:#d0a971;width:16px;height:16px;margin:0;}
