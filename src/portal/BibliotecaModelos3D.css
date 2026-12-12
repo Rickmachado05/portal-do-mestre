@@ -600,3 +600,43 @@
 .gm-modelos-preview-controles strong {font-size:12px;color:#e8d3b1;}
 .gm-modelos-preview-controles input[type=range] {width:100%;accent-color:#d0a971;padding:0;}
 .gm-modelos-preview-controles .gm-modelos-pastas select {min-width:0;max-width:100%;}
+
+/* Inspeção independente: os cartões e detalhes não mantêm contextos WebGL. */
+.gm-modelos-preview-estatica {
+  width:100%;min-height:190px;display:grid;place-items:center;gap:10px;
+  border:1px solid #766447;border-radius:10px;padding:14px;cursor:pointer;
+  background:radial-gradient(ellipse at center,#343745,#111b25 76%);color:#e8d3b1;
+}
+.gm-modelos-preview-estatica img {width:150px;height:150px;object-fit:contain;}
+.gm-modelos-preview-estatica > span {font-size:64px;color:#b79869;}
+.gm-modelos-preview-estatica strong {font-size:13px;}
+.gm-modelos-preview-estatica:hover {border-color:#d2ac70;}
+.gm-modelos-preview-estatica:disabled {cursor:not-allowed;opacity:.55;}
+.gm-modelos-visualizador {
+  box-sizing:border-box;width:min(1240px,96vw);height:min(850px,94dvh);
+  max-width:96vw;max-height:94dvh;margin:auto;padding:0;overflow:hidden;
+  border:1px solid #aa895b;border-radius:14px;background:#121b25;color:#e6d5bb;
+  box-shadow:0 24px 90px #000b;
+}
+.gm-modelos-visualizador::backdrop {background:#050910c9;}
+.gm-modelos-visualizador-conteudo {height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:12px;padding:16px;box-sizing:border-box;}
+.gm-modelos-visualizador-cabecalho {display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid #665840;padding-bottom:12px;min-width:0;}
+.gm-modelos-visualizador-cabecalho > div {min-width:0;}
+.gm-modelos-visualizador-cabecalho small {letter-spacing:.14em;color:#cbb68f;font-size:10px;}
+.gm-modelos-visualizador-cabecalho h2 {font:600 23px Georgia,serif;margin:3px 0;color:#f0dec0;overflow-wrap:anywhere;}
+.gm-modelos-visualizador-cabecalho p {margin:4px 0 0;font-size:12px;color:#aab7bf;}
+.gm-modelos-visualizador-cabecalho button {flex:none;cursor:pointer;padding:10px 14px;background:#55432f;border:1px solid #bb995d;border-radius:8px;color:#fff0d5;font-weight:700;}
+.gm-modelos-visualizador-corpo {display:grid;grid-template-columns:minmax(0,1fr) minmax(215px,265px);gap:12px;min-height:0;overflow:hidden;}
+.gm-modelos-visualizador-corpo .m3d-mini-preview {
+  position:relative;min-height:0;min-width:0;overflow:hidden;border:1px solid #665840;
+  border-radius:10px;background:radial-gradient(circle at 50% 60%,#383748,#111b25 72%);
+}
+.gm-modelos-visualizador-corpo .m3d-mini-preview-error {position:absolute;bottom:10px;left:10px;right:10px;background:#3a1e24;color:#ffc4c4;padding:10px;border-radius:8px;z-index:2;}
+.gm-modelos-visualizador-corpo .gm-modelos-preview-controles {align-content:start;overflow-y:auto;scrollbar-width:thin;}
+.gm-modelos-visualizador-rodape {font-size:12px;color:#b0b9bd;line-height:1.5;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;}
+.gm-modelos-visualizador-rodape span {color:#cbb68f;}
+@media(max-width:720px){
+  .gm-modelos-visualizador-conteudo {padding:10px;gap:8px;overflow-y:auto;grid-template-rows:auto auto auto;}
+  .gm-modelos-visualizador-corpo {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(280px,50dvh) auto;overflow:visible;}
+  .gm-modelos-visualizador-corpo .gm-modelos-preview-controles {overflow:visible;}
+}
