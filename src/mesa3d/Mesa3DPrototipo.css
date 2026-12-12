@@ -3450,3 +3450,16 @@ a {
 .m3d-miniaturas-panel .m3d-mini-lote {gap:7px;}
 .m3d-miniaturas-panel .m3d-mini-lote .m3d-mini-grid label {font-size:10px;}
 .m3d-miniaturas-panel .m3d-mini-lote .m3d-mini-muted {margin:0;font-size:10px;line-height:1.4;}
+
+/* Ações imediatas de seleção simples ou múltipla. */
+.m3d-miniaturas-panel .m3d-mini-atalhos-cena {display:grid;gap:5px;min-width:0;}
+.m3d-miniaturas-panel .m3d-mini-girar-rapido {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;}
+.m3d-miniaturas-panel .m3d-mini-atalhos-dupla {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;}
+.m3d-miniaturas-panel .m3d-mini-atalhos-cena button {
+  appearance:none;min-width:0;min-height:30px;padding:6px 4px;border:1px solid #78664c!important;
+  background:#202b35!important;color:#f1dfc3!important;border-radius:7px;font-size:11px;font-weight:650;cursor:pointer;
+}
+.m3d-miniaturas-panel .m3d-mini-atalhos-cena button.m3d-mini-excluir {background:#382229!important;color:#ffd2d0!important;border-color:#a2696b!important;}
+.m3d-miniaturas-panel .m3d-mini-atalhos-cena button:hover {filter:brightness(1.18);}
+.m3d-miniaturas-panel .m3d-mini-atalhos-cena button:disabled {opacity:.45;cursor:not-allowed;}
+.m3d-miniaturas-panel .m3d-mini-atalhos-cena > small {font-size:10px;line-height:1.4;color:#aebbc5;}
