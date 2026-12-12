@@ -29,5 +29,11 @@ assert.match(component,/modelosMesaFiltrados\.map/);
 assert.match(component,/previaModeloMesa === modeloMiniaturaId && catalogoModelosAberto/);
 assert.match(component,/URL\.revokeObjectURL\(url\)/);
 assert.match(css,/\.m3d-mini-lista\.m3d-mini-galeria/);
+const cena = component.slice(component.indexOf("{abaMiniaturas === 'cena' && ("),component.indexOf("{abaMiniaturas === 'importar' && ("));
+assert.ok(cena.indexOf('Editor da miniatura selecionada') < cena.indexOf('Miniaturas colocadas na cena'),'editor acima da lista');
+assert.match(cena,/imagensModelosMesa\[m.modeloId\]/);
+assert.match(cena,/m3d-mini-editar-cena/);
+assert.match(cena,/m3d-mini-remover-cena/);
+
 
 console.log('v29.15.5: 16 verificações da nova interface aprovadas.');
