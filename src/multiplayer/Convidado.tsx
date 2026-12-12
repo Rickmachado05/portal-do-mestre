@@ -141,26 +141,60 @@ export default function Convidado() {
     sala?.mesaControlada &&
     status === 'Conectado',
   );
+  // Uma única captura de teclado durante a vida da página. O contexto muda
+  // com os snapshots, não o ouvinte, e nunca depende de pointer capture.
+  const contextoVisualRef=useRef({credencial,meuPersonagem,tokenProprio,mesa,sala,status});
+  contextoVisualRef.current={credencial,meuPersonagem,tokenProprio,mesa,sala,status};
   useEffect(()=>{
-    if(!credencial || !meuPersonagem || !tokenProprio || !mesa || !sala?.mesaControlada || status!=='Conectado')return;
+    let ativo=true;
+    let enviando=false;
+    let ultimoEnvio=0;
+    const fila: Array<{codigo:string;token:string;cenaId:string;personagemId:string;comando:PedidoVisualConvidado['comando']}>=[];
+    const enviar=async()=>{
+      if(enviando)return;
+      enviando=true;
+      try {
+        while(ativo&&fila.length){
+          const p=fila.shift()!;
+          const espera=Math.max(0,110-(performance.now()-ultimoEnvio));
+          if(espera)await new Promise<void>(resolve=>window.setTimeout(resolve,espera));
+          if(!ativo)break;
+          const ctx=contextoVisualRef.current;
+          if(ctx.credencial?.codigo!==p.codigo||ctx.credencial?.token!==p.token||ctx.meuPersonagem!==p.personagemId||ctx.mesa?.cenaId!==p.cenaId)continue;
+          ultimoEnvio=performance.now();
+          try {
+            await solicitar(`${urlSala(p.codigo)}/acao-visual`,{method:'POST',headers:autorizar(p.token),body:JSON.stringify({cenaId:p.cenaId,personagemId:p.personagemId,comando:p.comando})});
+          }catch(e){if(ativo)setErro(e instanceof Error?e.message:'Ação visual recusada.');}
+        }
+      }finally{enviando=false;}
+    };
     const acionar=(ev:KeyboardEvent)=>{
-      if(ev.defaultPrevented||ev.repeat||ev.altKey||ev.ctrlKey||ev.metaKey||document.querySelector('dialog[open],[role="dialog"][aria-modal="true"]'))return;
+      if(ev.repeat||ev.altKey||ev.ctrlKey||ev.metaKey||ev.isComposing)return;
       const alvo=ev.target;
-      if(alvo instanceof HTMLElement&&(alvo.isContentEditable||alvo.closest('input,textarea,select,[contenteditable="true"],[role="textbox"]')))return;
-      let comando: PedidoVisualConvidado['comando']|undefined;
-      if(ev.code==='KeyR'&&mesa.modoMesa==='3d'&&tokenProprio.rotacaoModeloPermitida&&!tokenProprio.travado)comando=ev.shiftKey?'girar-esquerda':'girar-direita';
+      const editavel=(el:unknown)=>el instanceof HTMLElement&&(el.isContentEditable||Boolean(el.closest('input,textarea,select,[contenteditable="true"],[role="textbox"]')));
+      if(editavel(alvo)||editavel(document.activeElement))return;
+      const modal=[...document.querySelectorAll('dialog[open],[role="dialog"][aria-modal="true"]')].some(el=>el instanceof HTMLElement&&el.getClientRects().length>0&&getComputedStyle(el).visibility!=='hidden');
+      if(modal)return;
+      if(document.querySelector('.pm-jogo--desenhando'))return;
+      const {credencial,meuPersonagem,tokenProprio,mesa,sala,status}=contextoVisualRef.current;
+      if(!credencial||!meuPersonagem||!tokenProprio||!mesa||!sala?.mesaControlada||status!=='Conectado')return;
+      let comando:PedidoVisualConvidado['comando']|undefined;
+      if(ev.code==='KeyR'&&document.querySelector('.pm-jogo--modo3d')&&mesa.modoMesa==='3d'&&tokenProprio.rotacaoModeloPermitida&&!tokenProprio.travado)comando=ev.shiftKey?'girar-esquerda':'girar-direita';
       else if(!ev.shiftKey&&/^(Digit|Numpad)[012]$/.test(ev.code)){
         const slot=ev.code.slice(-1) as '0'|'1'|'2';
         if(tokenProprio.acoesVisuais?.includes(slot))comando=slot;
       }
       if(!comando)return;
       ev.preventDefault();
-      void solicitar(`${urlSala(credencial.codigo)}/acao-visual`,{method:'POST',headers:autorizar(credencial.token),body:JSON.stringify({cenaId:mesa.cenaId,personagemId:meuPersonagem,comando})})
-        .catch(e=>setErro(e instanceof Error?e.message:'Ação visual recusada.'));
+      ev.stopPropagation();
+      setErro('');
+      if(fila.length>=12){setErro('Muitos comandos visuais seguidos. Tente novamente.');return;}
+      fila.push({codigo:credencial.codigo,token:credencial.token,cenaId:mesa.cenaId,personagemId:meuPersonagem,comando});
+      void enviar();
     };
-    window.addEventListener('keydown',acionar);
-    return()=>window.removeEventListener('keydown',acionar);
-  },[credencial,meuPersonagem,tokenProprio,mesa,sala?.mesaControlada,status]);
+    window.addEventListener('keydown',acionar,true);
+    return()=>{ativo=false;fila.length=0;window.removeEventListener('keydown',acionar,true);};
+  },[]);
   // A imagem do token usa exclusivamente a posição validada pelo mestre.
   // A posição do mouse continua servindo para solicitar movimento, mas não
   // aparece como se atravessasse paredes antes da resposta oficial.
