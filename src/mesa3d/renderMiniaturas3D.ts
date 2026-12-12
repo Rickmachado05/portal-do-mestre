@@ -107,7 +107,7 @@ export function criarCamadaMiniaturas3D(
   const pendentes = new Map<string, string>();
   const erros = new Map<string, string>();
   let vivo = true,
-    selecionada: string | null = null;
+    selecionadas = new Set<string>();
   let atual: readonly InstanciaMiniatura3D[] = [],
     tokensAtuais: Record<string, TokenMesa> = {},
     cenarioAtual: Cenario3D | null = null,
@@ -280,7 +280,7 @@ export function criarCamadaMiniaturas3D(
       }
     });
     const aro = estilos.get(instancia.id);
-    if (aro) aro.visible = !mostrandoPrevia() && selecionada === instancia.id;
+    if (aro) aro.visible = !mostrandoPrevia() && selecionadas.has(instancia.id);
     configurarAnimacao(instancia, group);
   }
   function sincronizar(
@@ -376,10 +376,11 @@ export function criarCamadaMiniaturas3D(
   }
   const mostrandoPrevia = () => miniaturasVisiveisNaPrevia !== null || visiveisNaPrevia !== null;
   function selecionarPersonagem(id: string | null) {
-    selecionada = atual.find((m) => m.personagemId === id)?.id ?? null;
+    const encontrada = atual.find((m) => m.personagemId === id)?.id;
+    selecionadas = new Set(encontrada ? [encontrada] : []);
     for (const inst of atual) {
       const aro = estilos.get(inst.id);
-      if (aro) aro.visible = !mostrandoPrevia() && inst.id === selecionada;
+      if (aro) aro.visible = !mostrandoPrevia() && selecionadas.has(inst.id);
     }
   }
   function tokenDaMiniatura(id: string): string | null {
@@ -394,11 +395,11 @@ export function criarCamadaMiniaturas3D(
         if (grupo) grupo.position.set(x, m.altura, z);
       }
   }
-  function selecionar(id: string | null) {
-    selecionada = id;
+  function selecionar(id: string | null | readonly string[]) {
+    selecionadas = new Set(typeof id === 'string' ? [id] : id || []);
     for (const inst of atual) {
       const aro = estilos.get(inst.id);
-      if (aro) aro.visible = !mostrandoPrevia() && inst.id === id;
+      if (aro) aro.visible = !mostrandoPrevia() && selecionadas.has(inst.id);
     }
   }
   function atingida(raycaster: THREE.Raycaster): string | null {
