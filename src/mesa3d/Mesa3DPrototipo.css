@@ -3463,3 +3463,10 @@ a {
 .m3d-miniaturas-panel .m3d-mini-atalhos-cena button:hover {filter:brightness(1.18);}
 .m3d-miniaturas-panel .m3d-mini-atalhos-cena button:disabled {opacity:.45;cursor:not-allowed;}
 .m3d-miniaturas-panel .m3d-mini-atalhos-cena > small {font-size:10px;line-height:1.4;color:#aebbc5;}
+
+/* Grupos e bloqueio: controles compactos, integrados ao editor da cena. */
+.m3d-miniaturas-panel .m3d-mini-grupo-acoes {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;min-width:0;}
+.m3d-miniaturas-panel .m3d-mini-grupo-acoes > :is(label,small) {grid-column:1/-1;min-width:0;}
+.m3d-miniaturas-panel .m3d-mini-grupo-acoes small {font-size:11px;color:#d6b787;line-height:1.4;}
+.m3d-miniaturas-panel .m3d-mini-grupo-acoes button {appearance:none;background:#202b35!important;color:#f1dfc3!important;border:1px solid #78664c!important;border-radius:7px;padding:7px 5px;font-size:11px;font-weight:650;cursor:pointer;}
+.m3d-miniaturas-panel .m3d-mini-grupo-acoes button:disabled {opacity:.45;cursor:not-allowed;}
