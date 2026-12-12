@@ -1469,7 +1469,7 @@ function App() {
         }
         return;
       }
-      if (editando || modal) return;
+      if (editando || modal || document.querySelector('.pm-atalhos-visuais[role="dialog"]')) return;
       if (event.key.toLowerCase() === 'f') {
         alternarModoFoco();
         event.preventDefault();
@@ -2517,7 +2517,7 @@ function App() {
             foco.closest('input, textarea, select, [contenteditable="true"], [role="textbox"]'),
           ));
       if (!MODO_3D && !preverJogador && !digitando && !modal && !evento.defaultPrevented &&
-          !guiaAtalhos && !document.querySelector('dialog[open],[role="dialog"][aria-modal="true"]') &&
+          !document.querySelector('dialog[open],[role="dialog"][aria-modal="true"]') &&
           ferramentaMapa === 'mover' && !selecoesMapa.length && tokenEmEdicaoId &&
           resolverAtalhoVisual(evento)) {
         const unidade = campanha.unidades.find(u=>u.id===tokenEmEdicaoId);
