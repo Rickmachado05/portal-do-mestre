@@ -144,7 +144,13 @@ export default function FichaConvidado({
   const [abaTecnicas, setAbaTecnicas] = useState<'combate' | 'exploracao'>('combate');
   const [filtro, setFiltro] = useState('todos');
   const corpoRef = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => { if (corpoRef.current) corpoRef.current.scrollTop = 0; }, [aba, abaPersonagem, abaTecnicas, ficha?.id]);
+  useLayoutEffect(() => {
+    const corpo=corpoRef.current;
+    if(corpo){
+      corpo.scrollTop=0;
+      corpo.closest('.pm-conteudo-rolavel')?.scrollTo({top:0});
+    }
+  }, [aba, abaPersonagem, abaTecnicas, ficha?.id]);
   if (!atribuido)
     return <p className="pm-mp-nota">O mestre ainda não atribuiu um personagem a você.</p>;
   if (!ficha)

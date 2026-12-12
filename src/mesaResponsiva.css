@@ -169,3 +169,67 @@
 body:has(.janela-flutuante.pm-janela-expandida:not(.minimizada)) .hd-dados-central {
   display:none!important;
 }
+
+/* Ficha de combate: mesma organização por largura efetiva do painel.
+   Os controles de recursos e permissões continuam nos componentes originais. */
+:is(.mesa-app,.pm-jogo) .janela-flutuante.janela-recursos .cabecalho-ficha {
+  display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,300px) auto;
+  align-items:center;gap:8px;position:relative;top:auto;flex:none;
+  padding:7px 6px 9px;margin:0;min-width:0;
+}
+:is(.mesa-app,.pm-jogo) .janela-flutuante.janela-recursos .cabecalho-ficha > .avatar-ficha{grid-column:1;grid-row:1;width:40px;height:44px}
+:is(.mesa-app,.pm-jogo) .janela-flutuante.janela-recursos .cabecalho-ficha > .hx-ficha-identidade{grid-column:2;grid-row:1;min-width:0}
+:is(.mesa-app,.pm-jogo) .janela-flutuante.janela-recursos .cabecalho-ficha > .hx-ficha-resumo{grid-column:3;grid-row:1;min-width:0;width:100%;gap:5px}
+:is(.mesa-app,.pm-jogo) .janela-flutuante.janela-recursos .cabecalho-ficha > :is(.selo-ca,.pm-ficha-defesas){grid-column:4;grid-row:1;justify-self:end;min-width:0}
+:is(.mesa-app,.pm-jogo) .janela-flutuante.janela-recursos .hx-resumo-cabecalho{flex-wrap:wrap;gap:2px 5px;white-space:normal}
+:is(.mesa-app,.pm-jogo) .janela-flutuante.janela-recursos .hx-resumo-cabecalho strong{white-space:normal;overflow-wrap:anywhere}
+:is(.mesa-app,.pm-jogo) .janela-flutuante.janela-recursos .hx-resumo-escudo{grid-column:1/-1;padding-block:4px}
+:is(.mesa-app,.pm-jogo) .janela-flutuante.janela-recursos .hx-resumo-escudo .hx-resumo-barra{display:none}
+:is(.mesa-app,.pm-jogo) .janela-flutuante.janela-recursos .hx-ficha-abas{
+  position:relative;top:auto;flex:none;display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;
+  padding:6px 0 8px;margin:0 0 8px;overflow:visible;
+}
+:is(.mesa-app,.pm-jogo) .janela-flutuante.janela-recursos .hx-ficha-abas:has(>button:nth-child(5)){grid-template-columns:repeat(5,minmax(0,1fr))}
+:is(.mesa-app,.pm-jogo) .janela-flutuante.janela-recursos .hx-ficha-abas > button{
+  min-width:0;width:100%;flex:none;min-height:34px;padding:5px 3px!important;
+  font-size:11px!important;line-height:1.25;white-space:normal;overflow-wrap:anywhere;
+}
+:is(.mesa-app,.pm-jogo) .janela-flutuante.janela-recursos .hx-ficha-corpo{min-width:0;min-height:0}
+.pm-jogo .pm-jogo-janela.janela-recursos .pm-jogo-ficha-mestre{flex:0 0 auto;min-height:0}
+.pm-jogo .pm-jogo-janela.janela-recursos .pm-jogo-ficha-mestre > .hx-ficha-corpo{
+  flex:0 0 auto;min-height:0;overflow:visible;padding-right:0;
+}
+:is(.mesa-app,.pm-jogo) .janela-flutuante.janela-recursos .imp-escudo-ajustes{display:flex;flex-wrap:wrap;gap:5px}
+:is(.mesa-app,.pm-jogo) .janela-flutuante.janela-recursos .imp-escudo-ajustes > input{min-width:0;flex:1 1 70px;max-width:130px}
+:is(.mesa-app,.pm-jogo) .janela-flutuante.janela-recursos .imp-escudo-ajustes > button{min-height:30px;flex:0 1 auto;white-space:normal}
+:is(.mesa-app,.pm-jogo) .janela-flutuante.janela-recursos .acoes-ficha > :is(button,a){min-height:32px;white-space:normal;max-width:100%}
+@container (max-width:620px){
+  :is(.mesa-app,.pm-jogo) .janela-flutuante.janela-recursos .cabecalho-ficha{
+    grid-template-columns:40px minmax(0,1fr) auto;gap:5px 7px;
+  }
+  :is(.mesa-app,.pm-jogo) .janela-flutuante.janela-recursos .cabecalho-ficha > .hx-ficha-resumo{grid-column:1/-1;grid-row:2}
+  :is(.mesa-app,.pm-jogo) .janela-flutuante.janela-recursos .cabecalho-ficha > :is(.selo-ca,.pm-ficha-defesas){grid-column:3;grid-row:1}
+  .pm-jogo .pm-jogo-janela.janela-recursos .pm-ficha-defesas{display:flex;flex-direction:row;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+  .pm-jogo .pm-jogo-janela.janela-recursos .pm-ficha-defesas > .selo-ca{font-size:11px;padding:4px 6px}
+}
+@container (max-width:440px){
+  :is(.mesa-app,.pm-jogo) .janela-flutuante.janela-recursos .hx-ficha-abas,
+  :is(.mesa-app,.pm-jogo) .janela-flutuante.janela-recursos .hx-ficha-abas:has(>button:nth-child(5)){grid-template-columns:repeat(2,minmax(0,1fr))}
+  :is(.mesa-app,.pm-jogo) .janela-flutuante.janela-recursos .hx-ficha-abas:has(>button:nth-child(5)) > button:last-child{grid-column:1/-1}
+  :is(.mesa-app,.pm-jogo) .janela-flutuante.janela-recursos .hx-ficha-abas > button{min-height:31px}
+  :is(.mesa-app,.pm-jogo) .janela-flutuante.janela-recursos .cabecalho-ficha > .avatar-ficha{width:34px;height:38px}
+  :is(.mesa-app,.pm-jogo) .janela-flutuante.janela-recursos .hx-resumo-recurso{padding:5px 6px}
+}
+@container (min-width:621px){
+  .pm-jogo .pm-jogo-janela.janela-recursos .hx-acoes-grade{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pm-jogo .pm-jogo-janela.janela-recursos :is(.impeto-a01-grade,.impeto-a01-escolhas-grade){grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}
+  .pm-jogo .pm-jogo-janela.janela-recursos .pm-jogo-atributos-limpos{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+}
+@container (min-width:960px){
+  :is(.mesa-app,.pm-jogo) .janela-flutuante.janela-recursos .hx-acoes-grade{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+/* Em tela cheia a ficha usa o espaço, mas não estica textos e controles indefinidamente. */
+:is(.mesa-app,.pm-jogo) .janela-flutuante.janela-recursos.pm-janela-expandida > .pm-conteudo-rolavel > :is(.cabecalho-ficha,.hx-ficha-abas,.hx-ficha-corpo,.pm-jogo-ficha-mestre){
+  width:100%;max-width:1120px;margin-inline:auto;box-sizing:border-box;
+}

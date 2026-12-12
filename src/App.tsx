@@ -7985,7 +7985,10 @@ function App() {
                   type="button"
                   className={abaFichaExibida === id ? 'ativa' : ''}
                   aria-current={abaFichaExibida === id ? 'page' : undefined}
-                  onClick={() => setAbaFicha(id)}
+                  onClick={(e) => {
+                    setAbaFicha(id);
+                    e.currentTarget.closest('.pm-conteudo-rolavel')?.scrollTo({top:0});
+                  }}
                 >
                   <span aria-hidden="true">{simbolo}</span> {nome}
                   {id === 'inventario' && selecionado.itens?.length ? (
