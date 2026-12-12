@@ -438,3 +438,30 @@
   .imp-inventario .imp-inventario-filtros > select{grid-column:2;grid-row:2}
   .imp-inventario .imp-inventario-filtros > small{grid-column:1/-1}
 }
+
+/* Organização individual dos cartões: alça exclusiva para arraste por mouse/toque. */
+.imp-itens-lista .imp-item-cartao[data-item-organizacao]{min-width:0}
+.imp-item-cartao>.imp-item-abinha{
+  display:flex;align-items:center;gap:4px;min-width:0;margin:-3px -3px 7px;padding:3px 4px;
+  border-bottom:1px solid #655541;background:#24232b;border-radius:5px 5px 0 0
+}
+.imp-item-cartao>.imp-item-abinha>button{
+  min-width:26px;min-height:29px;padding:3px 5px;flex:0 0 auto;
+  border:1px solid #76654e;border-radius:5px;background:#302b32;color:#ead5b2;font-size:11px;cursor:pointer
+}
+.imp-item-cartao>.imp-item-abinha>.imp-item-alca{touch-action:none;cursor:grab;font-size:17px;user-select:none}
+.imp-item-cartao[data-arrastando="true"]>.imp-item-abinha>.imp-item-alca{cursor:grabbing}
+.imp-item-cartao[data-arrastando="true"]{opacity:.65}
+.imp-item-cartao[data-destino="true"]:not([data-arrastando="true"]){outline:2px solid #d4ae7c;outline-offset:-2px}
+.imp-item-abinha-qtd{margin-left:auto;color:#d9c5a5;font-size:11px;white-space:nowrap}
+.imp-item-cartao>.imp-item-abinha>.imp-item-recolher{margin-left:3px}
+.imp-item-cartao>.imp-item-abinha>button:disabled{opacity:.35;cursor:default}
+.imp-item-cartao>.imp-item-abinha>button:focus-visible{outline:2px solid #d4ae7c;outline-offset:1px}
+.imp-item-cartao[data-recolhido="true"]>.imp-item-cabecalho-visual{align-items:center;gap:7px}
+.imp-item-cartao[data-recolhido="true"]>.imp-item-cabecalho-visual>.pm-item-thumb{width:34px;height:34px;flex:0 0 34px}
+.imp-item-cartao[data-recolhido="true"]>.imp-item-cabecalho-visual .imp-item-texto>small,
+.imp-item-cartao[data-recolhido="true"] .imp-item-descricao,
+.imp-item-cartao[data-recolhido="true"]>.imp-item-controles,
+.imp-item-cartao[data-recolhido="true"]>.imp-item-transferencia{display:none!important}
+.imp-item-cartao[data-item-organizacao] .pm-mp-item-quantidade{display:none}
+.imp-item-cartao[data-recolhido="true"]>.imp-item-cabecalho-visual .imp-item-titulo{gap:3px 6px}

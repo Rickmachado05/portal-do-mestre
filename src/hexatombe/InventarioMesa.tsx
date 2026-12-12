@@ -13,6 +13,7 @@ import ImagemItem from './ImagemItem';
 import VisualizadorItem from './VisualizadorItem';
 import ModalCriarItem from './ModalCriarItem';
 import './InventarioMesa.css';
+import {useOrganizacaoInventario, ControlesCartaoItem} from './organizacaoInventario';
 
 type Props = {
   campanhaId: string;
@@ -77,6 +78,7 @@ export default function InventarioMesa({
       (categoriaFiltro==='todas'||item.categoria===categoriaFiltro) &&
       item.nome.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').includes(busca));
   },[itens,categoriaFiltro,buscaInventario]);
+  const organizacao=useOrganizacaoInventario(`${campanhaId}:${nome}`,itensFiltrados);
   function abrirTransferencia(itemId: string) {
     setItemEmTransferencia(itemId);
     setDestinatarioId('');
@@ -207,8 +209,12 @@ export default function InventarioMesa({
       </div>
       {itensFiltrados.length ? (
         <div className="imp-itens-lista">
-          {itensFiltrados.map((item) => (
-            <article key={item.id} className="imp-item-cartao">
+          {organizacao.ordenados.map((item) => (
+            <article key={item.id} className="imp-item-cartao" data-item-organizacao={item.id}
+              data-recolhido={organizacao.recolhidos.has(item.id)}
+              data-arrastando={organizacao.arrastando===item.id}
+              data-destino={organizacao.destino===item.id}>
+              <ControlesCartaoItem item={item} organizacao={organizacao}/>
               <div className="imp-item-cabecalho-visual">
                 <ImagemItem imagem={item.imagem} categoria={item.categoria} nome={item.nome} />
                 <div className="imp-item-texto">
