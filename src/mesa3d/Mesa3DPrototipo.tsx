@@ -1,3 +1,4 @@
+import { SLOTS_EMOTE } from './miniaturasCena3D';
 import { lerPerfilGrafico3D, assinarPerfilGrafico3D, pixelRatioGrafico3D, PERFIS_GRAFICOS_3D } from './qualidadeGrafica3D';
 import { normalizarModoNomes3D } from '../lib/nomesTokens3D';
 import { tokenOcultoParaJogador } from '../lib/visibilidadeTokensMestre';
@@ -198,7 +199,7 @@ import {
   type InstanciaMiniatura3D,
 } from './miniaturasCena3D';
 import PreviewMiniatura3D from './PreviewMiniatura3D';
-import { miniaturaComAcaoVisual, planejarAcaoComForma } from '../lib/acoesVisuais';
+import { miniaturaComAcaoVisual, planejarAcaoComForma, indiceEmote } from '../lib/acoesVisuais';
 import { resolverAtalhoVisual } from '../lib/atalhosVisuais';
 import '../App.css';
 import './Mesa3DPrototipo.css';
@@ -1459,12 +1460,13 @@ export default function Mesa3DPrototipo() {
           }
           return true;
         }
-      } else if (alvo && (tecla === '0' ? Object.keys(alvo.atalhosAnimacao ?? {}).length : alvo.atalhosAnimacao?.[tecla] !== undefined)) {
+      } else if (alvo && indiceEmote(tecla)!==undefined && (indiceEmote(tecla)==='0' ? Object.keys(alvo.atalhosAnimacao ?? {}).length : alvo.atalhosAnimacao?.[indiceEmote(tecla) as Exclude<ReturnType<typeof indiceEmote>,'0'|undefined>] !== undefined)) {
         ev.preventDefault();
         if (!ev.repeat) {
           const atual = cenarioRef.current;
           const total = bibliotecaMiniaturasRef.current.find(b=>b.id===alvo.modeloId)?.animacoes ?? 0;
-          const nova = tecla === '0' ? {...alvo,animacaoModo:'automatico' as const,animacaoPausada:false,animacaoRevisao:((alvo.animacaoRevisao ?? 0)+1)%Number.MAX_SAFE_INTEGER} : acionarAtalhoAnimacao3D(alvo,tecla,total);
+          const indice=indiceEmote(tecla);
+          const nova = indice === '0' ? {...alvo,animacaoPausada:false,animacaoRevisao:((alvo.animacaoRevisao ?? 0)+1)%Number.MAX_SAFE_INTEGER} : indice ? acionarAtalhoAnimacao3D(alvo,indice,total) : undefined;
           if (nova && mudarCenario({...atual,miniaturas:(atual.miniaturas ?? []).map(m=>m.id===alvo.id?nova:m)}))
             setAvisoMiniatura(`Ação visual ${tecla} acionada: ${alvo.nome}.`);
         }
@@ -9231,8 +9233,9 @@ export default function Mesa3DPrototipo() {
                               </div>
                             )}
                             <section className="m3d-mini-editor-bloco" aria-label="Atalhos de animação experimentais">
-                              <span className="m3d-mini-editor-titulo">AÇÕES VISUAIS</span>
-                              {(['1','2'] as const).map(tecla=><label key={tecla}>Ação visual {tecla}
+                              <span className="m3d-mini-editor-titulo">EMOTES / ANIMAÇÕES</span>
+                              <details><summary>Configurar 12 emotes</summary>
+                              {SLOTS_EMOTE.map(tecla=><label key={tecla}>Emote {tecla}
                                 <select value={miniaturaSelecionada.atalhosAnimacao?.[tecla] === undefined ? '' : String(miniaturaSelecionada.atalhosAnimacao[tecla])}
                                   onChange={e=>{
                                     const valor = e.target.value;
@@ -9247,7 +9250,8 @@ export default function Mesa3DPrototipo() {
                                   {nomesAnimacoesSelecionadas.map((nome,i)=><option key={i} value={i}>{nome}</option>)}
                                 </select>
                               </label>)}
-                              <small className="m3d-mini-visibilidade-ajuda">Selecione o personagem e use os atalhos definidos em Apoio › Atalhos. Ações sincronizadas com skins 2D, sem automação de combate.</small>
+                              </details>
+                              <small className="m3d-mini-visibilidade-ajuda">Configure as teclas em Apoio › Atalhos › Emotes. A animação não altera a skin.</small>
                             </section>
                             <p className="m3d-mini-muted">
                               {nomesAnimacoesSelecionadas.length

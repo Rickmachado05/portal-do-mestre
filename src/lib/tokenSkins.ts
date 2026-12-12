@@ -23,7 +23,8 @@ export type UnidadeComSkins = {
   tokenIdlePausado?: boolean;
   tokenIdleVelocidade?: number;
 };
-export type TeclaAcaoVisual2D = '1' | '2';
+export const SLOTS_SKIN = ["0","1","2","3","4","5","6","7","8","9","10","11","12"] as const;
+export type TeclaAcaoVisual2D = typeof SLOTS_SKIN[number];
 export type AtalhosSkin2D = Partial<Record<TeclaAcaoVisual2D, string>>;
 export type TokenComSkin = { skinId?: string; atalhosSkin?: AtalhosSkin2D };
 
@@ -129,12 +130,12 @@ export function removerSkinUnidade<T extends UnidadeComSkins>(unidade: T, skinId
 /** Remove somente a referência à skin apagada; demais dados do token não mudam. */
 export function limparSkinNoToken<T extends TokenComSkin>(token: T, skinId: string): T {
   const atalhos = token.atalhosSkin;
-  if (token.skinId !== skinId && atalhos?.['1'] !== skinId && atalhos?.['2'] !== skinId) return token;
+  if (token.skinId !== skinId && !Object.values(atalhos ?? {}).includes(skinId)) return token;
   const copia = { ...token };
   if (token.skinId === skinId) delete copia.skinId;
   if (atalhos) {
     const novos = {...atalhos};
-    for (const tecla of ['1','2'] as const) if (novos[tecla] === skinId) delete novos[tecla];
+    for (const tecla of SLOTS_SKIN) if (novos[tecla] === skinId) delete novos[tecla];
     copia.atalhosSkin = novos;
   }
   return copia;

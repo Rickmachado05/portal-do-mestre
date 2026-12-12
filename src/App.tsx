@@ -61,7 +61,7 @@ import {
   passoEdicao,
 } from './lib/historicoEdicaoMesa';
 import { carregarCenario3D, salvarCenario3D } from './mesa3d/editorCena3D';
-import { planejarAcaoComForma, type EstadoAcaoVisual } from './lib/acoesVisuais';
+import { planejarAcaoComForma, slotAcaoVisualValido, type EstadoAcaoVisual } from './lib/acoesVisuais';
 import { resolverAtalhoVisual } from './lib/atalhosVisuais';
 import ConfigurarAtalhosVisuais from './lib/ConfigurarAtalhosVisuais';
 import { listarMiniaturas3D } from './lib/bibliotecaMiniaturas3D';
@@ -87,7 +87,7 @@ import { zoomDaMesa2DNoCursor } from './lib/zoomMesa2D';
 import { dimensoesPalco2D } from './lib/dimensoesPalco2D';
 import {
   TOKEN_ORIGINAL,
-  skinDoAtalho,
+  SLOTS_SKIN,
   type AtalhosSkin2D,
   chaveImagemSkin,
   limparSkinNoToken,
@@ -2444,7 +2444,7 @@ function App() {
       return;
     }
     const slot=pedido.comando;
-    if(slot!=='0'&&slot!=='1'&&slot!=='2')return;
+    if(!slotAcaoVisualValido(slot))return;
     const plano=planejarAcaoComForma(unidade,token,modelo,slot,listarMiniaturas3D());
     if(!plano || !persistirFormaDaAcao(cena.id,cenario,plano))return;
     setCampanha(c=>{
@@ -8415,10 +8415,11 @@ function App() {
                       </div>
                       {cenaAtual.tokens[selecionado.id] && (
                         <div className="token-skins-selecao">
-                          <p className="aviso-pequeno">Ações visuais · Mesa 2D</p>
-                          {(['1','2'] as const).map(tecla=>(
-                            <label key={tecla}>Ação visual {tecla}
-                              <select className="campo" value={skinDoAtalho(selecionado,cenaAtual.tokens[selecionado.id],tecla) ?? ''}
+                          <p className="aviso-pequeno">Atalhos de skins · 2D e 3D</p>
+                          <details><summary>Configurar 12 skins + padrão</summary>
+                          {SLOTS_SKIN.map(tecla=>(
+                            <label key={tecla}>{tecla==='0'?'Skin padrão / original':'Skin '+tecla}
+                              <select className="campo" value={cenaAtual.tokens[selecionado.id]?.atalhosSkin?.[tecla] ?? ''}
                                 onChange={e=>{
                                   const valor=e.target.value;
                                   alterarToken(selecionado.id,p=>{
@@ -8428,13 +8429,15 @@ function App() {
                                     return {...p,atalhosSkin};
                                   });
                                 }}>
-                                <option value="">Sem ação</option>
-                                <option value={TOKEN_ORIGINAL}>Original</option>
-                                {skinsValidas(selecionado).map(skin=><option key={skin.id} value={skin.id}>{skin.nome}</option>)}
+                                <option value="">{tecla==='0'?'Seguir padrão 2D':'Sem ação'}</option>
+                                <option value={TOKEN_ORIGINAL}>2D · Original</option>
+                                {skinsValidas(selecionado).map(skin=><option key={skin.id} value={skin.id}>2D · {skin.nome}</option>)}
+                                {[...new Set([dadosSelecionados?.modelo3DId,...(dadosSelecionados?.skins3DIds??[])].filter((id):id is string=>Boolean(id)))].map(id=><option key={id} value={'3d:'+id}>3D · {listarMiniaturas3D().find(m=>m.id===id)?.nome??id}</option>)}
                               </select>
                             </label>
                           ))}
-                          <p className="aviso-pequeno">Selecione o token e use os atalhos definidos em Apoio › Atalhos. As ações correspondentes do GLB são sincronizadas sem relação com o combate.</p>
+                          </details>
+                          <p className="aviso-pequeno">Configure as teclas em Apoio › Atalhos › Skins. Vínculos 2D/3D acompanham a troca; emotes são independentes.</p>
                         </div>
                       )}
                       <div className="token-skins-galeria" aria-label="Skins disponíveis">

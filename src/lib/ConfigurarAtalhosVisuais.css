@@ -11,3 +11,7 @@
 .pm-atalhos-visuais footer{margin-top:16px}
 .pm-atalhos-visuais footer button:last-child{background:#b99b72;color:#211d19;font-weight:700}
 .pm-atalhos-visuais [role=status]{color:#e8b4a4}
+
+.pm-atalhos-abas{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.pm-atalhos-abas button[aria-pressed=true]{color:#efd6b3;border-color:#b99b72;background:#40352d}
+.pm-atalhos-expandir{width:100%;margin:8px 0 12px}

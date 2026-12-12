@@ -12,6 +12,7 @@ import { aceitarWebSocket, recusarWebSocket } from './multiplayer-websocket.mjs'
 import { servirSite } from './multiplayer-static.mjs';
 
 const PREFIXO = '/api/multiplayer';
+const slotVisualValido = v => typeof v==='string' && /^(?:[012]|[se](?:[0-9]|1[0-2]))$/.test(v);
 // Publicação estática: aceitar apenas a origem Vercel explicitamente autorizada no PC do mestre.
 const origensPermitidas=()=>new Set((process.env.PORTAL_ORIGENS_VERCEL||'').split(',').map(x=>x.trim()).filter(Boolean));
 const origemSegura=(origem,host)=>{
@@ -203,8 +204,8 @@ function normalizarMesa(entrada,midias=new Map(),modelos3D=new Map()){
       ocultarNome:token.ocultarNome===true,
       modoNome3D:['sempre','hover'].includes(token.modoNome3D)?token.modoNome3D:'oculto',fundo,enquadramento,
       idlePausado:token.idlePausado===true,idleVelocidade,
-      acoesVisuais:token.tipo==='jogador'&&Array.isArray(token.acoesVisuais)?['0','1','2'].filter(k=>token.acoesVisuais.includes(k)):[],
-      ...(['0','1','2'].includes(token.acaoVisualAtiva)?{acaoVisualAtiva:token.acaoVisualAtiva}:{}),
+      acoesVisuais:token.tipo==='jogador'&&Array.isArray(token.acoesVisuais)?[...new Set(token.acoesVisuais.filter(slotVisualValido))].slice(0,29):[],
+      ...(slotVisualValido(token.acaoVisualAtiva)?{acaoVisualAtiva:token.acaoVisualAtiva}:{}),
       rotacaoModeloPermitida:token.tipo==='jogador'&&token.rotacaoModeloPermitida===true&&token.travado!==true,
       ...(imagemToken?{imagem:imagemToken}:{}),...(animacao?{animacao}:{})}];
   });
@@ -1753,7 +1754,7 @@ export function criarAplicacaoMultiplayer({diretorioPersistencia=null,diretorioP
         const visivel=mesaParaPessoa(sala,pessoa);
         const token=visivel?.tokens.find(t=>t.id===personagemId&&t.tipo==='jogador');
         const comando=corpo.comando;
-        if(!token||!['0','1','2','girar-direita','girar-esquerda'].includes(comando)){
+        if(!token||!(slotVisualValido(comando)||['girar-direita','girar-esquerda'].includes(comando))){
           erro(res,403,'Ação visual indisponível.');return;
         }
         const girar=comando==='girar-direita'||comando==='girar-esquerda';

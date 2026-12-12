@@ -5,7 +5,7 @@ import type { EfeitoCombate } from '../hexatombe/efeitosCombate';
  * O mesmo registro de campanha é utilizado pelos dois modos. */
 import type { BarreiraMapa } from './lighting';
 import { normalizarClima, type ConfigClima } from '../lib/weather';
-import { vinculosSkinsValidos, type TokenSkin, type AtalhosSkin2D } from './tokenSkins';
+import { vinculosSkinsValidos, SLOTS_SKIN, type TokenSkin, type AtalhosSkin2D } from './tokenSkins';
 import { normalizarAcaoVisual, type EstadoAcaoVisual } from './acoesVisuais';
 import { dimensoesToken3D } from './dimensoesToken3D';
 import { normalizarAjusteRetrato, type AjusteRetrato } from './retratoAjuste';
@@ -217,7 +217,7 @@ export function normalizarEstadoCompartilhado(raw: unknown): EstadoMesa {
           ocultarNome: Boolean(t.ocultarNome),
           espelhadoX: Boolean(t.espelhadoX),
           skinId: typeof t.skinId === 'string' ? t.skinId : undefined,
-          atalhosSkin: Object.fromEntries(['1','2'].filter(k=>typeof obj(t.atalhosSkin)[k]==='string').map(k=>[k,obj(t.atalhosSkin)[k]])) as AtalhosSkin2D,
+          atalhosSkin: Object.fromEntries(SLOTS_SKIN.filter(k=>typeof obj(t.atalhosSkin)[k]==='string').map(k=>[k,obj(t.atalhosSkin)[k]])) as AtalhosSkin2D,
           acaoVisual: normalizarAcaoVisual(t.acaoVisual),
           visao: entre(numero(t.visao, 18), 2, 50),
           emiteLuz: Boolean(t.emiteLuz),

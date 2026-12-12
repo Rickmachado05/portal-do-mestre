@@ -1,3 +1,4 @@
+import type { SlotAcaoVisual } from '../lib/acoesVisuais';
 import { criarGerenciadorEventosCompartilhados } from './eventosCompartilhados.mjs';
 import { criarConexaoWebSocket, usarWebSocketNoHost } from './websocketEventos.mjs';
 import { origemServidorMultiplayer, raizServidorMultiplayer } from './configuracaoServidor.mjs';
@@ -36,7 +37,7 @@ export type CredencialSala = {
   apelido?: string;
 };
 /** Apenas propriedades VISUAIS publicadas: nunca enviar dados privados da ficha ou da campanha. */
-export type PedidoVisualConvidado = { tipo: 'pedido-visual'; cenaId: string; personagemId: string; comando: '0'|'1'|'2'|'girar-direita'|'girar-esquerda' };
+export type PedidoVisualConvidado = { tipo: 'pedido-visual'; cenaId: string; personagemId: string; comando: SlotAcaoVisual|'girar-direita'|'girar-esquerda' };
 export type TokenPublico = {
   id: string;
   nome: string;
@@ -59,8 +60,8 @@ export type TokenPublico = {
   enquadramento?: import('../lib/enquadramentoToken').EnquadramentoImagem;
   idlePausado?: boolean;
   idleVelocidade?: number;
-  acoesVisuais?: Array<'0'|'1'|'2'>;
-  acaoVisualAtiva?: '0'|'1'|'2';
+  acoesVisuais?: SlotAcaoVisual[];
+  acaoVisualAtiva?: SlotAcaoVisual;
   rotacaoModeloPermitida?: boolean;
 };
 /** Retratos da equipe: não transportam coordenadas ou dados privados. */

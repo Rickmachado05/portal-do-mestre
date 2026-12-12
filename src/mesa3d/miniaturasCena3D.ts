@@ -26,22 +26,24 @@ export type InstanciaMiniatura3D = {
   animacaoPausada?: boolean;
   animacaoRevisao?: number;
   /** Atalhos manuais experimentais; somente instâncias configuradas respondem. */
-  atalhosAnimacao?: Partial<Record<'1'|'2', 'automatico'|'desligado'|number>>;
+  atalhosAnimacao?: Partial<Record<SlotEmote, 'automatico'|'desligado'|number>>;
   animacoesPorModelo?: Record<string, ConfigAnimacaoForma3D>;
 };
+export const SLOTS_EMOTE = ["1","2","3","4","5","6","7","8","9","10","11","12"] as const;
+export type SlotEmote = typeof SLOTS_EMOTE[number];
 type ConfigAnimacaoForma3D = Pick<InstanciaMiniatura3D,'animacaoModo'|'animacaoIndice'|'animacaoVelocidade'|'atalhosAnimacao'>;
 export function normalizarAtalhosAnimacao3D(raw: unknown): InstanciaMiniatura3D['atalhosAnimacao'] {
   if (!raw || typeof raw !== 'object') return undefined;
   const fonte = raw as Record<string, unknown>;
   const atalhos: NonNullable<InstanciaMiniatura3D['atalhosAnimacao']> = {};
-  for (const tecla of ['1','2'] as const) {
+  for (const tecla of SLOTS_EMOTE) {
     const valor = fonte[tecla];
     if (valor === 'automatico' || valor === 'desligado') atalhos[tecla] = valor;
     else if (typeof valor === 'number' && Number.isInteger(valor) && valor >= 0 && valor < 128) atalhos[tecla] = valor;
   }
   return Object.keys(atalhos).length ? atalhos : undefined;
 }
-export function acionarAtalhoAnimacao3D(m: InstanciaMiniatura3D, tecla: '1'|'2', totalClipes: number): InstanciaMiniatura3D | undefined {
+export function acionarAtalhoAnimacao3D(m: InstanciaMiniatura3D, tecla: SlotEmote, totalClipes: number): InstanciaMiniatura3D | undefined {
   const valor = m.atalhosAnimacao?.[tecla];
   if (valor === undefined || (typeof valor === 'number' && valor >= totalClipes)) return undefined;
   return {...m, animacaoModo: typeof valor === 'number' ? 'clip' : valor,
