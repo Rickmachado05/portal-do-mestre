@@ -190,6 +190,7 @@ import {
   desagruparMiniaturasCena3D,
   definirVisibilidadeMiniaturas3D,
   controlarAnimacoesMiniaturas3D,
+  acionarAtalhoAnimacao3D,
   type ComandoAnimacaoMiniatura3D,
   vincularModeloAoPersonagem3D,
   desvincularMiniatura3D,
@@ -1417,6 +1418,22 @@ export default function Mesa3DPrototipo() {
     const vinculada = token ? lista.find(m => m.personagemId === token && !m.oculto) : undefined;
     const idsExplicitos = idsAcaoMiniaturas.filter(id => lista.some(m => m.id === id));
     const idsRotacao = vinculada ? [vinculada.id] : idsExplicitos;
+    // Ações visuais manuais: um personagem configurado por vez, sem combate/iniciativa.
+    if (!ev.shiftKey && (ev.code === 'Digit1' || ev.code === 'Digit2' || ev.code === 'Numpad1' || ev.code === 'Numpad2')) {
+      const alvo = vinculada ?? (!token && !modoLoteMiniaturas && idsExplicitos.length === 1 ? lista.find(m=>m.id===idsExplicitos[0]) : undefined);
+      const tecla = ev.code.endsWith('1') ? '1' : '2';
+      if (alvo?.atalhosAnimacao?.[tecla] !== undefined) {
+        ev.preventDefault();
+        if (!ev.repeat) {
+          const atual = cenarioRef.current;
+          const total = bibliotecaMiniaturas.find(b=>b.id===alvo.modeloId)?.animacoes ?? 0;
+          const nova = acionarAtalhoAnimacao3D(alvo,tecla,total);
+          if (nova && mudarCenario({...atual,miniaturas:(atual.miniaturas ?? []).map(m=>m.id===alvo.id?nova:m)}))
+            setAvisoMiniatura(`Ação visual ${tecla} acionada: ${alvo.nome}.`);
+        }
+        return true;
+      }
+    }
     if (ev.code === 'KeyR' && idsRotacao.length) {
       ev.preventDefault();
       if (!ev.repeat) acaoMiniaturas('girar', ev.shiftKey ? -15 : 15, idsRotacao);
@@ -9162,6 +9179,25 @@ export default function Mesa3DPrototipo() {
                                 <button type="button" onClick={()=>controlarAnimacaoNaCena('reiniciar',[miniaturaSelecionada.id])}>↺ Reiniciar</button>
                               </div>
                             )}
+                            <section className="m3d-mini-editor-bloco" aria-label="Atalhos de animação experimentais">
+                              <span className="m3d-mini-editor-titulo">ATALHOS MANUAIS · TESTE</span>
+                              {(['1','2'] as const).map(tecla=><label key={tecla}>Tecla {tecla}
+                                <select value={miniaturaSelecionada.atalhosAnimacao?.[tecla] === undefined ? '' : String(miniaturaSelecionada.atalhosAnimacao[tecla])}
+                                  onChange={e=>{
+                                    const valor = e.target.value;
+                                    const atalhos = {...miniaturaSelecionada.atalhosAnimacao};
+                                    if (!valor) delete atalhos[tecla];
+                                    else atalhos[tecla] = valor === 'automatico' || valor === 'desligado' ? valor : Number(valor);
+                                    alterarMiniatura(miniaturaSelecionada.id,{atalhosAnimacao:atalhos});
+                                  }}>
+                                  <option value="">Sem ação</option>
+                                  <option value="automatico">Idle automático</option>
+                                  <option value="desligado">Pose original (estática)</option>
+                                  {nomesAnimacoesSelecionadas.map((nome,i)=><option key={i} value={i}>{nome}</option>)}
+                                </select>
+                              </label>)}
+                              <small className="m3d-mini-visibilidade-ajuda">Selecione o personagem no mapa e pressione 1 ou 2. Sem automação de combate. Teste local do mestre.</small>
+                            </section>
                             <p className="m3d-mini-muted">
                               {nomesAnimacoesSelecionadas.length
                                 ? `${nomesAnimacoesSelecionadas.length} clipe(s) encontrados no GLB.`
