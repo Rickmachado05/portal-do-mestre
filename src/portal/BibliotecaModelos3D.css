@@ -592,3 +592,11 @@
 .gm-modelos-grade .gm-modelos-item b {position:absolute;right:9px;top:8px;}
 .gm-modelos-grade .gm-modelos-vazio {grid-column:1/-1;}
 @media(max-width:400px){.gm-modelos-lista.gm-modelos-grade {grid-template-columns:minmax(0,1fr);}}
+
+/* Controles locais da prévia 3D: mesma linguagem visual da biblioteca. */
+.gm-modelos-preview-controles {display:grid;gap:6px;min-width:0;}
+.gm-modelos-preview-controles .gm-modelos-multiselect {margin-top:0;}
+.gm-modelos-preview-controles .gm-modelos-pastas {margin:0;}
+.gm-modelos-preview-controles strong {font-size:12px;color:#e8d3b1;}
+.gm-modelos-preview-controles input[type=range] {width:100%;accent-color:#d0a971;padding:0;}
+.gm-modelos-preview-controles .gm-modelos-pastas select {min-width:0;max-width:100%;}
