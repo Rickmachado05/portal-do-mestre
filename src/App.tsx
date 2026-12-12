@@ -8971,16 +8971,19 @@ function App() {
         icone="☁"
         classe="janela-clima"
       >
-        <p className="aviso-pequeno">
-          Efeitos visuais inspirados no Weather do Owlbear Rodeo, criados diretamente no portal. Não
-          alteram HP, movimento, visão ou regras do RPG.
-        </p>
-        {MODO_3D && (
+        <details className="pm-ambiente-ajuda">
+          <summary>Sobre o clima da cena</summary>
           <p className="aviso-pequeno">
-            As condições climáticas são compartilhadas pelas Mesas 2D e 3D. Para mudar o céu entre
-            dia, entardecer e noite, abra <strong>Iluminação</strong>.
+            Efeitos visuais inspirados no Weather do Owlbear Rodeo, criados diretamente no portal. Não
+            alteram HP, movimento, visão ou regras do RPG.
           </p>
-        )}
+          {MODO_3D && (
+            <p className="aviso-pequeno">
+              As condições climáticas são compartilhadas pelas Mesas 2D e 3D. Para mudar o céu entre
+              dia, entardecer e noite, abra <strong>Iluminação</strong>.
+            </p>
+          )}
+        </details>
         <label className="rotulo-campo" htmlFor="clima-tipo">
           Condição climática
         </label>
@@ -9220,6 +9223,8 @@ function App() {
           <button onClick={() => usarFerramenta('parede')}>▥ Desenhar parede</button>
           <button onClick={() => usarFerramenta('porta')}>🚪 Porta</button>
         </div>
+        <details className="pm-ambiente-listagem">
+          <summary>Gerenciar obstáculos ({barreiras.length})</summary>
         <div className="lista-obstaculos">
           {barreiras.length ? (
             barreiras.map((b, i) => (
@@ -9334,10 +9339,13 @@ function App() {
             </p>
           )}
         </div>
+        </details>
         <div className="janela-linha-acoes titulo-exploracao">
           <strong>Fontes de luz ({fontesLuz.length})</strong>
           <button onClick={() => usarFerramenta('luz')}>☼ Adicionar no mapa</button>
         </div>
+        <details className="pm-ambiente-listagem">
+          <summary>Gerenciar fontes de luz ({fontesLuz.length})</summary>
         <div className="lista-obstaculos hx-fontes-luz-lista">
           {fontesLuz.length ? (
             fontesLuz.map((f, i) => (
@@ -9389,6 +9397,7 @@ function App() {
             <p className="aviso-pequeno">Nenhuma fonte de luz na cena.</p>
           )}
         </div>
+        </details>
         <div className="acoes-cena">
           <button
             onClick={() => {

@@ -351,3 +351,50 @@ body:has(.pm-bib-documento.pm-bib-expandido) .hd-dados-central{display:none!impo
   .janela-iniciativa .iniciativa-elenco-disponivel{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
 }
 .janela-iniciativa.pm-janela-expandida > .pm-conteudo-rolavel > :is(.pm-iniciativa-topo,.pm-iniciativa-orientacao,.lista-iniciativa,.pm-iniciativa-adicionar,.pm-iniciativa-leitura){width:100%;max-width:1000px;box-sizing:border-box;margin-inline:auto}
+
+/* Ambiente: listas recolhíveis e controles fluidos; nenhuma alteração de efeitos. */
+:is(.janela-clima,.janela-iluminacao,.janela-musica){container-type:inline-size}
+:is(.janela-clima,.janela-iluminacao) :is(.pm-ambiente-ajuda,.pm-ambiente-listagem){
+  min-width:0;margin:6px 0;padding:7px 9px;border:1px solid #695841;border-radius:6px;background:#25232a
+}
+:is(.janela-clima,.janela-iluminacao) :is(.pm-ambiente-ajuda,.pm-ambiente-listagem)>summary{
+  cursor:pointer;color:#e6c99c;font-size:11px;font-weight:650;line-height:1.5
+}
+.janela-iluminacao .lista-obstaculos{max-height:none;overflow:visible;padding:5px 0}
+.janela-iluminacao .linha-obstaculo{min-width:0;flex-wrap:wrap}
+.janela-iluminacao .linha-obstaculo>span{flex:1 1 105px;overflow-wrap:anywhere}
+.janela-iluminacao .linha-obstaculo select{min-width:0;max-width:100%;flex:1 1 85px}
+.janela-iluminacao .linha-obstaculo button{min-height:30px;white-space:normal}
+.janela-iluminacao .hx-fonte-luz-acoes button{min-height:30px;white-space:normal}
+.janela-iluminacao .janela-linha-acoes,.janela-iluminacao .acoes-cena,.janela-clima .acoes-cena{flex-wrap:wrap;gap:5px}
+:is(.janela-clima,.janela-iluminacao) input[type=range]{min-height:26px;min-width:0;max-width:100%}
+.janela-clima .clima-ajustes{padding:8px;gap:8px}
+.janela-clima .clima-ajustes label{min-width:0}
+.janela-clima .pm-jogo-clima-alternar{width:100%;min-height:36px;white-space:normal}
+.janela-musica .player-musica{gap:8px;min-width:0}
+.janela-musica .musica-status strong{white-space:normal;overflow-wrap:anywhere}
+.janela-musica .musica-controles{gap:5px}
+.janela-musica .musica-volume{flex:1 1 100%;min-width:0}
+.janela-musica .musica-volume input,.janela-musica .musica-progresso input,.janela-musica .pm-musica-vol input{min-height:26px;min-width:0}
+.janela-musica .musica-playlists{margin:2px 0;padding:8px;gap:6px;min-width:0}
+.janela-musica .musica-playlist-botoes>button{min-height:30px;flex:1 1 auto;white-space:normal}
+.janela-musica .musica-lista{max-height:none;overflow:visible}
+.janela-musica .musica-faixa{flex-wrap:wrap}
+.janela-musica .musica-faixa-selecionar{flex:1 1 110px}
+.janela-musica .musica-faixa-selecionar>strong{white-space:normal;overflow-wrap:anywhere}
+.janela-musica .musica-edicao-faixa{flex:1 1 100%;padding:5px}
+.janela-musica .musica-biblioteca-topo{flex-wrap:wrap}
+.janela-musica .pm-musica-busca{display:grid;gap:4px;color:#d4bd9a;font-size:11px;min-width:0}
+.janela-musica .pm-musica-busca input{box-sizing:border-box;width:100%;min-width:0;min-height:34px;padding:7px 9px;border:1px solid #7b6a52;border-radius:5px;background:#10151d;color:#f2ddbe;font:12px system-ui,sans-serif}
+.janela-musica .pm-musica-convidado{gap:8px}
+.janela-musica .pm-musica-vol{grid-template-columns:minmax(0,1fr) auto;gap:5px}
+.janela-musica .pm-musica-vol>span{grid-column:1/-1}
+.janela-musica .pm-musica-vol>input{min-width:0}
+.janela-musica .pm-musica-mut,.janela-musica .pm-musica-ativar{min-height:35px}
+:is(.janela-clima,.janela-iluminacao,.janela-musica) :is(button,input,select,summary):focus-visible{outline:2px solid #d4ae7c;outline-offset:1px}
+:is(.janela-clima,.janela-iluminacao,.janela-musica).pm-janela-expandida>.pm-conteudo-rolavel>*{max-width:1050px;width:100%;box-sizing:border-box;margin-inline:auto}
+@container(max-width:340px){
+  .janela-iluminacao .presets-iluminacao button{padding:6px 4px;white-space:normal;overflow-wrap:anywhere}
+  .janela-musica .musica-faixa-selecionar>small{display:none}
+  .janela-musica .musica-selo{width:32px;height:32px;font-size:20px}
+}

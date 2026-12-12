@@ -176,6 +176,7 @@ export default function MusicaMesa({
   const [embaralhar, setEmbaralhar] = useState(false);
   const [link, setLink] = useState('');
   const [tituloLink, setTituloLink] = useState('');
+  const [buscaFaixa,setBuscaFaixa]=useState('');
   const [aviso, setAviso] = useState('');
   const inputArquivo = useRef<HTMLInputElement>(null);
 
@@ -700,7 +701,11 @@ export default function MusicaMesa({
           void importar(e);
         }}
       />
+      <label className="pm-musica-busca">Buscar música na playlist
+        <input type="search" value={buscaFaixa} placeholder="Nome da música…" onChange={e=>setBuscaFaixa(e.target.value)}/>
+      </label>
       <div className="musica-lista">
+        {faixasDaCena.length>0 && !faixasDaCena.some(f=>f.titulo.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').includes(buscaFaixa.trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR'))) && <p className="musica-vazia">Nenhuma música corresponde à busca.</p>}
         {!faixasDaCena.length && (
           <p className="musica-vazia">
             {!faixas.length
@@ -708,7 +713,7 @@ export default function MusicaMesa({
               : 'Esta playlist ainda não tem músicas. Use Organizar músicas acima para escolher as faixas.'}
           </p>
         )}
-        {faixasDaCena.map((faixa, indice) => (
+        {faixasDaCena.map((faixa, indice) => !faixa.titulo.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').includes(buscaFaixa.trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR')) ? null : (
           <div className={`musica-faixa ${atualId === faixa.id ? 'atual' : ''}`} key={faixa.id}>
             <button
               type="button"
