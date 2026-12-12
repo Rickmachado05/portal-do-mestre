@@ -8534,7 +8534,8 @@ export default function Mesa3DPrototipo() {
                                 ♙ Vincular ou substituir miniatura do personagem
                               </button>
                             </details>
-                            <details className="m3d-mini-details m3d-mini-opcoes-modelo">
+                            <details className="m3d-mini-details m3d-mini-opcoes-modelo"
+                              onToggle={e => { if (!e.currentTarget.open) setPreviaModeloMesa(''); }}>
                               <summary>Mais opções do modelo</summary>
                               <button type="button" className="m3d-button-subtle"
                                 onClick={() => setPreviaModeloMesa(previaModeloMesa === modeloMiniaturaId ? '' : modeloMiniaturaId)}>
