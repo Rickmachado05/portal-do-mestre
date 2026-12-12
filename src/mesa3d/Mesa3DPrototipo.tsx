@@ -185,6 +185,9 @@ import {
   criarInstanciaMiniatura3D,
   editarMiniaturasEmLote3D,
   duplicarMiniaturasCena3D,
+  idsGrupoMiniatura3D,
+  agruparMiniaturasCena3D,
+  desagruparMiniaturasCena3D,
   vincularModeloAoPersonagem3D,
   desvincularMiniatura3D,
   type InstanciaMiniatura3D,
@@ -427,6 +430,7 @@ export default function Mesa3DPrototipo() {
   const [modoLoteMiniaturas, setModoLoteMiniaturas] = useState(false);
   const atalhoMiniaturasRef = useRef<(ev: KeyboardEvent) => boolean>(() => false);
   const [idsLoteMiniaturas, setIdsLoteMiniaturas] = useState<string[]>([]);
+  const [nomeGrupoMiniaturas, setNomeGrupoMiniaturas] = useState('');
   const [edicaoLoteMiniaturas, setEdicaoLoteMiniaturas] = useState({dx:'0',dz:'0',deltaAltura:'0',fatorEscala:'1',graus:'0'});
   const encerrarLoteMiniaturas = () => { setModoLoteMiniaturas(false); setIdsLoteMiniaturas([]); };
 
@@ -1290,7 +1294,7 @@ export default function Mesa3DPrototipo() {
   const miniaturaSelecionada = miniaturasCena.find((m) => m.id === miniaturaSelecionadaId);
   const miniaturasFiltradasCena = miniaturasCena.filter(m => {
     const nomePersonagem = estado.unidades.find(u => u.id === m.personagemId)?.nome ?? '';
-    return `${m.nome} ${nomePersonagem}`.toLocaleLowerCase('pt-BR').includes(buscaMiniaturasCena.trim().toLocaleLowerCase('pt-BR'));
+    return `${m.nome} ${nomePersonagem} ${m.grupoNome || ''}`.toLocaleLowerCase('pt-BR').includes(buscaMiniaturasCena.trim().toLocaleLowerCase('pt-BR'));
   });
   const selecionadasLoteMiniaturas = miniaturasCena.filter(m => idsLoteMiniaturas.includes(m.id));
   const idsValidosLoteMiniaturas = selecionadasLoteMiniaturas.map(m => m.id);
@@ -1323,7 +1327,23 @@ export default function Mesa3DPrototipo() {
       } else setAvisoMiniatura('Não foi possível salvar a edição coletiva.');
     } catch(e) { setAvisoMiniatura(e instanceof Error ? e.message : 'Falha na edição coletiva.'); }
   };
-  const idsAcaoMiniaturas = modoLoteMiniaturas ? idsValidosLoteMiniaturas : miniaturaSelecionada ? [miniaturaSelecionada.id] : [];
+  const idsAcaoMiniaturas = modoLoteMiniaturas ? idsValidosLoteMiniaturas : miniaturaSelecionada ? idsGrupoMiniatura3D(miniaturasCena,miniaturaSelecionada.id) : [];
+  const grupoSelecionado = miniaturaSelecionada?.grupoId;
+  const acaoGrupoMiniaturas = (acao: 'agrupar' | 'desagrupar' | 'bloquear' | 'desbloquear') => {
+    if (!modoMestreRef.current || visaoIndividualRef.current || modoEdicaoRef.current || cinematicaRef.current) return;
+    const atual = cenarioRef.current, lista = atual.miniaturas ?? [];
+    const ids = [...new Set(idsAcaoMiniaturas.flatMap(id => idsGrupoMiniatura3D(lista,id)))];
+    if (!ids.length) return;
+    try {
+      const miniaturas = acao === 'agrupar' ? agruparMiniaturasCena3D(lista,ids,nomeGrupoMiniaturas)
+        : acao === 'desagrupar' ? desagruparMiniaturasCena3D(lista,ids)
+        : lista.map(m => ids.includes(m.id) ? {...m,travado:acao === 'bloquear'} : m);
+      if (mudarCenario({...atual,miniaturas})) {
+        setAvisoMiniatura(acao === 'agrupar' ? 'Grupo criado.' : acao === 'desagrupar' ? 'Grupo desfeito.' : acao === 'bloquear' ? 'Transformações bloqueadas.' : 'Transformações desbloqueadas.');
+        if (acao === 'agrupar') setNomeGrupoMiniaturas('');
+      }
+    } catch(e) {setAvisoMiniatura(e instanceof Error ? e.message : 'Não foi possível editar o grupo.');}
+  };
   const acaoMiniaturas = (acao: 'duplicar' | 'remover' | 'girar', graus = 0, ids: readonly string[] = idsAcaoMiniaturas) => {
     if (!modoMestreRef.current || visaoIndividualRef.current || modoEdicaoRef.current || cinematicaRef.current || ferramentaFogRef.current) return;
     const atual = cenarioRef.current;
@@ -1332,6 +1352,7 @@ export default function Mesa3DPrototipo() {
     if (!escolhidas.length) return;
     try {
       if (acao === 'remover') {
+        if (escolhidas.some(m => m.travado)) throw Error('Desbloqueie as miniaturas antes de remover.');
         if (!window.confirm(`Remover ${escolhidas.length === 1 ? escolhidas[0].nome : escolhidas.length + ' miniaturas'} desta cena? Os arquivos, fichas e tokens permanecem salvos.`)) return;
         const ids = new Set(escolhidas.map(m => m.id));
         if (mudarCenario({...atual,miniaturas:lista.filter(m => !ids.has(m.id))})) {
@@ -1487,6 +1508,14 @@ export default function Mesa3DPrototipo() {
   const alterarMiniatura = (id: string, alteracao: Partial<InstanciaMiniatura3D>) => {
     const anterior = (cenarioRef.current.miniaturas ?? []).find((m) => m.id === id);
     if (!anterior) return;
+    if (anterior.travado && ['x','z','altura','escala','rotacao','personagemId'].some(k => Object.prototype.hasOwnProperty.call(alteracao,k))) {
+      setAvisoMiniatura('Desbloqueie o modelo antes de editar sua transformação ou vínculo.');
+      return;
+    }
+    if (anterior.grupoId && alteracao.personagemId) {
+      setAvisoMiniatura('Desagrupe o objeto antes de vinculá-lo a um personagem.');
+      return;
+    }
     // O modelo fica vinculado ao token, sem posição ou ficha duplicada.
     // Se for solto do personagem, manter a última posição no chão.
     const anteriorToken = anterior.personagemId
@@ -2743,7 +2772,7 @@ export default function Mesa3DPrototipo() {
     const sala = salaRef.current;
     if (!sala) return;
     if (modoLoteMiniaturas && modoMestre && !visaoIndividualId) sala.selecionarMiniatura(idsValidosLoteMiniaturas);
-    else if (miniaturaSelecionadaId) sala.selecionarMiniatura(miniaturaSelecionadaId);
+    else if (miniaturaSelecionadaId) sala.selecionarMiniatura(idsGrupoMiniatura3D(cenario.miniaturas ?? [],miniaturaSelecionadaId));
     else sala.selecionarToken(tokenSelecionadoId);
   }, [modoLoteMiniaturas, idsLoteMiniaturas, miniaturaSelecionadaId, tokenSelecionadoId, cenario, salaPronta, modoMestre, visaoIndividualId]);
   const mostrarTracosBarreiras3D =
@@ -3715,7 +3744,8 @@ export default function Mesa3DPrototipo() {
       areaSelecionada: string | null = null;
     let miniaturaArrastada: string | null = null,
       previewMiniatura: { x: number; z: number } | null = null,
-      deslocamentoMiniatura = { x: 0, z: 0 };
+      deslocamentoMiniatura = { x: 0, z: 0 },
+      membrosArrastoMiniatura: InstanciaMiniatura3D[] = [];
     let tokenArrastado: string | null = null;
     let previewToken: { x: number; z: number } | null = null;
     let tokenSobCliqueDireito: string | null = null;
@@ -4128,6 +4158,7 @@ export default function Mesa3DPrototipo() {
       arrastou = false;
       miniaturaArrastada = null;
       previewMiniatura = null;
+      membrosArrastoMiniatura = [];
       itemArrastado = null;
       preview = null;
       areaSelecionada = null;
@@ -4208,6 +4239,9 @@ export default function Mesa3DPrototipo() {
           encerrarLoteMiniaturas();
           setMiniaturaSelecionadaId(modeloNoChao);
           miniaturaArrastada = modeloNoChao;
+          const lista = cenarioRef.current.miniaturas ?? [];
+          const ids = idsGrupoMiniatura3D(lista,modeloNoChao);
+          membrosArrastoMiniatura = lista.filter(m => ids.includes(m.id));
           const mouse = coordenadasMouse(ev),
             modelo = cenarioRef.current.miniaturas?.find((m) => m.id === modeloNoChao);
           if (mouse && modelo)
@@ -4370,9 +4404,12 @@ export default function Mesa3DPrototipo() {
           x: ponto.x + deslocamentoMiniatura.x,
           z: ponto.z + deslocamentoMiniatura.z,
         };
-        if (!dentroTerreno(destino)) return;
+        const origem = membrosArrastoMiniatura.find(m => m.id === miniaturaArrastada);
+        if (!origem || membrosArrastoMiniatura.some(m => m.travado)) return;
+        const dx = destino.x-origem.x, dz = destino.z-origem.z;
+        if (membrosArrastoMiniatura.some(m => !dentroTerreno({x:m.x+dx,z:m.z+dz}))) return;
         previewMiniatura = destino;
-        sala.visualizarMiniatura(miniaturaArrastada, destino.x, destino.z);
+        for (const m of membrosArrastoMiniatura) sala.visualizarMiniatura(m.id,m.x+dx,m.z+dz);
         return;
       }
       if (anotacaoArrastada && botaoMouse === 0) {
@@ -4588,8 +4625,16 @@ export default function Mesa3DPrototipo() {
       }
       if (miniaturaArrastada) {
         const item = (cenarioRef.current.miniaturas ?? []).find((m) => m.id === miniaturaArrastada);
-        if (item && previewMiniatura && arrastou) alterarMiniatura(item.id, previewMiniatura);
-        else if (item) sala.visualizarMiniatura(item.id, item.x, item.z);
+        for (const m of membrosArrastoMiniatura) sala.visualizarMiniatura(m.id,m.x,m.z);
+        if (item && previewMiniatura && arrastou && ev.type === 'pointerup') {
+          const atual = cenarioRef.current, d = dimensoesTerreno3D(atual);
+          try {
+            const resultado = editarMiniaturasEmLote3D(atual.miniaturas ?? [],membrosArrastoMiniatura.map(m=>m.id),
+              {dx:previewMiniatura.x-item.x,dz:previewMiniatura.z-item.z,deltaAltura:0,fatorEscala:1,graus:0},d.largura/2,d.profundidade/2);
+            if (resultado.alteradas) gravarCanvas({...atual,miniaturas:resultado.miniaturas});
+          } catch(e) {setAvisoMiniatura(e instanceof Error ? e.message : 'Falha no movimento do grupo.');}
+        }
+        membrosArrastoMiniatura = [];
         miniaturaArrastada = null;
         previewMiniatura = null;
         return;
@@ -8802,7 +8847,7 @@ export default function Mesa3DPrototipo() {
                       <input
                         type="search"
                         aria-label="Buscar miniaturas nesta cena"
-                        placeholder="Buscar miniatura ou personagem..."
+                        placeholder="Buscar miniatura, personagem ou grupo..."
                         value={buscaMiniaturasCena}
                         onChange={(e) => setBuscaMiniaturasCena(e.target.value)}
                       />
@@ -8812,14 +8857,14 @@ export default function Mesa3DPrototipo() {
                           else {
                             prepararSelecaoMiniatura();
                             setModoLoteMiniaturas(true);
-                            setIdsLoteMiniaturas(miniaturaSelecionadaId ? [miniaturaSelecionadaId] : []);
+                            setIdsLoteMiniaturas(miniaturaSelecionadaId ? idsGrupoMiniatura3D(miniaturasCena,miniaturaSelecionadaId) : []);
                           }
                         }}>{modoLoteMiniaturas ? 'Sair da edição coletiva' : '☑ Editar em conjunto'}</button>
                         {modoLoteMiniaturas && <span>{idsValidosLoteMiniaturas.length} selecionada(s)</span>}
                       </div>
                       {modoLoteMiniaturas && <div className="m3d-mini-card m3d-mini-acoes-cena m3d-mini-lote">
                         <div className="m3d-mini-lote-barra">
-                          <button type="button" disabled={!miniaturasFiltradasCena.length} onClick={() => setIdsLoteMiniaturas(ids => [...new Set([...ids, ...miniaturasFiltradasCena.map(m => m.id)])])}>Selecionar visíveis na lista</button>
+                          <button type="button" disabled={!miniaturasFiltradasCena.length} onClick={() => setIdsLoteMiniaturas(ids => [...new Set([...ids, ...miniaturasFiltradasCena.flatMap(m => idsGrupoMiniatura3D(miniaturasCena,m.id))])])}>Selecionar visíveis na lista</button>
                           <button type="button" disabled={!idsValidosLoteMiniaturas.length} onClick={() => setIdsLoteMiniaturas([])}>Limpar</button>
                         </div>
                         <div className="m3d-mini-atalhos-cena" aria-label="Ações rápidas de miniaturas">
@@ -8834,6 +8879,13 @@ export default function Mesa3DPrototipo() {
                             </div>
                             <small>R / Shift + R: girar 15° · Delete: remover da cena</small>
                           </div>
+                        <div className="m3d-mini-grupo-acoes">
+                          <label>Nome do novo grupo<input value={nomeGrupoMiniaturas} maxLength={60} onChange={e=>setNomeGrupoMiniaturas(e.target.value)} placeholder="Ex.: Casa da vila" /></label>
+                          <button type="button" disabled={!nomeGrupoMiniaturas.trim() || selecionadasLoteMiniaturas.length<2 || selecionadasLoteMiniaturas.some(m=>m.grupoId||m.personagemId||m.travado)} onClick={()=>acaoGrupoMiniaturas('agrupar')}>Criar grupo</button>
+                          <button type="button" disabled={!selecionadasLoteMiniaturas.some(m=>m.grupoId)} onClick={()=>acaoGrupoMiniaturas('desagrupar')}>Desagrupar</button>
+                          <button type="button" disabled={!idsAcaoMiniaturas.length} onClick={()=>acaoGrupoMiniaturas('bloquear')}>🔒 Bloquear</button>
+                          <button type="button" disabled={!idsAcaoMiniaturas.length} onClick={()=>acaoGrupoMiniaturas('desbloquear')}>Desbloquear</button>
+                        </div>
                         <span className="m3d-mini-editor-titulo">TRANSFORMAÇÕES RELATIVAS</span>
                         <div className="m3d-mini-grid">
                           {([
@@ -8872,6 +8924,13 @@ export default function Mesa3DPrototipo() {
                             </div>
                             <small>R / Shift + R: girar 15° · Delete: remover da cena</small>
                           </div>
+                          <div className="m3d-mini-grupo-acoes">
+                            {grupoSelecionado && <small>Grupo: {miniaturaSelecionada.grupoNome} · {idsAcaoMiniaturas.length} objetos. Ações rápidas afetam o grupo.</small>}
+                            <button type="button" onClick={()=>acaoGrupoMiniaturas(idsAcaoMiniaturas.some(id=>miniaturasCena.find(m=>m.id===id)?.travado)?'desbloquear':'bloquear')}>
+                              {idsAcaoMiniaturas.some(id=>miniaturasCena.find(m=>m.id===id)?.travado)?'🔒 Desbloquear':'Bloquear'}
+                            </button>
+                            {grupoSelecionado && <button type="button" onClick={()=>acaoGrupoMiniaturas('desagrupar')}>Desagrupar</button>}
+                          </div>
                           <label className="m3d-mini-checkline">
                             <input
                               type="checkbox"
@@ -8885,7 +8944,7 @@ export default function Mesa3DPrototipo() {
                             Ocultar miniatura nesta cena
                           </label>
                           <details className="m3d-mini-details m3d-mini-editar-cena" key={miniaturaSelecionada.id}>
-                            <summary>Editar nome, vínculo e posição</summary>
+                            <summary>Editar nome, vínculo e posição{grupoSelecionado ? ' · membro' : ''}</summary>
                             <section className="m3d-mini-editor-bloco" aria-label="Identidade e vínculo">
                               <span className="m3d-mini-editor-titulo">IDENTIDADE E VÍNCULO</span>
                           <label>
@@ -9071,11 +9130,14 @@ export default function Mesa3DPrototipo() {
                             <button
                               type="button"
                               key={m.id}
-                              className={`m3d-mini-list-item ${(modoLoteMiniaturas ? idsLoteMiniaturas.includes(m.id) : miniaturaSelecionadaId === m.id) ? 'ativo' : ''}`}
-                              aria-pressed={modoLoteMiniaturas ? idsLoteMiniaturas.includes(m.id) : miniaturaSelecionadaId === m.id}
+                              className={`m3d-mini-list-item ${(idsAcaoMiniaturas.includes(m.id)) ? 'ativo' : ''}`}
+                              aria-pressed={idsAcaoMiniaturas.includes(m.id)}
                               onClick={() => {
                                 prepararSelecaoMiniatura();
-                                if (modoLoteMiniaturas) setIdsLoteMiniaturas(ids => ids.includes(m.id) ? ids.filter(id => id !== m.id) : [...ids,m.id]);
+                                if (modoLoteMiniaturas) setIdsLoteMiniaturas(ids => {
+                                  const grupo = idsGrupoMiniatura3D(miniaturasCena,m.id);
+                                  return grupo.every(id=>ids.includes(id)) ? ids.filter(id=>!grupo.includes(id)) : [...new Set([...ids,...grupo])];
+                                });
                                 else setMiniaturaSelecionadaId(m.id);
                               }}
                             >
@@ -9088,10 +9150,10 @@ export default function Mesa3DPrototipo() {
                                   {m.personagemId
                                     ? `Personagem: ${estado.unidades.find((u) => u.id === m.personagemId)?.nome ?? 'Vinculado'}`
                                     : 'Objeto independente'}
-                                  {m.oculto ? ' · Oculta' : ''}
+                                  {m.oculto ? ' · Oculta' : ''}{m.travado ? ' · 🔒' : ''}{m.grupoNome ? ' · '+m.grupoNome : ''}
                                 </small>
                               </span>
-                              {(modoLoteMiniaturas ? idsLoteMiniaturas.includes(m.id) : miniaturaSelecionadaId === m.id) && (
+                              {(idsAcaoMiniaturas.includes(m.id)) && (
                                 <span className="m3d-mini-check" aria-label="Selecionado">
                                   ✓
                                 </span>
@@ -9105,7 +9167,7 @@ export default function Mesa3DPrototipo() {
                         )}
                         {miniaturasCena.length > 0 &&
                           !miniaturasCena.some((m) =>
-                            `${m.nome} ${estado.unidades.find((u) => u.id === m.personagemId)?.nome ?? ''}`
+                            `${m.nome} ${estado.unidades.find((u) => u.id === m.personagemId)?.nome ?? ''} ${m.grupoNome || ''}`
                               .toLocaleLowerCase('pt-BR')
                               .includes(buscaMiniaturasCena.trim().toLocaleLowerCase('pt-BR')),
                           ) && (
