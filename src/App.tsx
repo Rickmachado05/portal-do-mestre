@@ -8142,11 +8142,14 @@ function App() {
                 <section aria-label="Habilidades e ações" className="hx-ficha-painel">
                   {usaRegrasImpeto &&
                     fichas.find((f) => f.id === selecionado.fichaId)?.dados.impeto && (
-                      <TestesImpeto
-                        ficha={fichas.find((f) => f.id === selecionado.fichaId)!.dados.impeto!}
-                        nome={selecionado.nome}
-                        onRolar={(expressao, rotulo) => lancarDados(expressao, rotulo)}
-                      />
+                      <details className="pm-habilidades-pericias">
+                        <summary>⚄ Testes de perícia</summary>
+                        <TestesImpeto
+                          ficha={fichas.find((f) => f.id === selecionado.fichaId)!.dados.impeto!}
+                          nome={selecionado.nome}
+                          onRolar={(expressao, rotulo) => lancarDados(expressao, rotulo)}
+                        />
+                      </details>
                     )}
                   {usaRegrasImpeto ? (
                     <AcoesDaFicha

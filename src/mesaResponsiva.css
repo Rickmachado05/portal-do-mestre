@@ -233,3 +233,36 @@ body:has(.janela-flutuante.pm-janela-expandida:not(.minimizada)) .hd-dados-centr
 :is(.mesa-app,.pm-jogo) .janela-flutuante.janela-recursos.pm-janela-expandida > .pm-conteudo-rolavel > :is(.cabecalho-ficha,.hx-ficha-abas,.hx-ficha-corpo,.pm-jogo-ficha-mestre){
   width:100%;max-width:1120px;margin-inline:auto;box-sizing:border-box;
 }
+
+/* Habilidades: ações principais visíveis, ferramentas auxiliares sob demanda. */
+.janela-recursos :is(.pm-habilidades-pericias,.pm-habilidades-orientacao){
+  min-width:0;border:1px solid #75634d;border-radius:7px;background:#25232c;padding:7px 9px;
+}
+.janela-recursos :is(.pm-habilidades-pericias,.pm-habilidades-orientacao)>summary{
+  color:#e5cda0;cursor:pointer;font-size:12px;font-weight:650;line-height:1.5;
+}
+.janela-recursos .pm-habilidades-pericias[open]>summary{margin-bottom:9px}
+.janela-recursos .pm-habilidades-pericias .impeto-a01-testes{margin:0;min-width:0;max-width:100%}
+.janela-recursos .pm-habilidades-busca{display:grid;gap:5px;color:#d5c7ae;font-size:11px;min-width:0}
+.janela-recursos .pm-habilidades-busca>input{
+  width:100%;min-width:0;box-sizing:border-box;min-height:35px;padding:7px 9px;
+  border:1px solid #7b6a52;border-radius:6px;background:#10151d;color:#f2ddbe;font:12px system-ui,sans-serif;
+}
+.janela-recursos .pm-habilidades-contagem{color:#c9b9a5;font-size:11px}
+.janela-recursos .hx-acoes-da-ficha{min-width:0}
+.janela-recursos .hx-acao-ficha-identidade{flex:1 1 130px;align-items:flex-start;min-width:0}
+.janela-recursos .hx-acao-ficha-valor{overflow-wrap:anywhere;max-width:100%;padding:4px 7px;border:1px solid #75634d;border-radius:5px;background:#29252a}
+.janela-recursos .hx-acao-ficha-botoes>button{flex:1 1 auto;min-height:34px;white-space:normal;overflow-wrap:anywhere}
+.janela-recursos .hx-acao-ficha-botoes:empty{display:none}
+.janela-recursos .hx-acao-ficha-botoes .hx-acao-mais{margin-left:0}
+.janela-recursos .hx-acao-ficha-texto,.janela-recursos .pm-jogo-acao-descricao p{font-size:12px;line-height:1.55;overflow-wrap:anywhere;white-space:pre-wrap}
+.janela-recursos .pm-jogo-acao-descricao summary{cursor:pointer;padding:4px 0;font-size:12px;color:#dfcda9}
+.janela-recursos :is(.pm-habilidades-busca input,.pm-habilidades-pericias summary,.pm-habilidades-orientacao summary,.hx-acao-ficha button,.pm-jogo-acao-descricao summary):focus-visible{outline:2px solid #d4ae7c;outline-offset:2px}
+@container (max-width:440px){
+  .janela-recursos .hx-acoes-toolbar{display:grid;grid-template-columns:minmax(0,1fr)}
+  .janela-recursos .hx-acoes-toolbar .hx-filtro-categoria{display:grid;gap:4px;min-width:0}
+  .janela-recursos .hx-acoes-toolbar .hx-filtro-categoria select{width:100%;max-width:100%}
+  .janela-recursos .hx-acao-ficha-botoes>button{flex:1 1 90px}
+  .janela-recursos .hx-acoes-subtabs>button{min-height:34px;padding:5px;font-size:11px}
+  .janela-recursos .pm-habilidades-pericias .impeto-a01-testes-campos{grid-template-columns:minmax(0,1fr)}
+}

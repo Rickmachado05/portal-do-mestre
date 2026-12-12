@@ -143,6 +143,7 @@ export default function FichaConvidado({
   const [abaPersonagem, setAbaPersonagem] = useState<AbaPersonagem>('atributos');
   const [abaTecnicas, setAbaTecnicas] = useState<'combate' | 'exploracao'>('combate');
   const [filtro, setFiltro] = useState('todos');
+  const [busca,setBusca]=useState('');
   const corpoRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const corpo=corpoRef.current;
@@ -156,10 +157,12 @@ export default function FichaConvidado({
   if (!ficha)
     return <p className="pm-mp-nota">Aguardando o mestre compartilhar sua ficha de combate.</p>;
   const impeto = ficha.impeto;
+  const normalizar=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');
+  const termo=normalizar(busca.trim());
   const acoes = ficha.acoes.filter(
     (a) =>
       (abaTecnicas === 'exploracao') === (a.ativacao === 'exploracao') &&
-      (filtro === 'todos' || a.categoria === filtro),
+      (filtro === 'todos' || a.categoria === filtro) && normalizar(a.nome).includes(termo),
   );
   const temExploracao = ficha.acoes.some((a) => a.ativacao === 'exploracao');
   const energia = Boolean(impeto);
@@ -267,11 +270,10 @@ export default function FichaConvidado({
             aria-label="Habilidades do personagem"
           >
             {impeto && (
-              <TestePericiaConvidado
-                dados={impeto}
-                onRolarFormula={onRolarFormula}
-                rolando={rolando}
-              />
+              <details className="pm-habilidades-pericias">
+                <summary>⚄ Testes de perícia</summary>
+                <TestePericiaConvidado dados={impeto} onRolarFormula={onRolarFormula} rolando={rolando}/>
+              </details>
             )}
             {temExploracao && (
               <nav className="hx-acoes-subtabs" role="tablist" aria-label="Tipos de técnicas">
@@ -302,6 +304,9 @@ export default function FichaConvidado({
               </nav>
             )}
             <div className="hx-acoes-conteudo">
+              <label className="pm-habilidades-busca">Buscar habilidade
+                <input type="search" placeholder="Nome da habilidade…" value={busca} onChange={e=>setBusca(e.target.value)}/>
+              </label>
               <div className="hx-acoes-toolbar">
                 <strong>
                   ✦{' '}
@@ -328,10 +333,11 @@ export default function FichaConvidado({
                   </span>
                 </label>
               </div>
-              <p className="aviso-pequeno">
-                Rolagens registradas pelo servidor. Custos, condições e efeitos são aplicados pelo
-                mestre.
-              </p>
+              <details className="pm-habilidades-orientacao"><summary>Orientações de uso</summary>
+                <p className="aviso-pequeno">
+                  Rolagens registradas pelo servidor. Custos, condições e efeitos são aplicados pelo mestre.
+                </p>
+              </details>
               <div className="hx-acoes-grade">
                 {acoes.map((acao) => {
                   const formula = permiteRolarEfeito(acao.categoria as CategoriaAcao)
@@ -419,7 +425,7 @@ export default function FichaConvidado({
                   );
                 })}
                 {!acoes.length && (
-                  <p className="aviso-pequeno">Nenhuma habilidade cadastrada nesta categoria.</p>
+                  <p className="aviso-pequeno">Nenhuma habilidade corresponde à busca ou categoria.</p>
                 )}
               </div>
               {!ficha.temFicha && (

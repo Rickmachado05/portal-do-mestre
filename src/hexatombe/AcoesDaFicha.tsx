@@ -134,6 +134,7 @@ function CartaoAcao({
 /** Ações derivadas da ficha original; sem alterações automáticas de HP, Mana ou efeitos. */
 export default function AcoesDaFicha({ ficha, nomePersonagem, onRolar, onEditarIcone }: Props) {
   const [filtro, setFiltro] = useState<FiltroAcao>('todos');
+  const [busca,setBusca]=useState('');
   const [abaTecnicas, setAbaTecnicas] = useState<'combate' | 'exploracao'>('combate');
   if (!ficha)
     return (
@@ -148,12 +149,15 @@ export default function AcoesDaFicha({ ficha, nomePersonagem, onRolar, onEditarI
   const acoes = listarAcoesDaFicha(ficha);
   const acoesCombate = acoes.filter((a) => a.ativacao !== 'exploracao');
   const acoesExploracao = acoes.filter((a) => a.ativacao === 'exploracao');
-  const filtradas =
+  const normalizar=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');
+  const termo=normalizar(busca.trim());
+  const filtradas = (
     abaTecnicas === 'exploracao'
       ? acoesExploracao
       : filtro === 'todos'
         ? acoesCombate
-        : acoesCombate.filter((a) => a.categoria === filtro);
+        : acoesCombate.filter((a) => a.categoria === filtro)
+  ).filter(a=>normalizar(a.titulo).includes(termo));
   return (
     <section
       className="hx-acoes-da-ficha"
@@ -178,6 +182,9 @@ export default function AcoesDaFicha({ ficha, nomePersonagem, onRolar, onEditarI
         </button>
       </nav>
       <div role="tabpanel" className="hx-acoes-conteudo">
+        <label className="pm-habilidades-busca">Buscar habilidade
+          <input type="search" placeholder="Nome da habilidade…" value={busca} onChange={e=>setBusca(e.target.value)}/>
+        </label>
         {abaTecnicas === 'combate' && (
           <div className="hx-acoes-toolbar">
             <strong>✦ Habilidades e passiva ({habilidades.length})</strong>
@@ -199,18 +206,21 @@ export default function AcoesDaFicha({ ficha, nomePersonagem, onRolar, onEditarI
             </label>
           </div>
         )}
+        <small className="pm-habilidades-contagem">{filtradas.length} habilidade(s) exibida(s)</small>
+        <details className="pm-habilidades-orientacao"><summary>Orientações de uso</summary>
         <p className="aviso-pequeno">
           {abaTecnicas === 'combate'
             ? 'Role o acerto e os efeitos quando necessário. Ajuste a Energia manualmente em Recursos; em um 20 natural, role um dado de dano adicional.'
             : 'Técnicas de exploração são usadas conforme a narrativa. O mestre define testes e consequências; ajuste a Energia manualmente em Recursos.'}
         </p>
+        </details>
         <div className="hx-acoes-grade">
           {filtradas.map((acao) => (
             <CartaoAcao key={acao.id} acao={acao} onRolar={onRolar} onEditarIcone={onEditarIcone} />
           ))}
           {!filtradas.length && (
             <p className="aviso-pequeno">
-              {abaTecnicas === 'exploracao'
+              {termo ? 'Nenhuma habilidade corresponde à busca.' : abaTecnicas === 'exploracao'
                 ? 'Nenhuma técnica de exploração cadastrada nesta ficha.'
                 : 'Nenhuma ação desta categoria foi cadastrada.'}
             </p>
