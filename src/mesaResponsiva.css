@@ -269,3 +269,45 @@ body:has(.janela-flutuante.pm-janela-expandida:not(.minimizada)) .hd-dados-centr
 
 /* Documentos independentes também ocultam o dock durante a expansão. */
 body:has(.pm-bib-documento.pm-bib-expandido) .hd-dados-central{display:none!important}
+
+/* Chat: painel com altura definida, histórico flexível e compositor ao final.
+   Em altura extrema, o conteúdo externo pode rolar para preservar todos os controles. */
+:is(.mesa-app,.pm-jogo) .janela-flutuante.janela-chat:not(.minimizada){
+  height:min(590px,calc(100dvh - 90px));min-height:0;
+  container-type:inline-size
+}
+:is(.mesa-app,.pm-jogo) .janela-flutuante.janela-chat > .pm-conteudo-rolavel{
+  display:flex;flex-direction:column;flex:1 1 auto;min-height:0;max-height:none;
+  padding:9px;overflow-y:auto
+}
+:is(.mesa-app,.pm-jogo) .janela-flutuante.janela-chat .pm-chat{
+  flex:1 0 auto;min-height:100%;min-width:0;gap:6px;
+}
+:is(.mesa-app,.pm-jogo) .janela-flutuante.janela-chat .pm-chat > :not(.pm-chat-historico){flex:none}
+:is(.mesa-app,.pm-jogo) .janela-flutuante.janela-chat .pm-chat-historico{
+  flex:1 1 0;min-height:90px;height:auto;max-height:none;padding:7px;gap:6px;
+}
+:is(.mesa-app,.pm-jogo) .janela-flutuante.janela-chat .pm-chat-intro{padding:0 0 5px;gap:5px}
+:is(.mesa-app,.pm-jogo) .janela-flutuante.janela-chat .pm-chat-intro>div>span{display:none}
+:is(.mesa-app,.pm-jogo) .janela-flutuante.janela-chat .pm-chat-form textarea{min-height:48px;max-height:130px;padding:7px;font-size:12px}
+:is(.mesa-app,.pm-jogo) .janela-flutuante.janela-chat .pm-chat-form-rodape>button{min-height:32px;padding:6px 10px!important}
+:is(.mesa-app,.pm-jogo) .janela-flutuante.janela-chat .pm-chat-destinatario{padding:4px 6px;gap:5px}
+:is(.mesa-app,.pm-jogo) .janela-flutuante.janela-chat .pm-chat-aviso-privado{margin:0;font-size:10px}
+:is(.mesa-app,.pm-jogo) .janela-flutuante.janela-chat .pm-chat-barra select,
+:is(.mesa-app,.pm-jogo) .janela-flutuante.janela-chat .pm-chat-autor-fixo{padding:5px 7px}
+:is(.mesa-app,.pm-jogo) .janela-flutuante.janela-chat .pm-chat-mensagem{padding:7px;gap:7px}
+:is(.mesa-app,.pm-jogo) .janela-flutuante.janela-chat .pm-chat-mensagem p{font-size:12px;margin-top:3px}
+:is(.mesa-app,.pm-jogo) .janela-flutuante.janela-chat.pm-janela-expandida .pm-chat{width:100%;max-width:1120px;margin-inline:auto}
+@container(max-width:420px){
+  .janela-chat .pm-chat-avatar{width:30px;height:30px;flex-basis:30px}
+  .janela-chat .pm-chat-intro strong{letter-spacing:.5px;font-size:9px}
+  .janela-chat .pm-chat-destinatario{flex-wrap:wrap}
+  .janela-chat .pm-chat-destinatario select{flex:1 1 90px}
+  .janela-chat .pm-chat-form-rodape small{flex:1 1 100px}
+}
+@media(max-height:650px),(max-width:620px){
+  :is(.mesa-app,.pm-jogo) .janela-flutuante.janela-chat .pm-chat-historico{min-height:65px}
+  :is(.mesa-app,.pm-jogo) .janela-flutuante.janela-chat .pm-chat-form textarea{min-height:40px}
+  :is(.mesa-app,.pm-jogo) .janela-flutuante.janela-chat .pm-chat-vazio{padding:5px;gap:4px}
+  :is(.mesa-app,.pm-jogo) .janela-flutuante.janela-chat .pm-chat-vazio>span{display:none}
+}

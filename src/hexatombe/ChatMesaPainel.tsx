@@ -371,6 +371,27 @@ export default function ChatMesa({
       listaRef.current?.scrollTo({ top: listaRef.current.scrollHeight, behavior: 'auto' });
   }, [mensagensVisiveis, visivel]);
 
+  useEffect(() => {
+    const lista=listaRef.current;
+    if(!visivel||!lista||typeof ResizeObserver==='undefined')return;
+    const observer=new ResizeObserver(()=>{
+      if(estavaNoFim.current)lista.scrollTo({top:lista.scrollHeight});
+    });
+    observer.observe(lista);
+    return ()=>observer.disconnect();
+  },[visivel]);
+  function navegarHistorico(direcao:'anteriores'|'recentes'){
+    const lista=listaRef.current;
+    if(!lista)return;
+    if(direcao==='recentes'){
+      estavaNoFim.current=true;
+      lista.scrollTo({top:lista.scrollHeight});
+    }else{
+      estavaNoFim.current=false;
+      lista.scrollBy({top:-Math.max(45,Math.floor(lista.clientHeight*.8))});
+    }
+  }
+
   async function enviar(e?: FormEvent) {
     e?.preventDefault();
     if (enviando) return;
@@ -561,8 +582,22 @@ export default function ChatMesa({
             : 'Particular nesta instalação: quem controla o Portal pode selecionar qualquer personagem e consultar estas mensagens.'}
         </p>
       )}
+      <div className="pm-chat-navegacao" role="group" aria-label="Navegação no histórico">
+        <button type="button" onClick={()=>navegarHistorico('anteriores')}>▲ Anteriores</button>
+        <button type="button" onClick={()=>navegarHistorico('recentes')}>Recentes ▼</button>
+      </div>
       <div
         className="pm-chat-historico"
+        tabIndex={0}
+        onKeyDown={e=>{
+          if(e.target!==e.currentTarget||e.ctrlKey||e.altKey||e.metaKey)return;
+          if(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End'].includes(e.key)){
+            e.preventDefault();e.stopPropagation();
+            const el=e.currentTarget;
+            if(e.key==='Home'||e.key==='End')el.scrollTo({top:e.key==='Home'?0:el.scrollHeight});
+            else el.scrollBy({top:({ArrowUp:-40,ArrowDown:40,PageUp:-el.clientHeight*.8,PageDown:el.clientHeight*.8} as Record<string,number>)[e.key]});
+          }
+        }}
         ref={listaRef}
         role="log"
         aria-label={nomeCanal}
@@ -615,7 +650,7 @@ export default function ChatMesa({
           id="pm-chat-texto"
           aria-label="Escrever mensagem no chat"
           maxLength={MAX_TEXTO_CHAT}
-          rows={3}
+          rows={2}
           value={rascunho}
           onChange={(e) => setRascunho(e.target.value)}
           onKeyDown={enviarPeloTeclado}
@@ -647,7 +682,9 @@ export default function ChatMesa({
           {erro}
         </p>
       )}
-      <div className="pm-chat-rodape">
+      <details className="pm-chat-opcoes">
+        <summary>{online?'Informações da conversa':'Opções do histórico'}</summary>
+        <div className="pm-chat-rodape">
         {online ? (
           <span>
             Histórico disponível enquanto a sala estiver ativa. Mensagens particulares não são
@@ -675,7 +712,8 @@ export default function ChatMesa({
             </button>
           </>
         )}
-      </div>
+        </div>
+      </details>
     </div>
   );
 }

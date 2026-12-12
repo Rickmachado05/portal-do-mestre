@@ -457,3 +457,20 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* Histórico navegável sem roda, separado da composição de mensagens. */
+.pm-chat-navegacao{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;flex:none}
+.pm-chat .pm-chat-navegacao>button{
+  min-height:29px;padding:5px 7px;border:1px solid #7c6953;border-radius:5px;
+  color:#ead6b5;background:#302b31;font:600 11px system-ui,sans-serif;cursor:pointer
+}
+.pm-chat-historico{scrollbar-width:auto;scrollbar-color:#ad916a #181a22;scrollbar-gutter:stable}
+.pm-chat-opcoes{flex:none;color:#c6b7a1;font-size:10px}
+.pm-chat-opcoes>summary{cursor:pointer;padding:4px 2px;color:#cfb38a}
+.pm-chat-opcoes[open]>.pm-chat-rodape{margin-top:4px}
+.pm-chat :is(button,summary,textarea,select,.pm-chat-historico):focus-visible{outline:2px solid #d4ae7c;outline-offset:-2px}
+.pm-chat .pm-chat-mensagem-meta{flex-wrap:wrap}
+.pm-chat .pm-chat-mensagem-meta strong{max-width:100%;min-width:0}
+.pm-chat .pm-chat-form-rodape{flex-wrap:wrap;gap:5px}
+.pm-chat .pm-chat-form-rodape>button{margin-left:auto;white-space:normal}
+.pm-chat .pm-chat-autor-fixo{min-width:0}
