@@ -1,3 +1,4 @@
+import { lerPerfilGrafico3D, assinarPerfilGrafico3D, pixelRatioGrafico3D, PERFIS_GRAFICOS_3D } from './qualidadeGrafica3D';
 import { normalizarModoNomes3D } from '../lib/nomesTokens3D';
 import { tokenOcultoParaJogador } from '../lib/visibilidadeTokensMestre';
 import {
@@ -3569,7 +3570,13 @@ export default function Mesa3DPrototipo() {
     renderer.toneMappingExposure = 1.08;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.65));
+    let perfilGrafico = lerPerfilGrafico3D();
+    renderer.setPixelRatio(pixelRatioGrafico3D(perfilGrafico,window.devicePixelRatio || 1));
+    const desassinarPerfilGrafico = assinarPerfilGrafico3D(()=>{
+      perfilGrafico=lerPerfilGrafico3D();
+      const ratio=pixelRatioGrafico3D(perfilGrafico,window.devicePixelRatio || 1);
+      if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);
+    });
     renderer.domElement.className = 'm3d-canvas';
     renderer.domElement.setAttribute(
       'aria-label',
@@ -5034,7 +5041,7 @@ export default function Mesa3DPrototipo() {
         ultimoIdle = tempo;
         sala.atualizarIdle(tempo);
       }
-      sala.atualizarAnimacoesMiniaturas(dt);
+      sala.atualizarAnimacoesMiniaturas(dt, PERFIS_GRAFICOS_3D[perfilGrafico].hzAnimacoes);
       const frente =
         Number(teclas.has('KeyW') || teclas.has('ArrowUp')) -
         Number(teclas.has('KeyS') || teclas.has('ArrowDown'));
@@ -5348,6 +5355,7 @@ export default function Mesa3DPrototipo() {
     return () => {
       cancelAnimationFrame(anim);
       document.removeEventListener('visibilitychange', gerenciarVisibilidade);
+      desassinarPerfilGrafico();
       observer.disconnect();
       limpar();
       window.removeEventListener('keydown', down);
