@@ -48,6 +48,7 @@ export type Miniatura3DRegistro = {
   avisos?: string[];
 };
 export const chaveModelo3D = (id: string) => `portal-mestre-miniatura3d:${id}`;
+export const chaveImagemMiniatura3D = (id: string) => `portal-mestre-miniatura3d-thumb-v1:${id}`;
 const modeloIdValido = (id: unknown): id is string =>
   typeof id === 'string' && /^mini-[a-z0-9-]{6,90}$/i.test(id);
 export const formatarMB = (bytes: number) =>
@@ -573,6 +574,8 @@ export async function excluirMiniaturaDaBiblioteca3D(id: string): Promise<void> 
     if (anterior !== null) localStorage.setItem(CHAVE_BIBLIOTECA_MINIATURAS, anterior);
     throw Error('Falha ao remover o GLB. O registro da biblioteca foi preservado.');
   }
+  // A imagem é apenas um cache: não compromete a exclusão do GLB se a limpeza falhar.
+  try { if (await carregarArquivo(chaveImagemMiniatura3D(id))) await excluirArquivo(chaveImagemMiniatura3D(id)); } catch { /* cache descartável */ }
   if (typeof window !== 'undefined')
     window.dispatchEvent(new Event('portal-miniaturas-biblioteca-alterada'));
 }
