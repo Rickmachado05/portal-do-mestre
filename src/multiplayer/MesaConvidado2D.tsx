@@ -52,7 +52,7 @@ import '../mesa3d/mesaEspelhada.css';
 import '../mesaResponsiva.css';
 
 type Painel = 'ficha' | 'inventario' | 'dados' | 'chat' | 'diario' | 'combate' | 'musica' | 'clima';
-type GrupoDireita = 'sessao' | 'apoio';
+type GrupoDireita = 'sessao' | 'apoio' | 'ambiente';
 type Posicao = { x: number; y: number };
 type Janela = { aberta: boolean; minimizada: boolean; posicao: Posicao; z: number };
 const MENU: Record<Painel, { rotulo: string; icone: string }> = {
@@ -209,6 +209,7 @@ export default function MesaConvidado2D(props: Props) {
   const [gruposDireita, setGruposDireita] = useState<Record<GrupoDireita, boolean>>(() => ({
     sessao: true,
     apoio: !window.matchMedia('(max-width:900px), (max-height:650px)').matches,
+    ambiente: true,
   }));
   const [menuCompacto,setMenuCompacto]=useState<'esquerda'|'direita'|null>(null);
   const proximoZ = useRef(11);
@@ -1093,9 +1094,13 @@ export default function MesaConvidado2D(props: Props) {
           )}
         </section>
         <section className="hx-dock-grupo" aria-label="Ferramentas de ambiente do jogador">
-          <div className="hx-dock-cabecalho">
+          <button type="button" className="hx-dock-cabecalho"
+            aria-expanded={gruposDireita.ambiente}
+            onClick={() => setGruposDireita(g=>({...g,ambiente:!g.ambiente}))}>
             <span>AMBIENTE</span>
-          </div>
+            <span aria-hidden="true">{gruposDireita.ambiente ? '⌃' : '⌄'}</span>
+          </button>
+          {gruposDireita.ambiente && (
           <div className="hx-dock-itens">
             <button
               type="button"
@@ -1133,6 +1138,7 @@ export default function MesaConvidado2D(props: Props) {
               <strong>Desenhar</strong>
             </button>
           </div>
+          )}
         </section>
       </nav>
       {ferramentaDesenho && (

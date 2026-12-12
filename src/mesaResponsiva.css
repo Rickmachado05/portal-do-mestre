@@ -85,3 +85,45 @@
   :is(.mesa-app,.pm-jogo) nav[data-pm-compacto] .hx-dock-cabecalho{flex:none;min-height:28px}
   :is(.mesa-app,.pm-jogo) .hd-dados-central .pm-apoio-dados-toggle{min-height:30px}
 }
+
+/* O contêiner do editor de dados é pointer-events:none por design.
+   O novo cabeçalho precisa receber cliques assim como os botões originais. */
+:is(.mesa-app,.pm-jogo) .hd-dados-central .pm-apoio-dados-toggle{pointer-events:auto}
+
+/* Os grupos ocupam apenas a altura necessária, de cima para baixo.
+   O espaço liberado ao recolher um grupo não fica reservado no dock. */
+:is(.mesa-app,.pm-jogo) nav.atalhos-direita[data-pm-compacto] {
+  --pm-dock-reserva:295px;
+  top:76px;bottom:auto;height:max-content;
+  max-height:max(64px,calc(100dvh - var(--pm-dock-reserva) - 76px));
+  justify-content:flex-start;align-content:start;
+}
+:is(.mesa-app,.pm-jogo):has(.hd-dados-central[data-apoio-aberto="false"]) nav.atalhos-direita[data-pm-compacto] {
+  --pm-dock-reserva:230px;
+}
+:is(.mesa-app,.pm-jogo) nav.atalhos-direita[data-pm-compacto] > .hx-dock-grupo {
+  height:auto;min-height:0;flex:0 0 auto;justify-content:flex-start;
+}
+:is(.mesa-app,.pm-jogo) nav.atalhos-direita[data-pm-compacto] > .hx-dock-grupo:has(> .hx-dock-cabecalho[aria-expanded="false"]) {
+  gap:0;padding-block:3px;
+}
+:is(.mesa-app,.pm-jogo) nav.atalhos-direita[data-pm-compacto] .hx-dock-cabecalho {
+  flex:0 0 auto;cursor:pointer;pointer-events:auto;
+}
+@media (max-width:900px),(max-height:650px) {
+  :is(.mesa-app,.pm-jogo) nav.atalhos-direita[data-pm-compacto] {
+    --pm-dock-reserva:215px;
+    top:70px;max-height:max(64px,calc(100dvh - var(--pm-dock-reserva) - 70px));
+  }
+  .pm-jogo:has(.pm-jogo-camera) nav.atalhos-direita[data-pm-compacto] {--pm-dock-reserva:251px}
+  :is(.mesa-app,.pm-jogo):has(.hd-dados-central[data-apoio-aberto="false"]) nav.atalhos-direita[data-pm-compacto] {--pm-dock-reserva:150px}
+  .pm-jogo:has(.pm-jogo-camera):has(.hd-dados-central[data-apoio-aberto="false"]) nav.atalhos-direita[data-pm-compacto] {--pm-dock-reserva:186px}
+  :is(.mesa-app,.pm-jogo) nav.atalhos-direita[data-pm-compacto="fechado"] {bottom:auto;max-height:none;overflow:visible}
+}
+@media (max-height:480px) {
+  /* Em uma janela muito baixa o menu aberto precisa ser navegável.
+     O dock compacto fica temporariamente acima dos atalhos de dados. */
+  :is(.mesa-app,.pm-jogo) nav.atalhos-direita[data-pm-compacto="aberto"] {
+    max-height:max(64px,calc(100dvh - 134px));bottom:auto;z-index:125;
+  }
+}
