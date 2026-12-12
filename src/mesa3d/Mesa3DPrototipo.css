@@ -3434,3 +3434,19 @@ a {
 .m3d-mini-editor-rotacao {display:flex;justify-content:space-between;align-items:center;gap:8px;}
 .m3d-mini-editor-rotacao strong {color:#e5c38d;font-variant-numeric:tabular-nums;}
 .m3d-miniaturas-panel .m3d-mini-acoes-cena .m3d-mini-remover-cena > button {width:calc(100% - 16px);}
+
+/* Seleção e transformação em lote: controles compactos, sem alterar o restante da mesa. */
+.m3d-miniaturas-panel .m3d-mini-lote-barra {display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-width:0;}
+.m3d-miniaturas-panel .m3d-mini-lote-barra button,
+.m3d-miniaturas-panel button.m3d-mini-lote-aplicar {
+  appearance:none;background:#202b35!important;color:#f1dfc3!important;border:1px solid #78664c!important;
+  padding:7px 9px;border-radius:7px;font-size:11px;font-weight:650;cursor:pointer;min-height:31px;
+}
+.m3d-miniaturas-panel .m3d-mini-lote-barra button[aria-pressed='true'],
+.m3d-miniaturas-panel button.m3d-mini-lote-aplicar {background:#55432d!important;border-color:#ba985f!important;color:#fff2dc!important;}
+.m3d-miniaturas-panel .m3d-mini-lote-barra button:disabled,
+.m3d-miniaturas-panel button.m3d-mini-lote-aplicar:disabled {opacity:.45;cursor:not-allowed;}
+.m3d-mini-lote-barra > span {font-size:11px;color:#d6b787;}
+.m3d-miniaturas-panel .m3d-mini-lote {gap:7px;}
+.m3d-miniaturas-panel .m3d-mini-lote .m3d-mini-grid label {font-size:10px;}
+.m3d-miniaturas-panel .m3d-mini-lote .m3d-mini-muted {margin:0;font-size:10px;line-height:1.4;}
