@@ -35,6 +35,15 @@ assert.match(cena,/imagensModelosMesa\[m.modeloId\]/);
 assert.match(cena,/m3d-mini-editar-cena/);
 assert.match(cena,/m3d-mini-atalhos-cena/);
 assert.match(component,/atalhoMiniaturasRef.current\(ev\)/);
+const atalho = component.slice(component.indexOf('  atalhoMiniaturasRef.current = (ev) => {'),component.indexOf('  const prepararSelecaoMiniatura'));
+assert.doesNotMatch(atalho,/painelModelosAberto|abaMiniaturas/,'rotação independente do painel');
+assert.match(atalho,/m\.personagemId === token && !m\.oculto/);
+assert.match(atalho,/acaoMiniaturas\('girar', ev\.shiftKey \? -15 : 15, idsRotacao\)/);
+assert.match(atalho,/!token && idsExplicitos\.length/,'Delete do token mantém fluxo anterior');
+const cliqueModelo = component.slice(component.indexOf('const modeloNoChao = sala.miniaturaAtingida(raycaster);'),component.indexOf('const token = sala.tokenAtingido(raycaster);',component.indexOf('const modeloNoChao = sala.miniaturaAtingida(raycaster);')));
+assert.match(cliqueModelo,/setMiniaturaSelecionadaId\(modeloNoChao\)/);
+assert.doesNotMatch(cliqueModelo,/setPainelVisivel|setPainelAtivo|setAbaMiniaturas/,'clique não abre menus');
+
 assert.match(cena,/acaoMiniaturas\('duplicar'\)/);
 assert.match(cena,/acaoMiniaturas\('remover'\)/);
 
