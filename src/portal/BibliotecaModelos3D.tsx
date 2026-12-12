@@ -2,6 +2,10 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react
 import { listarCampanhas } from '../hexatombe/campaignLibrary';
 import {
   listarMiniaturas3D,
+  listarPastasMiniaturas3D,
+  criarPastaMiniaturas3D,
+  moverMiniaturasParaPasta3D,
+  excluirPastaVaziaMiniaturas3D,
   localizarUsoMiniatura3D,
   classificarModelosParaExclusao3D,
   excluirMiniaturaDaBiblioteca3D,
@@ -25,6 +29,11 @@ export default function BibliotecaModelos3D() {
   const [modelos, setModelos] = useState<Miniatura3DRegistro[]>(listarMiniaturas3D);
   const [selecionado, setSelecionado] = useState('');
   const [filtro, setFiltro] = useState('');
+  const [pastas, setPastas] = useState(listarPastasMiniaturas3D);
+  const [pastaAtual, setPastaAtual] = useState<string | null>(null);
+  const [novaPasta, setNovaPasta] = useState('');
+  const [destinoLote, setDestinoLote] = useState('');
+  const [pastaImportacao, setPastaImportacao] = useState('');
   const [aba, setAba] = useState<'biblioteca' | 'importar'>('biblioteca');
   const [avancado, setAvancado] = useState(false);
   const [arquivo, setArquivo] = useState<File | null>(null);
@@ -38,7 +47,14 @@ export default function BibliotecaModelos3D() {
   const [nome, setNome] = useState('');
   const [multiselecao, setMultiselecao] = useState(false);
   const [selecionados, setSelecionados] = useState<string[]>([]);
-  const atualizar = useCallback(() => setModelos(listarMiniaturas3D()), []);
+  const atualizar = useCallback(() => {
+    setModelos(listarMiniaturas3D());
+    const atuais = listarPastasMiniaturas3D();
+    setPastas(atuais);
+    setPastaAtual((p) => p && !atuais.includes(p) ? null : p);
+    setDestinoLote((p) => p && !atuais.includes(p) ? '' : p);
+    setPastaImportacao((p) => p && !atuais.includes(p) ? '' : p);
+  }, []);
   useEffect(() => {
     window.addEventListener('focus', atualizar);
     window.addEventListener('storage', atualizar);
@@ -59,8 +75,13 @@ export default function BibliotecaModelos3D() {
     }
   }, [modelos]);
   const modelosFiltrados = modelos.filter((m) =>
+    (pastaAtual === null || (m.pasta || '') === pastaAtual) &&
     m.nome.toLocaleLowerCase('pt-BR').includes(filtro.trim().toLocaleLowerCase('pt-BR')),
   );
+  const opcoesPastas = () => <>
+    <option value="">Sem pasta (raiz)</option>
+    {pastas.map((p) => <option key={p} value={p}>{p}</option>)}
+  </>;
   const selecionadosValidos = selecionados.filter((id) => modelos.some((m) => m.id === id));
   const selecionarModelo = (id: string) =>
     setSelecionados((anteriores) =>
@@ -77,6 +98,33 @@ export default function BibliotecaModelos3D() {
   const total = modelos.reduce((n, m) => n + m.bytes, 0);
   const mostrarErro = (e: unknown) =>
     setAviso(e instanceof Error ? e.message : 'A operação não foi concluída.');
+  const criarPasta = () => {
+    if (ocupado) return;
+    try {
+      const nome = novaPasta.trim();
+      if (!nome) throw Error('Informe o nome da pasta.');
+      const pasta = criarPastaMiniaturas3D(pastaAtual ? pastaAtual + '/' + nome : nome);
+      setNovaPasta('');
+      setPastaAtual(pasta);
+      setSelecionado('');
+      setAviso('Pasta criada: ' + pasta);
+    } catch (e) { mostrarErro(e); }
+  };
+  const moverParaPasta = (ids: readonly string[], destino: string) => {
+    if (ocupado) return;
+    try {
+      const quantidade = moverMiniaturasParaPasta3D(ids, destino);
+      setAviso(`${quantidade} modelo(s) movido(s). As instâncias nas cenas foram preservadas.`);
+    } catch (e) { mostrarErro(e); }
+  };
+  const excluirPasta = () => {
+    if (!pastaAtual || ocupado) return;
+    try {
+      excluirPastaVaziaMiniaturas3D(pastaAtual);
+      setPastaAtual(null);
+      setAviso('Pasta vazia excluída.');
+    } catch (e) { mostrarErro(e); }
+  };
   const analisar = async (file: File | null) => {
     setArquivo(null);
     setAnalise(null);
@@ -99,7 +147,8 @@ export default function BibliotecaModelos3D() {
     setOcupado(true);
     setAviso('Salvando o modelo...');
     try {
-      const registro = await importarMiniatura3D(file, { modoAvancado: avancado });
+      const registro = await importarMiniatura3D(file, { modoAvancado: avancado, pasta: pastaImportacao });
+      setPastaAtual(registro.pasta || '');
       atualizar();
       setSelecionado(registro.id);
       setAba('biblioteca');
@@ -150,7 +199,7 @@ export default function BibliotecaModelos3D() {
         setAviso(`Importando GLB ${indice + 1} de ${validos.length}...`);
         try {
           const anteriores = new Set(listarMiniaturas3D().map((m) => m.id));
-          const registro = await importarMiniatura3D(item.arquivo, { modoAvancado: avancado });
+          const registro = await importarMiniatura3D(item.arquivo, { modoAvancado: avancado, pasta: pastaImportacao });
           if (anteriores.has(registro.id)) repetidos++;
           else novos++;
           ultimoId = registro.id;
@@ -159,7 +208,7 @@ export default function BibliotecaModelos3D() {
         }
       }
       atualizar();
-      if (ultimoId) setSelecionado(ultimoId);
+      if (ultimoId) { setSelecionado(ultimoId); setPastaAtual(null); }
       setLote(lote.filter((item) => !item.analise).concat(falhas));
       if (!falhas.length && validos.length === lote.length) setAba('biblioteca');
       setAviso(`${novos} novo(s), ${repetidos} já existente(s), ${falhas.length} falha(s) na importação. Os arquivos inválidos não foram importados.`);
@@ -302,7 +351,7 @@ export default function BibliotecaModelos3D() {
           aria-selected={aba === 'importar'}
           className={aba === 'importar' ? 'ativo' : ''}
           disabled={ocupado}
-          onClick={() => setAba('importar')}
+          onClick={() => { setPastaImportacao(pastaAtual || ''); setAba('importar'); }}
         >
           ＋ Importar GLB
         </button>
@@ -321,6 +370,29 @@ export default function BibliotecaModelos3D() {
               value={filtro}
               onChange={(e) => setFiltro(e.target.value)}
             />
+            <div className="gm-modelos-pastas">
+              <label>
+                Pasta da biblioteca
+                <select value={pastaAtual === null ? '__todas__' : pastaAtual}
+                  disabled={ocupado} onChange={(e) => {
+                    setPastaAtual(e.target.value === '__todas__' ? null : e.target.value);
+                    setSelecionado('');
+                  }}>
+                  <option value="__todas__">Todos os modelos</option>
+                  {opcoesPastas()}
+                </select>
+              </label>
+              <div className="gm-modelos-pasta-criar">
+                <input type="text" aria-label="Nome da nova pasta"
+                  placeholder={pastaAtual ? 'Nova subpasta...' : 'Nova pasta...'}
+                  maxLength={254} value={novaPasta} disabled={ocupado}
+                  onChange={(e) => setNovaPasta(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') criarPasta(); }} />
+                <button type="button" disabled={ocupado || !novaPasta.trim()} onClick={criarPasta}>＋ Criar</button>
+              </div>
+              {pastaAtual && <button type="button" disabled={ocupado} onClick={excluirPasta}>Excluir pasta vazia</button>}
+              <small>Use / para criar caminhos, por exemplo: Inferno/Limbo.</small>
+            </div>
             <div className="gm-modelos-multiselect" aria-label="Ações da biblioteca">
               <button
                 type="button"
@@ -353,6 +425,12 @@ export default function BibliotecaModelos3D() {
             {multiselecao && (
               <div className="gm-modelos-multiselect-status" aria-live="polite">
                 <span>{selecionadosValidos.length} selecionado(s)</span>
+                <div className="gm-modelos-pasta-criar">
+                  <select aria-label="Pasta de destino dos selecionados" value={destinoLote} disabled={ocupado}
+                    onChange={(e) => setDestinoLote(e.target.value)}>{opcoesPastas()}</select>
+                  <button type="button" className="gm-modelos-mover" disabled={ocupado || !selecionadosValidos.length}
+                    onClick={() => moverParaPasta(selecionadosValidos, destinoLote)}>Mover selecionados</button>
+                </div>
                 <button
                   type="button"
                   className="excluir"
@@ -398,6 +476,7 @@ export default function BibliotecaModelos3D() {
                     </span>
                     <span>
                       <strong>{m.nome}</strong>
+                      {m.pasta && <small>📁 {m.pasta}</small>}
                       <small>
                         {formatarMB(m.bytes)} · {m.triangulos.toLocaleString('pt-BR')} triângulos
                         {m.animacoes ? ` · ${m.animacoes} anim.` : ''}
@@ -444,6 +523,12 @@ export default function BibliotecaModelos3D() {
                   <span>
                     <strong>{modelo.animacoes || 0}</strong>Animações
                   </span>
+                </div>
+                <div className="gm-modelos-pastas">
+                  <label>Organizar em pasta
+                    <select value={modelo.pasta || ''} disabled={ocupado}
+                      onChange={(e) => moverParaPasta([modelo.id], e.target.value)}>{opcoesPastas()}</select>
+                  </label>
                 </div>
                 <div className="gm-modelos-acoes">
                   {editarNome ? (
@@ -555,6 +640,13 @@ export default function BibliotecaModelos3D() {
               </small>
             </span>
           </label>
+          <div className="gm-modelos-pastas">
+            <label>Pasta de destino dos novos GLBs
+              <select value={pastaImportacao} disabled={ocupado}
+                onChange={(e) => setPastaImportacao(e.target.value)}>{opcoesPastas()}</select>
+            </label>
+            <small>Arquivos idênticos já existentes mantêm sua pasta original.</small>
+          </div>
           <label className="gm-modelos-arquivo">
             Escolher um ou vários arquivos .glb
             <input
