@@ -151,3 +151,23 @@ export function editarMiniaturasEmLote3D(
   });
   return {miniaturas,alteradas,vinculadas};
 }
+
+/** Duplica instâncias, nunca o arquivo GLB nem a ficha/token vinculados. */
+export function duplicarMiniaturasCena3D(
+  lista: readonly InstanciaMiniatura3D[], ids: readonly string[],
+  limiteX: number, limiteZ: number,
+  posicaoVinculada: (id: string) => { x: number; z: number } | undefined,
+): InstanciaMiniatura3D[] {
+  const escolhidas = new Set(ids);
+  const originais = lista.filter(m => escolhidas.has(m.id));
+  if (lista.length + originais.length > 40) throw Error('Limite de 40 miniaturas por cena.');
+  return originais.map(m => {
+    const ponto = m.personagemId ? posicaoVinculada(m.personagemId) : m;
+    if (!ponto) throw Error('Token vinculado não encontrado na cena.');
+    const x = Math.abs(ponto.x + 0.75) <= limiteX ? ponto.x + 0.75 : Math.max(-limiteX, ponto.x - 0.75);
+    const z = Math.abs(ponto.z + 0.75) <= limiteZ ? ponto.z + 0.75 : Math.max(-limiteZ, ponto.z - 0.75);
+    const nova = criarInstanciaMiniatura3D(m.modeloId, m.nome.slice(0, 63) + ' (cópia)', {x,z});
+    const {personagemId: _, ...livre} = m;
+    return {...livre,id:nova.id,nome:nova.nome,x,z};
+  });
+}
