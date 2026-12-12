@@ -61,7 +61,9 @@ import {
   passoEdicao,
 } from './lib/historicoEdicaoMesa';
 import { carregarCenario3D, salvarCenario3D } from './mesa3d/editorCena3D';
-import { planejarAcaoVisual, teclaAcaoVisual, type EstadoAcaoVisual } from './lib/acoesVisuais';
+import { planejarAcaoVisual, type EstadoAcaoVisual } from './lib/acoesVisuais';
+import { resolverAtalhoVisual } from './lib/atalhosVisuais';
+import ConfigurarAtalhosVisuais from './lib/ConfigurarAtalhosVisuais';
 import { listarMiniaturas3D } from './lib/bibliotecaMiniaturas3D';
 import { percentualParaChao3D, posicaoPermitidaNaMesa3D } from './mesa3d/mesaLivre3D';
 import { bloqueiaMovimentoCompartilhado3D } from './mesa3d/mapaCompartilhado3D';
@@ -2515,12 +2517,12 @@ function App() {
             foco.closest('input, textarea, select, [contenteditable="true"], [role="textbox"]'),
           ));
       if (!MODO_3D && !preverJogador && !digitando && !modal && !evento.defaultPrevented &&
-          !evento.altKey && !evento.ctrlKey && !evento.metaKey && !evento.shiftKey &&
+          !guiaAtalhos && !document.querySelector('dialog[open],[role="dialog"][aria-modal="true"]') &&
           ferramentaMapa === 'mover' && !selecoesMapa.length && tokenEmEdicaoId &&
-          teclaAcaoVisual(evento.code)) {
+          resolverAtalhoVisual(evento)) {
         const unidade = campanha.unidades.find(u=>u.id===tokenEmEdicaoId);
         const token = cenaAtual.tokens[tokenEmEdicaoId];
-        const tecla = teclaAcaoVisual(evento.code)!;
+        const tecla = resolverAtalhoVisual(evento)!;
         const modelo = (carregarCenario3D(CAMPAIGN_ID,cenaAtual.id).miniaturas ?? []).find(m=>m.personagemId===tokenEmEdicaoId);
         const total = modelo ? listarMiniaturas3D().find(m=>m.id===modelo.modeloId)?.animacoes ?? 0 : 0;
         const proximo = unidade && token ? planejarAcaoVisual(unidade,token,modelo,tecla,total) : undefined;
@@ -5600,6 +5602,7 @@ function App() {
                     <strong>{b.titulo}</strong>
                   </button>
                 ))}
+              <ConfigurarAtalhosVisuais />
               {MODO_3D && <OpcoesGraficas3D />}
             </div>
           )}
@@ -8363,9 +8366,9 @@ function App() {
                       </div>
                       {cenaAtual.tokens[selecionado.id] && (
                         <div className="token-skins-selecao">
-                          <p className="aviso-pequeno">Atalhos manuais · teste (Mesa 2D)</p>
+                          <p className="aviso-pequeno">Ações visuais · Mesa 2D</p>
                           {(['1','2'] as const).map(tecla=>(
-                            <label key={tecla}>Tecla {tecla}
+                            <label key={tecla}>Ação visual {tecla}
                               <select className="campo" value={skinDoAtalho(selecionado,cenaAtual.tokens[selecionado.id],tecla) ?? ''}
                                 onChange={e=>{
                                   const valor=e.target.value;
@@ -8382,7 +8385,7 @@ function App() {
                               </select>
                             </label>
                           ))}
-                          <p className="aviso-pequeno">Selecione o token no mapa e pressione 1 ou 2. 0 retorna ao padrão. As ações correspondentes do GLB são sincronizadas sem relação com o combate.</p>
+                          <p className="aviso-pequeno">Selecione o token e use os atalhos definidos em Apoio › Atalhos. As ações correspondentes do GLB são sincronizadas sem relação com o combate.</p>
                         </div>
                       )}
                       <div className="token-skins-galeria" aria-label="Skins disponíveis">
