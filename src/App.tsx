@@ -1038,7 +1038,7 @@ function App() {
   const [modoFoco, setModoFoco] = useState(false);
   const [menuMesa, setMenuMesa] = useState(false);
   // Organização visual exclusiva do 3D: recolher grupos não fecha nenhuma ferramenta.
-  const [gruposDireita, setGruposDireita] = useState({ sessao: true, apoio: true, ambiente: true });
+  const [gruposDireita, setGruposDireita] = useState(() => ({ sessao: true, apoio: !window.matchMedia('(max-width:900px), (max-height:650px)').matches, ambiente: true }));
   const [menuCompacto,setMenuCompacto]=useState<'esquerda'|'direita'|null>(null);
   const [guiaAtalhos, setGuiaAtalhos] = useState(false);
   const zCounter = useRef(50);

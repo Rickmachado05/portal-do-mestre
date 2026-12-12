@@ -206,10 +206,10 @@ export default function MesaConvidado2D(props: Props) {
     musica: { aberta: false, minimizada: false, posicao: posicoes.musica, z: 9 },
     clima: { aberta: false, minimizada: false, posicao: posicoes.clima, z: 10 },
   }));
-  const [gruposDireita, setGruposDireita] = useState<Record<GrupoDireita, boolean>>({
+  const [gruposDireita, setGruposDireita] = useState<Record<GrupoDireita, boolean>>(() => ({
     sessao: true,
-    apoio: true,
-  });
+    apoio: !window.matchMedia('(max-width:900px), (max-height:650px)').matches,
+  }));
   const [menuCompacto,setMenuCompacto]=useState<'esquerda'|'direita'|null>(null);
   const proximoZ = useRef(11);
   const [pausarClima, setPausarClima] = usePausaClimaLocal();

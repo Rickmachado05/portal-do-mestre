@@ -79,6 +79,7 @@ export default function EditorDados({
   codigoSala,
 }: { origem?: 'mesa' | 'mesa3d' | 'convidado'; codigoSala?: string } = {}) {
   const [painel, setPainel] = useState<'biblioteca' | 'fisica' | null>(null);
+  const [apoioAberto,setApoioAberto]=useState(()=>!window.matchMedia('(max-width:900px), (max-height:650px)').matches);
   // Mantém a campanha de origem para voltar ao mesmo espaço depois de editar os dados.
   const atelieUrlMesa = (() => {
     const campanha = new URLSearchParams(window.location.search).get('campanha');
@@ -130,8 +131,11 @@ export default function EditorDados({
     );
   }
   return (
-    <div className="hd-editor-externo hd-dados-central">
-      <div className="hd-dados-acoes">
+    <div className="hd-editor-externo hd-dados-central" data-apoio-aberto={apoioAberto}>
+      <button type="button" className="pm-apoio-dados-toggle" aria-expanded={apoioAberto} aria-controls="pm-apoio-dados-acoes" onClick={()=>setApoioAberto(v=>!v)}>
+        <span>Dados</span><span aria-hidden="true">{apoioAberto?'⌃':'⌄'}</span>
+      </button>
+      <div className="hd-dados-acoes" id="pm-apoio-dados-acoes" hidden={!apoioAberto}>
         <button
           type="button"
           className="hd-editor-abrir"
