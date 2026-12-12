@@ -1,0 +1,13 @@
+.pm-atalhos-visuais-fundo{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:16px;background:#080a10b8}
+.pm-atalhos-visuais{width:min(100%,490px);max-height:85vh;overflow:auto;box-sizing:border-box;padding:20px;border:1px solid #8c7b69;border-radius:12px;background:#22232b;color:#e9ded1;box-shadow:0 20px 65px #000a;font:13px/1.5 system-ui,sans-serif}
+.pm-atalhos-visuais header,.pm-atalhos-visuais footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pm-atalhos-visuais h2{font-size:18px;margin:0;color:#e6cba7}
+.pm-atalhos-visuais p,.pm-atalhos-visuais small{color:#c9c0ba}
+.pm-atalhos-visuais-linha{display:grid;grid-template-columns:minmax(0,1fr) minmax(85px,115px) auto;gap:8px;align-items:center;margin:9px 0}
+.pm-atalhos-visuais button,.pm-atalhos-visuais input{min-height:34px;border:1px solid #756d74;border-radius:7px;background:#171920;color:#e9ded1;padding:6px 10px;font:inherit;box-sizing:border-box}
+.pm-atalhos-visuais input{width:100%;text-align:center;cursor:pointer}
+.pm-atalhos-visuais input:focus,.pm-atalhos-visuais button:focus-visible{outline:2px solid #c8a575;outline-offset:2px}
+.pm-atalhos-visuais button{cursor:pointer;background:#302e36}
+.pm-atalhos-visuais footer{margin-top:16px}
+.pm-atalhos-visuais footer button:last-child{background:#b99b72;color:#211d19;font-weight:700}
+.pm-atalhos-visuais [role=status]{color:#e8b4a4}
