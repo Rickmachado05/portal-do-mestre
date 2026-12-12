@@ -201,3 +201,16 @@ export function desagruparMiniaturasCena3D(lista: readonly InstanciaMiniatura3D[
   if (lista.some(m => m.grupoId && grupos.has(m.grupoId) && m.travado)) throw Error('Desbloqueie os grupos antes de desagrupar.');
   return lista.map(m => m.grupoId && grupos.has(m.grupoId) ? {...m,grupoId:undefined,grupoNome:undefined} : m);
 }
+
+/** Visibilidade não é transformação: objetos bloqueados também podem ser revelados.
+ * Os grupos são tratados como unidade; fichas e tokens não são modificados. */
+export function definirVisibilidadeMiniaturas3D(lista: readonly InstanciaMiniatura3D[], ids: readonly string[], oculto: boolean) {
+  const escolhidas = new Set(ids.flatMap(id => idsGrupoMiniatura3D(lista,id)));
+  let alteradas = 0;
+  const miniaturas = lista.map(m => {
+    if (!escolhidas.has(m.id) || Boolean(m.oculto) === oculto) return m;
+    alteradas++;
+    return {...m,oculto};
+  });
+  return {miniaturas,alteradas};
+}
