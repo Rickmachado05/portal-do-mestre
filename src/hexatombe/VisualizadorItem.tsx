@@ -15,6 +15,7 @@ import {
   type DimensaoImagem,
   type VisaoImagem,
 } from './navegacaoImagemItem';
+import ConteudoJanela from '../lib/ConteudoJanela';
 import './VisualizadorItem.css';
 
 type ItemVisivel = Pick<
@@ -28,6 +29,7 @@ type Medidas = { visor: DimensaoImagem; imagem: DimensaoImagem };
 export default function VisualizadorItem({ item, onFechar }: Props) {
   const [visao, setVisao] = useState<VisaoImagem>({ ...VISAO_IMAGEM_INICIAL });
   const [arrastando, setArrastando] = useState(false);
+  const [expandido,setExpandido]=useState(false);
   const botaoFechar = useRef<HTMLButtonElement>(null);
   const visorRef = useRef<HTMLDivElement>(null);
   const imagemRef = useRef<HTMLImageElement>(null);
@@ -71,6 +73,10 @@ export default function VisualizadorItem({ item, onFechar }: Props) {
           )
         : { ...VISAO_IMAGEM_INICIAL, zoom: limitarZoomImagem(anterior.zoom + delta) },
     );
+  }
+  function deslocarImagem(x:number,y:number) {
+    const m=medir();
+    if(m)setVisao(v=>arrastarImagem(v,{x:x*m.visor.largura*.25,y:y*m.visor.altura*.25},m.visor,m.imagem));
   }
   function iniciarArrasto(ev: ReactPointerEvent<HTMLDivElement>) {
     if (!ev.isPrimary || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
@@ -166,13 +172,15 @@ export default function VisualizadorItem({ item, onFechar }: Props) {
         role="dialog"
         aria-modal="true"
         aria-label={`Visualizar ${item.nome}`}
-        className="pm-visualizar-janela"
+        className={`pm-visualizar-janela${expandido ? " expandido" : ""}`}
       >
         <header className="pm-visualizar-cabecalho">
           <div>
             <small>◈ {CATEGORIAS[item.categoria]} · INSPECIONAR ITEM</small>
             <h2>{item.nome}</h2>
           </div>
+          <div className="pm-visualizar-acoes-cabecalho">
+          <button type="button" aria-pressed={expandido} aria-label={expandido?'Restaurar tamanho':'Expandir visualizador'} title={expandido?'Restaurar tamanho':'Expandir visualizador'} onClick={()=>setExpandido(v=>!v)}>{expandido?'❐':'□'}</button>
           <button
             ref={botaoFechar}
             type="button"
@@ -181,6 +189,7 @@ export default function VisualizadorItem({ item, onFechar }: Props) {
           >
             ×
           </button>
+          </div>
         </header>
         <div className="pm-visualizar-barra">
           <span>{imagem ? 'Imagem e conteúdo' : 'Conteúdo do item'}</span>
@@ -213,13 +222,21 @@ export default function VisualizadorItem({ item, onFechar }: Props) {
             </div>
           )}
         </div>
-        <div className="pm-visualizar-corpo">
+        <ConteudoJanela className="pm-visualizar-corpo" titulo={item.nome}>
           {imagem && (
             <>
               <div
                 ref={visorRef}
                 className={`pm-visualizar-imagem-area${arrastando ? ' arrastando' : ''}`}
-                aria-label="Imagem do item: use a roda para ampliar e arraste para mover"
+                tabIndex={0}
+                role="region"
+                aria-label="Imagem do item: use as setas para navegar, mais e menos para zoom, zero para restaurar"
+                onKeyDown={ev=>{
+                  if(ev.ctrlKey||ev.altKey||ev.metaKey)return;
+                  const direcoes:Record<string,[number,number]>={ArrowUp:[0,1],ArrowDown:[0,-1],ArrowLeft:[1,0],ArrowRight:[-1,0]};
+                  if(direcoes[ev.key]){ev.preventDefault();ev.stopPropagation();deslocarImagem(...direcoes[ev.key]);}
+                  else if(['+','=','-','0'].includes(ev.key)){ev.preventDefault();ev.stopPropagation();if(ev.key==='0')setVisao({...VISAO_IMAGEM_INICIAL});else alterarZoom(ev.key==='-'?-25:25);}
+                }}
                 onPointerDown={iniciarArrasto}
                 onPointerMove={moverImagem}
                 onPointerUp={terminarArrasto}
@@ -244,8 +261,14 @@ export default function VisualizadorItem({ item, onFechar }: Props) {
                   }}
                 />
               </div>
+              {visao.zoom>100 && <div className="pm-visualizar-direcoes" role="group" aria-label="Navegar na imagem ampliada">
+                <button type="button" aria-label="Ver lado esquerdo da imagem" onClick={()=>deslocarImagem(1,0)}>←</button>
+                <button type="button" aria-label="Ver parte superior da imagem" onClick={()=>deslocarImagem(0,1)}>↑</button>
+                <button type="button" aria-label="Ver parte inferior da imagem" onClick={()=>deslocarImagem(0,-1)}>↓</button>
+                <button type="button" aria-label="Ver lado direito da imagem" onClick={()=>deslocarImagem(-1,0)}>→</button>
+              </div>}
               <small className="pm-visualizar-instrucao">
-                Roda do mouse: ampliar ou reduzir · Clique e arraste: mover a imagem
+                Zoom: + e − ou roda do mouse · Mover: arrastar ou usar as setas.
               </small>
             </>
           )}
@@ -266,7 +289,7 @@ export default function VisualizadorItem({ item, onFechar }: Props) {
               Este item ainda não possui imagem ou conteúdo para visualizar.
             </p>
           )}
-        </div>
+        </ConteudoJanela>
         <footer className="pm-visualizar-rodape">
           <small>Somente leitura · Abrir não consome nem utiliza o item</small>
           <button type="button" onClick={onFechar}>
