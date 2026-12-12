@@ -166,7 +166,7 @@ export function duplicarMiniaturasCena3D(
     if (!ponto) throw Error('Token vinculado não encontrado na cena.');
     const x = Math.abs(ponto.x + 0.75) <= limiteX ? ponto.x + 0.75 : Math.max(-limiteX, ponto.x - 0.75);
     const z = Math.abs(ponto.z + 0.75) <= limiteZ ? ponto.z + 0.75 : Math.max(-limiteZ, ponto.z - 0.75);
-    const nova = criarInstanciaMiniatura3D(m.modeloId, m.nome.slice(0, 63) + ' (cópia)', {x,z});
+    const nova = criarInstanciaMiniatura3D(m.modeloId, m.nome.slice(0, 62) + ' (cópia)', {x,z});
     const {personagemId: _, ...livre} = m;
     return {...livre,id:nova.id,nome:nova.nome,x,z};
   });
