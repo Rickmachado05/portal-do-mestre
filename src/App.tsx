@@ -7293,9 +7293,9 @@ function App() {
           </select>
         </label>
         <p className="aviso-pequeno">
-          Ocultar um grupo esconde os personagens dos jogadores, mas mantém seus tokens
-          transparentes para o mestre. O botão Ocultar em cada linha funciona individualmente e não
-          apaga fichas.
+          Ocultar um grupo esconde os personagens e seus modelos 3D vinculados dos jogadores,
+          mantendo-os transparentes para o mestre. O botão Ocultar em cada linha funciona
+          individualmente e não apaga fichas ou modelos.
         </p>
         <div className="tokens-em-cena">
           {campanha.unidades

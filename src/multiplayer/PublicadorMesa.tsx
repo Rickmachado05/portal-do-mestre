@@ -850,7 +850,7 @@ export default function PublicadorMesa({
     const miniaturas3D = miniaturasParaVisaoIndividual3D(
       cenarioAtual3D.miniaturas ?? [],
       modelosProntos,
-      cena.tokens,
+      Object.fromEntries(tokens.map(t=>[t.id,t])),
       cenarioAtual3D,
     );
     return {

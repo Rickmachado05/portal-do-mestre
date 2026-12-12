@@ -2858,10 +2858,10 @@ export default function Mesa3DPrototipo() {
     salaRef.current?.configurarMiniaturas(
       (cenario.miniaturas ?? []).map(m=>miniaturaComAcaoVisual(m,m.personagemId ? cenaAtual?.tokens[m.personagemId] : undefined)),
       cenario,
-      cenaAtual?.tokens ?? {},
+      tokensNasCamadas,
       true,
     );
-  }, [cenario, visuaisCena, assinaturaAcoesVisuais3D, salaPronta, cenaId]);
+  }, [cenario, estado, visuaisCena, assinaturaAcoesVisuais3D, salaPronta, cenaId]);
   useEffect(() => {
     const sala = salaRef.current;
     if (!sala) return;

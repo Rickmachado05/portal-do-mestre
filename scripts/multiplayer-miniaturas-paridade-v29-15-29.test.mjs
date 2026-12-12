@@ -98,3 +98,13 @@ test('v29.15.29: bases antigas não sobrepõem GLB carregado; upload não reinic
  assert.match(player,/percentual\.x<1\|\|percentual\.x>99/);
  assert.match(player,/pValido\.x>=1&&pValido\.x<=99/);
 });
+
+test('Ocultar na Cena: GLB herda a visibilidade efetiva do token e do grupo',()=>{
+ const mesa=readFileSync(resolve(root,'src/mesa3d/Mesa3DPrototipo.tsx'),'utf8');
+ const renderer=readFileSync(resolve(root,'src/mesa3d/renderMiniaturas3D.ts'),'utf8');
+ const publisher=readFileSync(resolve(root,'src/multiplayer/PublicadorMesa.tsx'),'utf8');
+ assert.match(mesa,/configurarMiniaturas\([\s\S]{0,400}cenario,\s*tokensNasCamadas,\s*true,/);
+ assert.match(renderer,/const oculto = instancia\.oculto === true \|\| token\?\.oculto === true/);
+ assert.match(renderer,/if \(mostrandoPrevia\(\) && oculto\) group\.visible = false/);
+ assert.match(publisher,/miniaturasParaVisaoIndividual3D\(\s*cenarioAtual3D\.miniaturas \?\? \[\],\s*modelosProntos,\s*Object\.fromEntries\(tokens\.map\(t=>\[t\.id,t\]\)\)/);
+});

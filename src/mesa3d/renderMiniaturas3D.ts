@@ -45,6 +45,8 @@ export function normalizarModeloNoChao(modelo: THREE.Object3D, alturaPadrao = 1.
   const clonarMaterial = (m: THREE.Material) => {
     const copia = m.clone();
     copia.userData.opacidadeOriginal = copia.opacity;
+    copia.userData.transparenciaOriginal = copia.transparent;
+    copia.userData.depthWriteOriginal = copia.depthWrite;
     return copia;
   };
   modelo.traverse((obj) => {
@@ -267,13 +269,17 @@ export function criarCamadaMiniaturas3D(
         ? miniaturasVisiveisNaPrevia.has(instancia.id)
         : visiveisNaPrevia === null ||
           (!!instancia.personagemId && visiveisNaPrevia.has(instancia.personagemId)));
-    const opacidade = instancia.oculto === true || token?.oculto === true ? 0.38 : 1;
+    // Herda a ocultação efetiva do personagem sem sobrescrever a instância salva.
+    const oculto = instancia.oculto === true || token?.oculto === true;
+    if (mostrandoPrevia() && oculto) group.visible = false;
+    const opacidade = oculto ? 0.38 : 1;
     group.traverse((obj) => {
       if (obj instanceof THREE.Mesh && obj !== estilos.get(instancia.id)) {
         const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
         for (const m of mats) {
           const antes = m.transparent;
-          m.transparent = opacidade < 1 || m.transparent;
+          m.transparent = oculto || m.userData.transparenciaOriginal === true;
+          m.depthWrite = !oculto && m.userData.depthWriteOriginal !== false;
           m.opacity =
             (typeof m.userData.opacidadeOriginal === 'number' ? m.userData.opacidadeOriginal : 1) *
             opacidade;
