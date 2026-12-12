@@ -2,6 +2,9 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react
 import { listarCampanhas } from '../hexatombe/campaignLibrary';
 import {
   listarMiniaturas3D,
+  CATEGORIAS_MINIATURAS_3D,
+  atualizarOrganizacaoMiniaturas3D,
+  filtrarMiniaturas3D,
   listarPastasMiniaturas3D,
   criarPastaMiniaturas3D,
   moverMiniaturasParaPasta3D,
@@ -29,6 +32,10 @@ export default function BibliotecaModelos3D() {
   const [modelos, setModelos] = useState<Miniatura3DRegistro[]>(listarMiniaturas3D);
   const [selecionado, setSelecionado] = useState('');
   const [filtro, setFiltro] = useState('');
+  const [categoriaFiltro, setCategoriaFiltro] = useState<string | null>(null);
+  const [somenteFavoritos, setSomenteFavoritos] = useState(false);
+  const [categoriaLote, setCategoriaLote] = useState('');
+  const [rascunhoEtiquetas, setRascunhoEtiquetas] = useState<{ id: string; valor: string } | null>(null);
   const [pastas, setPastas] = useState(listarPastasMiniaturas3D);
   const [pastaAtual, setPastaAtual] = useState<string | null>(null);
   const [novaPasta, setNovaPasta] = useState('');
@@ -66,6 +73,7 @@ export default function BibliotecaModelos3D() {
     };
   }, [atualizar]);
   const modelo = modelos.find((m) => m.id === selecionado) || null;
+  const etiquetasEditadas = rascunhoEtiquetas?.id === modelo?.id && rascunhoEtiquetas ? rascunhoEtiquetas.valor : (modelo?.etiquetas || []).join(', ');
   const usos = useMemo(() => (modelo ? localizarUsoMiniatura3D(modelo.id) : []), [modelo, modelos]);
   const campanhas = useMemo(() => {
     try {
@@ -74,10 +82,14 @@ export default function BibliotecaModelos3D() {
       return [];
     }
   }, [modelos]);
-  const modelosFiltrados = modelos.filter((m) =>
-    (pastaAtual === null || (m.pasta || '') === pastaAtual) &&
-    m.nome.toLocaleLowerCase('pt-BR').includes(filtro.trim().toLocaleLowerCase('pt-BR')),
-  );
+  const categorias = [...new Set<string>([...CATEGORIAS_MINIATURAS_3D, ...modelos.map((m) => m.categoria || '').filter(Boolean)])];
+  const modelosFiltrados = filtrarMiniaturas3D(modelos, {
+    busca: filtro, pasta: pastaAtual, categoria: categoriaFiltro, favoritos: somenteFavoritos,
+  });
+  const opcoesCategorias = () => <>
+    <option value="">Sem categoria</option>
+    {categorias.map((cat) => <option key={cat} value={cat}>{cat}</option>)}
+  </>;
   const opcoesPastas = () => <>
     <option value="">Sem pasta (raiz)</option>
     {pastas.map((p) => <option key={p} value={p}>{p}</option>)}
@@ -98,6 +110,14 @@ export default function BibliotecaModelos3D() {
   const total = modelos.reduce((n, m) => n + m.bytes, 0);
   const mostrarErro = (e: unknown) =>
     setAviso(e instanceof Error ? e.message : 'A operação não foi concluída.');
+  const organizar = (ids: readonly string[], dados: Parameters<typeof atualizarOrganizacaoMiniaturas3D>[1]) => {
+    if (ocupado) return;
+    try {
+      const quantidade = atualizarOrganizacaoMiniaturas3D(ids, dados);
+      if (dados.etiquetas !== undefined) setRascunhoEtiquetas(null);
+      setAviso(`Organização atualizada em ${quantidade} modelo(s).`);
+    } catch (e) { mostrarErro(e); }
+  };
   const criarPasta = () => {
     if (ocupado) return;
     try {
@@ -366,7 +386,7 @@ export default function BibliotecaModelos3D() {
             <input
               type="search"
               aria-label="Buscar modelos 3D"
-              placeholder="Buscar por nome..."
+              placeholder="Buscar nome, etiqueta, categoria..."
               value={filtro}
               onChange={(e) => setFiltro(e.target.value)}
             />
@@ -393,6 +413,20 @@ export default function BibliotecaModelos3D() {
               </div>
               {pastaAtual && <button type="button" disabled={ocupado} onClick={excluirPasta}>Excluir pasta vazia</button>}
               <small>Use / para criar caminhos, por exemplo: Inferno/Limbo.</small>
+            </div>
+            <div className="gm-modelos-pastas">
+              <label>Categoria
+                <select value={categoriaFiltro === null ? 'todas' : 'cat:' + categoriaFiltro}
+                  onChange={(e) => setCategoriaFiltro(e.target.value === 'todas' ? null : e.target.value.slice(4))}>
+                  <option value="todas">Todas as categorias</option>
+                  <option value="cat:">Sem categoria</option>
+                  {categorias.map((cat) => <option key={cat} value={'cat:' + cat}>{cat}</option>)}
+                </select>
+              </label>
+              <label className="gm-modelos-favoritos-filtro">
+                <input type="checkbox" checked={somenteFavoritos} onChange={(e) => setSomenteFavoritos(e.target.checked)} />
+                Somente favoritos
+              </label>
             </div>
             <div className="gm-modelos-multiselect" aria-label="Ações da biblioteca">
               <button
@@ -432,6 +466,12 @@ export default function BibliotecaModelos3D() {
                   <button type="button" className="gm-modelos-mover" disabled={ocupado || !selecionadosValidos.length}
                     onClick={() => moverParaPasta(selecionadosValidos, destinoLote)}>Mover selecionados</button>
                 </div>
+                <div className="gm-modelos-pasta-criar">
+                  <select aria-label="Categoria dos selecionados" value={categoriaLote} disabled={ocupado}
+                    onChange={(e) => setCategoriaLote(e.target.value)}>{opcoesCategorias()}</select>
+                  <button type="button" className="gm-modelos-mover" disabled={ocupado || !selecionadosValidos.length}
+                    onClick={() => organizar(selecionadosValidos, { categoria: categoriaLote })}>Categorizar selecionados</button>
+                </div>
                 <button
                   type="button"
                   className="excluir"
@@ -469,6 +509,7 @@ export default function BibliotecaModelos3D() {
                       setSelecionado(m.id);
                       setEditarNome(false);
                       setNome(m.nome);
+                      setRascunhoEtiquetas(null);
                       setAviso('');
                     }}
                   >
@@ -476,7 +517,9 @@ export default function BibliotecaModelos3D() {
                       ♟
                     </span>
                     <span>
-                      <strong>{m.nome}</strong>
+                      <strong>{m.favorito ? '★ ' : ''}{m.nome}</strong>
+                      {m.categoria && <small>{m.categoria}</small>}
+                      {!!m.etiquetas?.length && <small>{m.etiquetas.join(' · ')}</small>}
                       {m.pasta && <small>📁 {m.pasta}</small>}
                       <small>
                         {formatarMB(m.bytes)} · {m.triangulos.toLocaleString('pt-BR')} triângulos
@@ -530,6 +573,23 @@ export default function BibliotecaModelos3D() {
                     <select value={modelo.pasta || ''} disabled={ocupado}
                       onChange={(e) => moverParaPasta([modelo.id], e.target.value)}>{opcoesPastas()}</select>
                   </label>
+                </div>
+                <div className="gm-modelos-pastas">
+                  <label>Categoria do modelo
+                    <select value={modelo.categoria || ''} disabled={ocupado}
+                      onChange={(e) => organizar([modelo.id], { categoria: e.target.value })}>{opcoesCategorias()}</select>
+                  </label>
+                  <label>Etiquetas (separadas por vírgulas)
+                    <input key={modelo.id} type="text" value={etiquetasEditadas}
+                      maxLength={500} disabled={ocupado}
+                      onChange={(e) => setRascunhoEtiquetas({ id: modelo.id, valor: e.target.value })}
+                      onKeyDown={(e) => { if (e.key === 'Enter') organizar([modelo.id], { etiquetas: e.currentTarget.value.split(',') }); }} />
+                  </label>
+                  <button type="button" disabled={ocupado} onClick={() => organizar([modelo.id], { etiquetas: etiquetasEditadas.split(',') })}>Salvar etiquetas</button>
+                  <button type="button" disabled={ocupado} aria-pressed={!!modelo.favorito}
+                    onClick={() => organizar([modelo.id], { favorito: !modelo.favorito })}>
+                    {modelo.favorito ? '★ Remover dos favoritos' : '☆ Adicionar aos favoritos'}
+                  </button>
                 </div>
                 <div className="gm-modelos-acoes">
                   {editarNome ? (
