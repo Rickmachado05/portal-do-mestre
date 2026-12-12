@@ -2,7 +2,7 @@ const fs=require('node:fs');
 const assert=require('node:assert/strict');
 const ts=require('typescript');
 const base='src/';
-for(const file of ['lib/bibliotecaMiniaturas3D.ts','portal/BibliotecaModelos3D.tsx','mesa3d/Mesa3DPrototipo.tsx']){
+for(const file of ['lib/bibliotecaMiniaturas3D.ts','portal/BibliotecaModelos3D.tsx','mesa3d/Mesa3DPrototipo.tsx','mesa3d/gerarMiniaturasBiblioteca3D.ts']){
   const original=fs.readFileSync(base+file,'utf8');
   const parsed=ts.transpileModule(original,{fileName:file,reportDiagnostics:true,compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022}});
   const errors=(parsed.diagnostics||[]).filter(d=>d.category===ts.DiagnosticCategory.Error);
@@ -25,10 +25,11 @@ const dados=new Map([
 global.localStorage={getItem:k=>dados.get(k)||null,setItem:(k,v)=>dados.set(k,v),removeItem:k=>dados.delete(k),key:i=>[...dados.keys()][i]||null,get length(){return dados.size;}};
 global.window={dispatchEvent(){}};
 const removidos=[];
+const imagensSalvas = new Set(['portal-mestre-miniatura3d-thumb-v1:'+livre1,'portal-mestre-miniatura3d-thumb-v1:'+usados]);
 const compiled=ts.transpileModule(fs.readFileSync(base+'lib/bibliotecaMiniaturas3D.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 const mod={exports:{}};
 new Function('module','exports','require',compiled)(mod,mod.exports,req=>{
- assert.equal(req,'./storage');return {carregarArquivo:async()=>null,salvarArquivo:async()=>{},excluirArquivo:async key=>removidos.push(key)};
+ assert.equal(req,'./storage');return {carregarArquivo:async key=>imagensSalvas.has(key)?new Blob(['imagem'],{type:'image/webp'}):null,salvarArquivo:async()=>{},excluirArquivo:async key=>{removidos.push(key);imagensSalvas.delete(key);}};
 });
 (async()=>{
  const lib=mod.exports;
@@ -57,7 +58,9 @@ new Function('module','exports','require',compiled)(mod,mod.exports,req=>{
  const plano=lib.classificarModelosParaExclusao3D([livre1,usados,livre2,livre1,'mini-inexistente']);
  assert.deepEqual(plano,{livres:[livre1,livre2],protegidos:[usados]},'não selecionar repetidos nem modelos em uso');
  for(const id of plano.livres)await lib.excluirMiniaturaDaBiblioteca3D(id);
- assert.equal(removidos.length,2,'apagar dois GLBs do IndexedDB');
+ assert.equal(removidos.length,3,'apagar dois GLBs e uma miniatura do IndexedDB');
+ assert.ok(removidos.includes(lib.chaveImagemMiniatura3D(livre1)));
+ assert.ok(imagensSalvas.has(lib.chaveImagemMiniatura3D(usados)),'preservar thumbnail do modelo em uso');
  assert.deepEqual(lib.listarMiniaturas3D().map(m=>m.id),[usados],'modelo usado continua na biblioteca');
  await assert.rejects(lib.excluirMiniaturaDaBiblioteca3D(usados),/está em 1 cena/,'exclusão protegida no servidor local');
  console.log('v29.15.7 + v29.15.8: navegação na mesma aba fora do iframe, multisseleção, exclusão parcial, duplicatas, proteção entre campanhas aprovados.');
