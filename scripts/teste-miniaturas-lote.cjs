@@ -9,7 +9,7 @@ function carregar(rel, mods = {}) {
   return mod.exports;
 }
 const anim = carregar('src/mesa3d/animacoesMiniaturas3D.ts');
-const { editarMiniaturasEmLote3D, duplicarMiniaturasCena3D, agruparMiniaturasCena3D, desagruparMiniaturasCena3D, idsGrupoMiniatura3D, normalizarMiniaturasCena3D, definirVisibilidadeMiniaturas3D } = carregar('src/mesa3d/miniaturasCena3D.ts', {'./animacoesMiniaturas3D':anim});
+const { editarMiniaturasEmLote3D, duplicarMiniaturasCena3D, agruparMiniaturasCena3D, desagruparMiniaturasCena3D, idsGrupoMiniatura3D, normalizarMiniaturasCena3D, definirVisibilidadeMiniaturas3D, controlarAnimacoesMiniaturas3D } = carregar('src/mesa3d/miniaturasCena3D.ts', {'./animacoesMiniaturas3D':anim});
 const a={id:'inst-aaaaaa',modeloId:'mini-aaaaaa',nome:'Árvore',x:1,z:2,altura:1,escala:1,rotacao:0};
 const b={...a,id:'inst-bbbbbb',nome:'Mago',x:4,z:5,escala:2,personagemId:'mago',oculto:true};
 const c={...a,id:'inst-cccccc',nome:'Mesa',x:-3};
@@ -76,3 +76,21 @@ assert.equal(reveladas.miniaturas[0].travado,true);
 assert.equal(reveladas.miniaturas[2].grupoId,agrupadas[2].grupoId);
 assert.equal(b.oculto,true);
 console.log('Visibilidade: grupos, seleção deduplicada, bloqueios e vínculos preservados.');
+
+const animadas=[{...a,animacaoModo:'clip',animacaoIndice:2,animacaoVelocidade:1.5,travado:true},{...b,animacaoModo:'desligado'},c];
+const pausadas=controlarAnimacoesMiniaturas3D(animadas,[a.id,b.id],'pausar');
+assert.equal(pausadas.alteradas,1);
+assert.equal(pausadas.miniaturas[0].animacaoPausada,true);
+assert.equal(pausadas.miniaturas[0].animacaoIndice,2);
+assert.equal(pausadas.miniaturas[0].animacaoVelocidade,1.5);
+assert.equal(pausadas.miniaturas[0].travado,true);
+assert.equal(pausadas.miniaturas[1],animadas[1]);
+assert.equal(controlarAnimacoesMiniaturas3D(pausadas.miniaturas,[a.id],'pausar').alteradas,0);
+const retomadas=controlarAnimacoesMiniaturas3D(pausadas.miniaturas,[a.id],'continuar');
+assert.equal(retomadas.miniaturas[0].animacaoPausada,false);
+const reiniciadas=controlarAnimacoesMiniaturas3D(pausadas.miniaturas,[a.id],'reiniciar');
+assert.equal(reiniciadas.miniaturas[0].animacaoRevisao,1);
+assert.equal(reiniciadas.miniaturas[0].animacaoPausada,false);
+assert.equal(normalizarMiniaturasCena3D(pausadas.miniaturas)[0].animacaoPausada,true);
+assert.equal(normalizarMiniaturasCena3D(reiniciadas.miniaturas)[0].animacaoRevisao,1);
+console.log('Animações: pausa, retomada, reinício, persistência de estado e preservação dos clipes.');
