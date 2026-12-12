@@ -597,7 +597,7 @@ function JanelaFlutuante({
   }
   return (
     <section
-      className={`janela-flutuante ${classe} ${estado.minimizada ? 'minimizada' : ''} ${expandida?'pm-janela-expandida':''}`}
+      className={`janela-flutuante ${classe} ${estado.minimizada ? 'minimizada' : ''} ${expandida && estado.aberta && !estado.minimizada?'pm-janela-expandida':''}`}
       style={{
         left: `clamp(8px, ${estado.x}px, max(8px, calc(100vw - min(${estado.largura}px, 100vw - 16px) - 8px)))`,
         top: `clamp(8px, ${estado.y}px, max(8px, calc(100dvh - 240px)))`,

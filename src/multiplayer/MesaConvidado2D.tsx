@@ -1534,7 +1534,7 @@ export default function MesaConvidado2D(props: Props) {
         const painel = (
           <section
             key={id}
-            className={`janela-flutuante pm-jogo-janela ${id === 'combate' ? 'janela-iniciativa pm-jogo-janela-combate' : id === 'ficha' ? 'janela-recursos' : id === 'inventario' ? 'janela-inventario pm-jogo-janela-inventario' : id === 'chat' ? 'janela-chat pm-jogo-janela-chat' : id === 'diario' ? 'janela-diario pm-jogo-janela-diario' : id === 'musica' ? 'janela-musica pm-jogo-janela-musica' : id === 'clima' ? 'janela-clima pm-jogo-janela-clima' : 'janela-historico pm-jogo-janela-dados'} ${janela.minimizada ? 'minimizada' : ''} ${janela.expandida?'pm-janela-expandida':''}`}
+            className={`janela-flutuante pm-jogo-janela ${id === 'combate' ? 'janela-iniciativa pm-jogo-janela-combate' : id === 'ficha' ? 'janela-recursos' : id === 'inventario' ? 'janela-inventario pm-jogo-janela-inventario' : id === 'chat' ? 'janela-chat pm-jogo-janela-chat' : id === 'diario' ? 'janela-diario pm-jogo-janela-diario' : id === 'musica' ? 'janela-musica pm-jogo-janela-musica' : id === 'clima' ? 'janela-clima pm-jogo-janela-clima' : 'janela-historico pm-jogo-janela-dados'} ${janela.minimizada ? 'minimizada' : ''} ${janela.expandida && janela.aberta && !janela.minimizada?'pm-janela-expandida':''}`}
             aria-label={tituloJanela}
             style={{
               left: posicaoVisivel.x,

@@ -161,3 +161,11 @@
   .janela-flutuante > .pm-janela-rolagem {padding:3px 6px}
   .pm-janela-rolagem > button {min-height:30px}
 }
+
+/* Uma janela expandida ocupa a área de trabalho. O dock de dados tem
+   z-index próprio e não deve atravessar a ficha nem os demais painéis.
+   O estado do editor e dos atalhos permanece montado; volta ao restaurar.
+   body:has também cobre a iniciativa do convidado renderizada via portal. */
+body:has(.janela-flutuante.pm-janela-expandida:not(.minimizada)) .hd-dados-central {
+  display:none!important;
+}
