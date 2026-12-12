@@ -8695,6 +8695,8 @@ export default function Mesa3DPrototipo() {
                           </label>
                           <details className="m3d-mini-details m3d-mini-editar-cena" key={miniaturaSelecionada.id}>
                             <summary>Editar nome, vínculo e posição</summary>
+                            <section className="m3d-mini-editor-bloco" aria-label="Identidade e vínculo">
+                              <span className="m3d-mini-editor-titulo">IDENTIDADE E VÍNCULO</span>
                           <label>
                             Nome
                             <input
@@ -8725,8 +8727,10 @@ export default function Mesa3DPrototipo() {
                                 ))}
                             </select>
                           </label>
-                          <details className="m3d-mini-details" open>
-                            <summary>Posição, tamanho e rotação</summary>
+                            </section>
+                            <section className="m3d-mini-editor-bloco" aria-label="Posição, tamanho e rotação">
+                              <span className="m3d-mini-editor-titulo">POSIÇÃO, TAMANHO E ROTAÇÃO</span>
+                              {miniaturaSelecionada.personagemId && <p className="m3d-mini-editor-ajuda">A posição X/Z acompanha o token do personagem.</p>}
                             <div className="m3d-mini-grid">
                               <label>
                                 X (m)
@@ -8788,8 +8792,7 @@ export default function Mesa3DPrototipo() {
                               </label>
                             </div>
                             <label>
-                              Rotação ({Math.round((miniaturaSelecionada.rotacao * 180) / Math.PI)}
-                              °)
+                              <span className="m3d-mini-editor-rotacao">Rotação <strong>{Math.round((miniaturaSelecionada.rotacao * 180) / Math.PI)}°</strong></span>
                               <input
                                 type="range"
                                 min="-3.14159"
@@ -8803,7 +8806,7 @@ export default function Mesa3DPrototipo() {
                                 }
                               />
                             </label>
-                          </details>
+                            </section>
                           </details>
                           <details className="m3d-mini-details">
                             <summary>Animação idle (opcional)</summary>
