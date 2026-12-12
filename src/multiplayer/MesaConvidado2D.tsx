@@ -1,4 +1,5 @@
 import OpcoesGraficas3D from '../mesa3d/OpcoesGraficas3D';
+import ConfigurarAtalhosVisuais from '../lib/ConfigurarAtalhosVisuais';
 import {
   useEffect,
   useRef,
@@ -1080,6 +1081,7 @@ export default function MesaConvidado2D(props: Props) {
                 <span aria-hidden="true">♫</span>
                 <strong>Música</strong>
               </button>
+              <ConfigurarAtalhosVisuais />
               {visualizacao === '3d' && <OpcoesGraficas3D />}
             </div>
           )}
