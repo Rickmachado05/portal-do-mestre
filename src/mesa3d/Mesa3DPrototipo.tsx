@@ -183,6 +183,7 @@ import {
 } from '../lib/bibliotecaMiniaturas3D';
 import {
   criarInstanciaMiniatura3D,
+  editarMiniaturasEmLote3D,
   vincularModeloAoPersonagem3D,
   desvincularMiniatura3D,
   type InstanciaMiniatura3D,
@@ -422,6 +423,11 @@ export default function Mesa3DPrototipo() {
   const [buscaMiniaturasCena, setBuscaMiniaturasCena] = useState('');
   const modeloMiniaturaRef = useRef('');
   const [miniaturaSelecionadaId, setMiniaturaSelecionadaId] = useState<string | null>(null);
+  const [modoLoteMiniaturas, setModoLoteMiniaturas] = useState(false);
+  const [idsLoteMiniaturas, setIdsLoteMiniaturas] = useState<string[]>([]);
+  const [edicaoLoteMiniaturas, setEdicaoLoteMiniaturas] = useState({dx:'0',dz:'0',deltaAltura:'0',fatorEscala:'1',graus:'0'});
+  const encerrarLoteMiniaturas = () => { setModoLoteMiniaturas(false); setIdsLoteMiniaturas([]); };
+
   const [nomesAnimacoesLegadas, setNomesAnimacoesLegadas] = useState<Record<string, string[]>>({});
   const [personagemParaMiniatura, setPersonagemParaMiniatura] = useState('');
   const [colocandoMiniatura, setColocandoMiniatura] = useState(false);
@@ -1272,6 +1278,35 @@ export default function Mesa3DPrototipo() {
   const selecionadoObjeto = cenario.objetos.find((o) => o.id === selecionado);
   const miniaturasCena = cenario.miniaturas ?? [];
   const miniaturaSelecionada = miniaturasCena.find((m) => m.id === miniaturaSelecionadaId);
+  const miniaturasFiltradasCena = miniaturasCena.filter(m => {
+    const nomePersonagem = estado.unidades.find(u => u.id === m.personagemId)?.nome ?? '';
+    return `${m.nome} ${nomePersonagem}`.toLocaleLowerCase('pt-BR').includes(buscaMiniaturasCena.trim().toLocaleLowerCase('pt-BR'));
+  });
+  const selecionadasLoteMiniaturas = miniaturasCena.filter(m => idsLoteMiniaturas.includes(m.id));
+  const idsValidosLoteMiniaturas = selecionadasLoteMiniaturas.map(m => m.id);
+  useEffect(() => {
+    if (!painelModelosAberto || abaMiniaturas !== 'cena' || !modoMestre) encerrarLoteMiniaturas();
+  }, [painelModelosAberto, abaMiniaturas, modoMestre]);
+  const aplicarLoteMiniaturas = () => {
+    if (!modoMestreRef.current || visaoIndividualRef.current || !modoLoteMiniaturas) return;
+    try {
+      if (Object.values(edicaoLoteMiniaturas).some(v => !v.trim())) throw Error('Preencha todos os valores.');
+      const atual = cenarioRef.current;
+      const d = dimensoesTerreno3D(atual);
+      const {dx,dz,deltaAltura,fatorEscala,graus} = edicaoLoteMiniaturas;
+      const resultado = editarMiniaturasEmLote3D(atual.miniaturas ?? [], idsValidosLoteMiniaturas, {
+        dx:Number(dx),dz:Number(dz),deltaAltura:Number(deltaAltura),fatorEscala:Number(fatorEscala),graus:Number(graus),
+      }, d.largura/2,d.profundidade/2);
+      if (!resultado.alteradas) {
+        setAvisoMiniatura(resultado.vinculadas ? 'A posição X/Z dos personagens vinculados acompanha seus tokens.' : 'Nenhuma transformação a aplicar.');
+        return;
+      }
+      if (mudarCenario({...atual,miniaturas:resultado.miniaturas})) {
+        setAvisoMiniatura(`${resultado.alteradas} miniatura(s) atualizada(s).${resultado.vinculadas ? ' '+resultado.vinculadas+' vinculada(s) mantiveram X/Z.' : ''}`);
+        setEdicaoLoteMiniaturas({dx:'0',dz:'0',deltaAltura:'0',fatorEscala:'1',graus:'0'});
+      } else setAvisoMiniatura('Não foi possível salvar a edição coletiva.');
+    } catch(e) { setAvisoMiniatura(e instanceof Error ? e.message : 'Falha na edição coletiva.'); }
+  };
   const metadadosAnimacaoSelecionada = bibliotecaMiniaturas.find(
     (m) => m.id === miniaturaSelecionada?.modeloId,
   );
@@ -1476,10 +1511,12 @@ export default function Mesa3DPrototipo() {
         posicaoRef.current = posicaoLivre3D(salvo, PONTO_INICIAL);
         salaRef.current?.avatar.position.set(posicaoRef.current.x, 0, posicaoRef.current.z);
       }
+      return true;
     } catch {
       setAvisoEdicao(
         'Não foi possível salvar o cenário. Verifique o espaço do navegador e faça um backup.',
       );
+      return false;
     }
   };
   const atualizarObjeto = (idObjeto: string, alteracao: Partial<ObjetoCena3D>) => {
@@ -1579,6 +1616,7 @@ export default function Mesa3DPrototipo() {
     barreiraSelecionadaRef.current = null;
     setBarreiraSelecionada(null);
     setMiniaturaSelecionadaId(null);
+    encerrarLoteMiniaturas();
     setColocandoMiniatura(false);
     colocandoMiniaturaRef.current = false;
     setConfirmarLimpeza(false);
@@ -2611,9 +2649,10 @@ export default function Mesa3DPrototipo() {
   useEffect(() => {
     const sala = salaRef.current;
     if (!sala) return;
-    if (miniaturaSelecionadaId) sala.selecionarMiniatura(miniaturaSelecionadaId);
+    if (modoLoteMiniaturas && modoMestre && !visaoIndividualId) sala.selecionarMiniatura(idsValidosLoteMiniaturas);
+    else if (miniaturaSelecionadaId) sala.selecionarMiniatura(miniaturaSelecionadaId);
     else sala.selecionarToken(tokenSelecionadoId);
-  }, [miniaturaSelecionadaId, tokenSelecionadoId, cenario, salaPronta]);
+  }, [modoLoteMiniaturas, idsLoteMiniaturas, miniaturaSelecionadaId, tokenSelecionadoId, cenario, salaPronta, modoMestre, visaoIndividualId]);
   const mostrarTracosBarreiras3D =
     modoMestre && !visaoIndividualId &&
     (cenaAtual?.mostrarMarcadoresBarreiras !== false ||
@@ -4067,6 +4106,7 @@ export default function Mesa3DPrototipo() {
           modeloNoChao &&
           !cenarioRef.current.miniaturas?.find((m) => m.id === modeloNoChao)?.personagemId
         ) {
+          encerrarLoteMiniaturas();
           setMiniaturaSelecionadaId(modeloNoChao);
           setAbaMiniaturas('cena');
           setPainelAtivo('miniaturas');
@@ -8670,7 +8710,37 @@ export default function Mesa3DPrototipo() {
                         value={buscaMiniaturasCena}
                         onChange={(e) => setBuscaMiniaturasCena(e.target.value)}
                       />
-                      {miniaturaSelecionada && (
+                      <div className="m3d-mini-lote-barra">
+                        <button type="button" aria-pressed={modoLoteMiniaturas} onClick={() => {
+                          if (modoLoteMiniaturas) encerrarLoteMiniaturas();
+                          else {
+                            setModoLoteMiniaturas(true);
+                            setIdsLoteMiniaturas(miniaturaSelecionadaId ? [miniaturaSelecionadaId] : []);
+                          }
+                        }}>{modoLoteMiniaturas ? 'Sair da edição coletiva' : '☑ Editar em conjunto'}</button>
+                        {modoLoteMiniaturas && <span>{idsValidosLoteMiniaturas.length} selecionada(s)</span>}
+                      </div>
+                      {modoLoteMiniaturas && <div className="m3d-mini-card m3d-mini-acoes-cena m3d-mini-lote">
+                        <div className="m3d-mini-lote-barra">
+                          <button type="button" disabled={!miniaturasFiltradasCena.length} onClick={() => setIdsLoteMiniaturas(ids => [...new Set([...ids, ...miniaturasFiltradasCena.map(m => m.id)])])}>Selecionar visíveis na lista</button>
+                          <button type="button" disabled={!idsValidosLoteMiniaturas.length} onClick={() => setIdsLoteMiniaturas([])}>Limpar</button>
+                        </div>
+                        <span className="m3d-mini-editor-titulo">TRANSFORMAÇÕES RELATIVAS</span>
+                        <div className="m3d-mini-grid">
+                          {([
+                            ['dx','Mover X (m)','0.25'],['dz','Mover Z (m)','0.25'],
+                            ['deltaAltura','Elevar / baixar (m)','0.05'],['fatorEscala','Multiplicar escala','0.1'],
+                            ['graus','Girar (°)','15'],
+                          ] as const).map(([campo,rotulo,passo]) => <label key={campo}>{rotulo}
+                            <input type="number" step={passo} min={campo === 'fatorEscala' ? '0.01' : undefined}
+                              value={edicaoLoteMiniaturas[campo]} onChange={e => setEdicaoLoteMiniaturas(v => ({...v,[campo]:e.target.value}))} />
+                          </label>)}
+                        </div>
+                        <p className="m3d-mini-muted">X/Z e altura somam deslocamentos; escala multiplica o tamanho atual; rotação gira cada modelo no próprio eixo.</p>
+                        {selecionadasLoteMiniaturas.some(m => m.personagemId) && <p className="m3d-mini-muted">Personagens vinculados mantêm X/Z dos tokens; altura, escala e rotação podem ser ajustadas.</p>}
+                        <button type="button" className="m3d-mini-lote-aplicar" disabled={!idsValidosLoteMiniaturas.length} onClick={aplicarLoteMiniaturas}>Aplicar aos selecionados</button>
+                      </div>}
+                      {!modoLoteMiniaturas && miniaturaSelecionada && (
                         <div className="m3d-mini-card m3d-mini-acoes-cena" aria-label="Editor da miniatura selecionada">
                           <div className="m3d-mini-secao-titulo">
                             <div className="m3d-mini-selecionado-resumo">
@@ -8899,21 +8969,16 @@ export default function Mesa3DPrototipo() {
                         </div>
                       )}
                       <div className="m3d-mini-lista m3d-mini-lista-cena" aria-label="Miniaturas colocadas na cena">
-                        {miniaturasCena
-                          .filter((m) => {
-                            const nomePersonagem =
-                              estado.unidades.find((u) => u.id === m.personagemId)?.nome ?? '';
-                            return `${m.nome} ${nomePersonagem}`
-                              .toLocaleLowerCase('pt-BR')
-                              .includes(buscaMiniaturasCena.trim().toLocaleLowerCase('pt-BR'));
-                          })
+                        {miniaturasFiltradasCena
                           .map((m) => (
                             <button
                               type="button"
                               key={m.id}
-                              className={`m3d-mini-list-item ${miniaturaSelecionadaId === m.id ? 'ativo' : ''}`}
-                              aria-pressed={miniaturaSelecionadaId === m.id}
-                              onClick={() => setMiniaturaSelecionadaId(m.id)}
+                              className={`m3d-mini-list-item ${(modoLoteMiniaturas ? idsLoteMiniaturas.includes(m.id) : miniaturaSelecionadaId === m.id) ? 'ativo' : ''}`}
+                              aria-pressed={modoLoteMiniaturas ? idsLoteMiniaturas.includes(m.id) : miniaturaSelecionadaId === m.id}
+                              onClick={() => modoLoteMiniaturas
+                                ? setIdsLoteMiniaturas(ids => ids.includes(m.id) ? ids.filter(id => id !== m.id) : [...ids,m.id])
+                                : setMiniaturaSelecionadaId(m.id)}
                             >
                               <span className={`m3d-mini-list-icon ${imagensModelosMesa[m.modeloId] ? 'm3d-mini-list-thumb' : ''}`} aria-hidden="true">
                                 {imagensModelosMesa[m.modeloId] ? <img src={imagensModelosMesa[m.modeloId]} alt="" loading="lazy" decoding="async" /> : '♙'}
@@ -8927,7 +8992,7 @@ export default function Mesa3DPrototipo() {
                                   {m.oculto ? ' · Oculta' : ''}
                                 </small>
                               </span>
-                              {miniaturaSelecionadaId === m.id && (
+                              {(modoLoteMiniaturas ? idsLoteMiniaturas.includes(m.id) : miniaturaSelecionadaId === m.id) && (
                                 <span className="m3d-mini-check" aria-label="Selecionado">
                                   ✓
                                 </span>
