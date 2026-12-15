@@ -1,3 +1,4 @@
+import { normalizarBonusAcerto } from './bonusAcerto.mjs';
 import { normalizarIconeAcao } from './iconesAcao';
 import { normalizarAjusteRetrato, type AjusteRetrato } from '../lib/retratoAjuste';
 import { importarFichaHexatombe } from '../impeto/importador';
@@ -55,6 +56,7 @@ export type FichaDados = {
   regen?: string;
   basicName?: string;
   basicDamage?: string;
+  bonusAcerto?: number;
   basicDescription?: string;
   basicShortDescription?: string;
   basicIcon?: string;
@@ -288,6 +290,7 @@ export function validarFicha(input: unknown): FichaDados {
     story: typeof v.story === 'string' ? v.story.slice(0, 12000) : '',
     regen: typeof v.regen === 'string' ? v.regen.slice(0, 40) : '',
     basicName: typeof v.basicName === 'string' ? v.basicName.slice(0, 80) : '',
+    bonusAcerto: normalizarBonusAcerto(v.bonusAcerto),
     basicDamage: typeof v.basicDamage === 'string' ? v.basicDamage.slice(0, 80) : '',
     basicDescription:
       typeof v.basicDescription === 'string' ? v.basicDescription.slice(0, 650) : '',

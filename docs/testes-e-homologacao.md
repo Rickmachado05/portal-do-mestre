@@ -104,3 +104,7 @@ Os resultados devem ser associados à versão efetivamente testada.
 - [Teste de homologação com seis convidados](../scripts/multiplayer-homologacao-seis-v29-15-28.test.mjs)
 - [Arquitetura multiplayer](multiplayer.md)
 - [Processo de desenvolvimento](processo-de-desenvolvimento.md)
+
+## Sessão real — Os Nove Círculos do Inferno, Sessão I
+
+Relato do mestre em 14/12/2026: sete jogadores e um mestre, aproximadamente seis horas de partida. Estabilidade geral e modelos 3D aprovados no uso real; nenhuma falha adicional relatada. A observação de interface foi a ausência das setas de subir/descer nos menus dos convidados. A necessidade de aumentar a taxa de acerto dos inimigos é um ajuste de balanceamento, não uma falha do motor de dados. Versão exata do deploy durante a sessão não informada. O registro não substitui os testes automatizados.

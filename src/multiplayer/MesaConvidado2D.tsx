@@ -1581,7 +1581,7 @@ export default function MesaConvidado2D(props: Props) {
               </button>
             </header>
             {(!janela.minimizada || id === 'chat' || id === 'musica') && (
-              <ConteudoJanela className="pm-jogo-janela-corpo" oculto={janela.minimizada || !janela.aberta} titulo={tituloJanela}>
+              <ConteudoJanela mostrarNavegacao className="pm-jogo-janela-corpo" oculto={janela.minimizada || !janela.aberta} titulo={tituloJanela}>
                 {conteudo}
               </ConteudoJanela>
             )}
