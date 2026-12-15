@@ -1,3 +1,4 @@
+import { normalizarBonusAcerto, formulaAcerto } from '../src/hexatombe/bonusAcerto.mjs';
 /**
  * Portal do Mestre — multiplayer fase 8: Mesa 2D do jogador, chat unificado e publicação filtrada.
  * Servidor HTTP/SSE + WebSocket de leitura sem dependências externas. Histórico de chat só em memória.
@@ -360,6 +361,7 @@ function normalizarFichas(entrada){
       if(a.pc!==undefined)acao.pc=numeros(a,'pc',maxCusto);
       if(a.px!==undefined)acao.px=numeros(a,'px',maxCusto);
       if(a.enIndefinida!==undefined)acao.enIndefinida=a.enIndefinida===true;
+      if(a.bonusAcerto!==undefined)acao.bonusAcerto=normalizarBonusAcerto(a.bonusAcerto);
       if(a.exigeCA!==undefined)acao.exigeCA=a.exigeCA===true;
       return acao;
     });
@@ -504,7 +506,7 @@ function prepararRolagem(ficha,corpo){
   if(corpo.modalidade==='teste'){
     if(!['basico','ofensiva','controle'].includes(acao.categoria))
       return {erro:'Esta ação não exige teste de acerto.'};
-    return {dados:interpretarFormula('1d20'),acaoNome:`Acerto · ${acao.nome}`,categoria:'teste'};
+    return {dados:interpretarFormula(formulaAcerto(acao.bonusAcerto)),acaoNome:`Acerto · ${acao.nome}`,categoria:'teste'};
   }
   if(corpo.modalidade!=='valor')return {erro:'Modalidade de rolagem inválida.'};
   const dados=interpretarFormula(acao.valor,true);

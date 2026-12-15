@@ -16,6 +16,7 @@ const mapa = {
   'scripts/auxiliar-mestre/abrir-auxiliar.ps1': 'scripts/auxiliar-mestre/abrir-auxiliar.ps1',
   'scripts/auxiliar-mestre/auxiliar-mestre.mjs': 'scripts/auxiliar-mestre/auxiliar-mestre.mjs',
   'scripts/multiplayer-server.mjs': 'scripts/multiplayer-server.mjs',
+  'src/hexatombe/bonusAcerto.mjs': 'src/hexatombe/bonusAcerto.mjs',
   'scripts/multiplayer-persistencia.mjs': 'scripts/multiplayer-persistencia.mjs',
   'scripts/multiplayer-static.mjs': 'scripts/multiplayer-static.mjs',
   'scripts/multiplayer-websocket.mjs': 'scripts/multiplayer-websocket.mjs',

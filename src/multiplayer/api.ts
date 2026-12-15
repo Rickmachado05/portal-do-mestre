@@ -150,6 +150,7 @@ export type AcaoFichaCompartilhada = {
   px?: number;
   enIndefinida?: boolean;
   exigeCA?: boolean;
+  bonusAcerto?: number;
 };
 export type FichaCompartilhada = {
   id: string;
