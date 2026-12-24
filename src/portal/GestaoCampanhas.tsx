@@ -1,3 +1,4 @@
+import PacotesSessaoPainel from './PacotesSessaoPainel';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import MultiplayerMestre from '../multiplayer/MultiplayerMestre';
 import type { ChangeEvent, FormEvent } from 'react';
@@ -153,6 +154,7 @@ export default function GestaoCampanhas({
   });
   const [erro, setErro] = useState('');
   const [busca, setBusca] = useState('');
+  const pacotesDialog = useRef<HTMLDialogElement>(null);
   const [filtro, setFiltro] = useState<'ativas' | 'arquivadas'>('ativas');
   const [pagina, setPagina] = useState(1);
   const [edicao, setEdicao] = useState<CampanhaMeta | null | false>(false);
@@ -350,7 +352,12 @@ export default function GestaoCampanhas({
         <button className="hp-button hp-button-primary" type="button" onClick={() => abrir()}>
           ＋ Nova campanha
         </button>
+        <button className="hp-button" type="button" onClick={() => pacotesDialog.current?.showModal()}>⇅ Importar e exportar</button>
       </div>
+      <dialog ref={pacotesDialog} className="pm-pacotes-dialog" aria-label="Importar e exportar sessões" onClick={e=>{if(e.target===e.currentTarget)pacotesDialog.current?.close();}}>
+        <div className="pm-pacotes-dialog-head"><span>GERENCIAMENTO DE CAMPANHAS</span><button type="button" className="hp-button" onClick={()=>pacotesDialog.current?.close()} aria-label="Fechar">×</button></div>
+        <PacotesSessaoPainel campanhas={lista} />
+      </dialog>
       {erro && (
         <div className="hp-feedback" role="status">
           {erro}
