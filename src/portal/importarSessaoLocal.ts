@@ -1,3 +1,4 @@
+import { prepararMusica, type MusicaSessao } from './dependenciasMusica';
 import { importarFichasSessao, desfazerFichasSessao, type FichaPacote } from './dependenciasFichas';
 import { importarModelos, remapearModelos, desfazerModelos, type ModeloPacote } from './dependenciasModelos';
 import { carregarArquivo, salvarArquivo, excluirArquivo } from '../lib/storage';
@@ -6,7 +7,7 @@ import { integrarSessao, type EstadoCampanhaModular, type ConteudoSessao } from 
 import type { PacoteModular } from './pacoteModular';
 
 export type AnexoSessao = { chave: string; caminho: string; mime: string };
-export type DadosSessao = ConteudoSessao & { arquivos: AnexoSessao[]; modelos?: ModeloPacote[]; fichas?:FichaPacote[]; cenarios3D?:Record<string,unknown> };
+export type DadosSessao = ConteudoSessao & { arquivos: AnexoSessao[]; modelos?: ModeloPacote[]; fichas?:FichaPacote[]; cenarios3D?:Record<string,unknown>; musica?:MusicaSessao };
 /** Importação aditiva de estado e arquivos locais. Executar com as mesas fechadas. */
 export async function importarSessaoLocal(id: string, pacote: PacoteModular): Promise<void> {
   if (pacote.manifesto.tipo !== 'sessao' || !obterCampanha(id)) throw Error('Campanha ou pacote incompatível.');
@@ -30,6 +31,8 @@ export async function importarSessaoLocal(id: string, pacote: PacoteModular): Pr
       if(existente.type!==blob.type || x.length!==y.length || x.some((v,i)=>v!==y[i])) throw Error('Conflito de anexo: '+a.chave);
     } else pendentes.push({chave:destino,blob});
   }
+  const musica=dados.musica?prepararMusica(id,dados.musica,dados.cenas.map(c=>c.id)):[];
+  const anterioresMusica=new Map(musica.map(([k])=>[k,localStorage.getItem(k)]));
   const gravados: string[] = [];
   const modelosCriados:string[]=[];
   const fichasCriadas:string[]=[];
@@ -47,8 +50,10 @@ export async function importarSessaoLocal(id: string, pacote: PacoteModular): Pr
     }
     if(localStorage.getItem(chave)!==original) throw Error('A campanha mudou durante a importação.');
     for(const [cenaId,valor] of Object.entries(conteudo.cenarios3D??{})){if(!conteudo.cenas.some(c=>c.id===cenaId)||!/^[a-zA-Z0-9_-]+$/.test(cenaId))throw Error('Cenário 3D inválido.');const k='portal-mestre-cenario3d-v1:'+id+':'+cenaId;if(localStorage.getItem(k)!==null)throw Error('Conflito de cenário 3D.');localStorage.setItem(k,JSON.stringify(valor));cenariosGravados.push(k);}
+    for(const [k,v] of musica)localStorage.setItem(k,v);
     localStorage.setItem(chave,JSON.stringify(integrado));
   } catch(e) {
+    for(const [k,v] of anterioresMusica){if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}
     for(const k of cenariosGravados)localStorage.removeItem(k);
     for(const k of gravados.reverse()) await excluirArquivo(k);
     await desfazerFichasSessao(fichasCriadas);
