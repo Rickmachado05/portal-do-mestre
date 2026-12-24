@@ -1,10 +1,11 @@
+import { importarModelos, remapearModelos, desfazerModelos, type ModeloPacote } from './dependenciasModelos';
 import { carregarArquivo, salvarArquivo, excluirArquivo } from '../lib/storage';
 import { chaveArquivoCampanha, chaveEstadoCampanha, obterCampanha } from '../hexatombe/campaignLibrary';
 import { integrarSessao, type EstadoCampanhaModular, type ConteudoSessao } from '../hexatombe/integrarSessao';
 import type { PacoteModular } from './pacoteModular';
 
 export type AnexoSessao = { chave: string; caminho: string; mime: string };
-export type DadosSessao = ConteudoSessao & { arquivos: AnexoSessao[] };
+export type DadosSessao = ConteudoSessao & { arquivos: AnexoSessao[]; modelos?: ModeloPacote[] };
 /** Importação aditiva de estado e arquivos locais. Executar com as mesas fechadas. */
 export async function importarSessaoLocal(id: string, pacote: PacoteModular): Promise<void> {
   if (pacote.manifesto.tipo !== 'sessao' || !obterCampanha(id)) throw Error('Campanha ou pacote incompatível.');
@@ -13,7 +14,7 @@ export async function importarSessaoLocal(id: string, pacote: PacoteModular): Pr
   if (!original) throw Error('Abra e salve a campanha antes de importar.');
   const dados = pacote.conteudo as DadosSessao;
   if (!dados || !Array.isArray(dados.arquivos)) throw Error('Lista de anexos inválida.');
-  const novo = integrarSessao(JSON.parse(original) as EstadoCampanhaModular, dados);
+  integrarSessao(JSON.parse(original) as EstadoCampanhaModular, dados);
   const vistos = new Set<string>();
   const pendentes: { chave: string; blob: Blob }[] = [];
   for (const a of dados.arquivos) {
@@ -29,16 +30,20 @@ export async function importarSessaoLocal(id: string, pacote: PacoteModular): Pr
     } else pendentes.push({chave:destino,blob});
   }
   const gravados: string[] = [];
+  const modelosCriados:string[]=[];
   try {
+    const mapa=await importarModelos(pacote,dados.modelos??[],modelosCriados);
+    const integrado=integrarSessao(JSON.parse(original) as EstadoCampanhaModular,remapearModelos(dados,mapa));
     for(const a of pendentes) {
       if(await carregarArquivo(a.chave)) throw Error('Anexo alterado durante a importação.');
       await salvarArquivo(a.chave,a.blob);
       gravados.push(a.chave);
     }
     if(localStorage.getItem(chave)!==original) throw Error('A campanha mudou durante a importação.');
-    localStorage.setItem(chave,JSON.stringify(novo));
+    localStorage.setItem(chave,JSON.stringify(integrado));
   } catch(e) {
     for(const k of gravados.reverse()) await excluirArquivo(k);
+    await desfazerModelos(modelosCriados);
     throw e;
   }
 }
