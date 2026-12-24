@@ -1,0 +1,44 @@
+import { carregarArquivo, salvarArquivo, excluirArquivo } from '../lib/storage';
+import { chaveArquivoCampanha, chaveEstadoCampanha, obterCampanha } from '../hexatombe/campaignLibrary';
+import { integrarSessao, type EstadoCampanhaModular, type ConteudoSessao } from '../hexatombe/integrarSessao';
+import type { PacoteModular } from './pacoteModular';
+
+export type AnexoSessao = { chave: string; caminho: string; mime: string };
+export type DadosSessao = ConteudoSessao & { arquivos: AnexoSessao[] };
+/** Importação aditiva de estado e arquivos locais. Executar com as mesas fechadas. */
+export async function importarSessaoLocal(id: string, pacote: PacoteModular): Promise<void> {
+  if (pacote.manifesto.tipo !== 'sessao' || !obterCampanha(id)) throw Error('Campanha ou pacote incompatível.');
+  const chave = chaveEstadoCampanha(id);
+  const original = localStorage.getItem(chave);
+  if (!original) throw Error('Abra e salve a campanha antes de importar.');
+  const dados = pacote.conteudo as DadosSessao;
+  if (!dados || !Array.isArray(dados.arquivos)) throw Error('Lista de anexos inválida.');
+  const novo = integrarSessao(JSON.parse(original) as EstadoCampanhaModular, dados);
+  const vistos = new Set<string>();
+  const pendentes: { chave: string; blob: Blob }[] = [];
+  for (const a of dados.arquivos) {
+    if (!a || typeof a.chave !== 'string' || !/^[a-zA-Z0-9_:.\-]{1,250}$/.test(a.chave) || a.chave.startsWith('campanha:') || a.chave.startsWith('biblioteca:') || typeof a.mime !== 'string' || typeof a.caminho !== 'string' || !Object.hasOwn(pacote.anexos,a.caminho)) throw Error('Anexo inválido.');
+    const destino = chaveArquivoCampanha(id,a.chave);
+    if(vistos.has(destino)) throw Error('Anexo duplicado.');
+    vistos.add(destino);
+    const blob = new Blob([new Uint8Array(pacote.anexos[a.caminho])],{type:a.mime});
+    const existente = await carregarArquivo(destino);
+    if(existente) {
+      const x = new Uint8Array(await existente.arrayBuffer()), y = new Uint8Array(await blob.arrayBuffer());
+      if(existente.type!==blob.type || x.length!==y.length || x.some((v,i)=>v!==y[i])) throw Error('Conflito de anexo: '+a.chave);
+    } else pendentes.push({chave:destino,blob});
+  }
+  const gravados: string[] = [];
+  try {
+    for(const a of pendentes) {
+      if(await carregarArquivo(a.chave)) throw Error('Anexo alterado durante a importação.');
+      await salvarArquivo(a.chave,a.blob);
+      gravados.push(a.chave);
+    }
+    if(localStorage.getItem(chave)!==original) throw Error('A campanha mudou durante a importação.');
+    localStorage.setItem(chave,JSON.stringify(novo));
+  } catch(e) {
+    for(const k of gravados.reverse()) await excluirArquivo(k);
+    throw e;
+  }
+}
