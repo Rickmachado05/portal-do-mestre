@@ -11,7 +11,6 @@ export default function PacotesSessaoPainel({campanhas}:{campanhas:CampanhaMeta[
   const [ocupado,setOcupado]=useState(false);
   const [arquivo,setArquivo]=useState<File|null>(null);
   const [selecionados,setSelecionados]=useState<string[]>([]);
-  const [anexos,setAnexos]=useState('');
   const [titulo,setTitulo]=useState('Nova sessão');
   let estado: {cenas?:Entrada[]; unidades?:Entrada[]; paginasDiario?:Entrada[]}={};
   try {estado=JSON.parse(localStorage.getItem(chaveEstadoCampanha(id))||'{}');} catch { /* estado inválido */ }
@@ -27,8 +26,8 @@ export default function PacotesSessaoPainel({campanhas}:{campanhas:CampanhaMeta[
     </div><div className="pm-pacotes-card"><h3>↑ Exportar sessão</h3><p>Escolha o conteúdo que deseja compartilhar.</p>
     <input value={titulo} onChange={e=>setTitulo(e.target.value)} placeholder="Título da sessão"/>
     {id&&grupos.map(([grupo,itens])=><fieldset key={grupo}><legend>{grupo}</legend>{(itens??[]).map(item=>{const chave=grupo+':'+item.id;return <label key={chave} style={{display:'block'}}><input type="checkbox" checked={selecionados.includes(chave)} onChange={e=>setSelecionados(s=>e.target.checked?[...s,chave]:s.filter(x=>x!==chave))}/>{item.nome??item.titulo??item.id}</label>;})}</fieldset>)}
-    <label>Chaves de anexos (uma por linha, seleção manual)<textarea value={anexos} onChange={e=>setAnexos(e.target.value)}/></label>
-    <button disabled={!id||!selecionados.length||ocupado} onClick={()=>void executar(async()=>{const ids=(g:string)=>selecionados.filter(x=>x.startsWith(g+':')).map(x=>x.slice(g.length+1));const zip=await exportarSessaoLocal(id,titulo,{cenas:ids('cenas'),unidades:ids('unidades'),paginasDiario:ids('paginasDiario'),arquivos:anexos.split('\n').map(x=>x.trim()).filter(Boolean)});const url=URL.createObjectURL(new Blob([new Uint8Array(zip)],{type:'application/zip'}));const a=document.createElement('a');a.href=url;a.download='sessao.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);setMensagem('Pacote exportado.');})}>Exportar sessão</button>
+    <p className="pm-pacotes-recursos">✓ Arquivos locais vinculados são incluídos automaticamente. Recursos globais e 3D ainda estão em integração.</p>
+    <button disabled={!id||!selecionados.length||ocupado} onClick={()=>void executar(async()=>{const ids=(g:string)=>selecionados.filter(x=>x.startsWith(g+':')).map(x=>x.slice(g.length+1));const zip=await exportarSessaoLocal(id,titulo,{cenas:ids('cenas'),unidades:ids('unidades'),paginasDiario:ids('paginasDiario')});const url=URL.createObjectURL(new Blob([new Uint8Array(zip)],{type:'application/zip'}));const a=document.createElement('a');a.href=url;a.download='sessao.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);setMensagem('Pacote exportado.');})}>Exportar sessão</button>
     </div></div></details><p role="status">{ocupado?'Processando…':mensagem}</p>
   </section>;
 }
