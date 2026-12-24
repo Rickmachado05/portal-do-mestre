@@ -6,7 +6,7 @@ import { integrarSessao, type EstadoCampanhaModular, type ConteudoSessao } from 
 import type { PacoteModular } from './pacoteModular';
 
 export type AnexoSessao = { chave: string; caminho: string; mime: string };
-export type DadosSessao = ConteudoSessao & { arquivos: AnexoSessao[]; modelos?: ModeloPacote[]; fichas?:FichaPacote[] };
+export type DadosSessao = ConteudoSessao & { arquivos: AnexoSessao[]; modelos?: ModeloPacote[]; fichas?:FichaPacote[]; cenarios3D?:Record<string,unknown> };
 /** Importação aditiva de estado e arquivos locais. Executar com as mesas fechadas. */
 export async function importarSessaoLocal(id: string, pacote: PacoteModular): Promise<void> {
   if (pacote.manifesto.tipo !== 'sessao' || !obterCampanha(id)) throw Error('Campanha ou pacote incompatível.');
@@ -33,6 +33,7 @@ export async function importarSessaoLocal(id: string, pacote: PacoteModular): Pr
   const gravados: string[] = [];
   const modelosCriados:string[]=[];
   const fichasCriadas:string[]=[];
+  const cenariosGravados:string[]=[];
   try {
     const mapa=await importarModelos(pacote,dados.modelos??[],modelosCriados);
     const anterior=JSON.parse(original) as EstadoCampanhaModular;
@@ -45,8 +46,10 @@ export async function importarSessaoLocal(id: string, pacote: PacoteModular): Pr
       gravados.push(a.chave);
     }
     if(localStorage.getItem(chave)!==original) throw Error('A campanha mudou durante a importação.');
+    for(const [cenaId,valor] of Object.entries(conteudo.cenarios3D??{})){if(!conteudo.cenas.some(c=>c.id===cenaId)||!/^[a-zA-Z0-9_-]+$/.test(cenaId))throw Error('Cenário 3D inválido.');const k='portal-mestre-cenario3d-v1:'+id+':'+cenaId;if(localStorage.getItem(k)!==null)throw Error('Conflito de cenário 3D.');localStorage.setItem(k,JSON.stringify(valor));cenariosGravados.push(k);}
     localStorage.setItem(chave,JSON.stringify(integrado));
   } catch(e) {
+    for(const k of cenariosGravados)localStorage.removeItem(k);
     for(const k of gravados.reverse()) await excluirArquivo(k);
     await desfazerFichasSessao(fichasCriadas);
     await desfazerModelos(modelosCriados);
