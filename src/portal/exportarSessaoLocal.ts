@@ -1,3 +1,4 @@
+import { selecionarMusica } from './dependenciasMusica';
 import { exportarFichasSessao } from './dependenciasFichas';
 import { exportarModelos } from './dependenciasModelos';
 import { carregarArquivo, listarChavesArquivos } from '../lib/storage';
@@ -20,9 +21,10 @@ export async function exportarSessaoLocal(id: string, titulo: string, selecao: {
   const prefixo=id==='principal'?'':`campanha:${id}:`;
   const referencias=new Set<string>();
   function coletar(v:unknown){if(typeof v==='string')referencias.add(v);else if(Array.isArray(v))v.forEach(coletar);else if(v&&typeof v==='object')Object.entries(v).forEach(([k,x])=>{referencias.add(k);coletar(x);});}
+  dados.musica=selecionarMusica(id,selecao.cenas);
   coletar(dados);
   const automaticos=(await listarChavesArquivos()).filter(k=>prefixo?k.startsWith(prefixo):!k.startsWith('campanha:')&&!k.startsWith('biblioteca:')).map(k=>k.slice(prefixo.length)).filter(k=>referencias.has(k)||k.split(':').slice(1).some(parte=>parte.length>=8&&referencias.has(parte)));
-  for(const chave of new Set([...automaticos,...(selecao.arquivos??[])])){
+  for(const chave of new Set([...automaticos,...(selecao.arquivos??[]),...dados.musica.faixas.filter(f=>f.origem==='arquivo').map(f=>'audio:'+f.id)])){
     if(!/^[a-zA-Z0-9_:.\-]{1,250}$/.test(chave)||chave.startsWith('campanha:')||chave.startsWith('biblioteca:')) throw Error('Chave de anexo inválida.');
     const blob=await carregarArquivo(chaveArquivoCampanha(id,chave));
     if(!blob) throw Error('Anexo ausente: '+chave);
