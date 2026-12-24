@@ -7,6 +7,7 @@ import { listDiceCollections, type SavedDiceCollection } from '../hexatombe/dice
 import { listSavedDice, type SavedDiceArt } from '../hexatombe/diceLibrary';
 import BibliotecaDados from '../hexatombe/BibliotecaDados';
 import GestaoCampanhas from './GestaoCampanhas';
+import PacotesSessaoPainel from './PacotesSessaoPainel';
 import GestaoPersonagens from './GestaoPersonagens';
 import { nomeDoSistema, rotuloSistemaCampanha, sistemaDaFicha } from '../hexatombe/sistemasRpg';
 import PreparacaoSessao from './PreparacaoSessao';
@@ -428,6 +429,7 @@ export default function Portal() {
               </p>
             </section>
             <GestaoCampanhas fichas={fichas} colecoes={colecoes} onChange={refreshCampanhas} />
+            <PacotesSessaoPainel campanhas={campanhas} />
           </>
         )}
 
