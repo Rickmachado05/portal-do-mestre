@@ -31,6 +31,8 @@ export async function exportarSessaoLocal(id: string, titulo: string, selecao: {
     pacote.anexos[caminho]=new Uint8Array(await blob.arrayBuffer());
   }
   if(localStorage.getItem(chaveEstadoCampanha(id))!==raw) throw Error('Campanha alterada durante a exportação.');
+  dados.cenarios3D=Object.create(null) as Record<string,unknown>;
+  for(const cena of dados.cenas){const v=localStorage.getItem('portal-mestre-cenario3d-v1:'+id+':'+cena.id);if(v!==null)dados.cenarios3D[cena.id]=JSON.parse(v);}
   dados.fichas=await exportarFichasSessao(pacote,dados.unidades);
   dados.modelos=await exportarModelos(pacote,dados);
   return gerarPacote(pacote);
