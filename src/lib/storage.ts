@@ -240,3 +240,9 @@ export async function excluirArquivosPorPrefixo(prefixo: string): Promise<number
     /* conexão compartilhada */
   }
 }
+
+/** Lista identificadores sem carregar os arquivos binários. */
+export async function listarChavesArquivos(): Promise<string[]> {
+ const db=await openDb();
+ return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readonly');const req=tx.objectStore(STORE).getAllKeys();req.onsuccess=()=>resolve(req.result.filter((k):k is string=>typeof k==='string'));req.onerror=()=>reject(req.error);tx.onabort=()=>reject(tx.error);});
+}
