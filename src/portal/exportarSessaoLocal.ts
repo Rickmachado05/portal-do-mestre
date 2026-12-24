@@ -1,9 +1,9 @@
-import { carregarArquivo } from '../lib/storage';
+import { carregarArquivo, listarChavesArquivos } from '../lib/storage';
 import { obterCampanha, chaveEstadoCampanha, chaveArquivoCampanha } from '../hexatombe/campaignLibrary';
 import { gerarPacote, FORMATO_PACOTE, type PacoteModular } from './pacoteModular';
 import type { DadosSessao } from './importarSessaoLocal';
 /** Exporta uma seleção explícita de conteúdo e anexos, sem incluir outras campanhas. */
-export async function exportarSessaoLocal(id: string, titulo: string, selecao: { cenas: string[]; unidades: string[]; paginasDiario: string[]; arquivos: string[] }): Promise<Uint8Array> {
+export async function exportarSessaoLocal(id: string, titulo: string, selecao: { cenas: string[]; unidades: string[]; paginasDiario: string[]; arquivos?: string[] }): Promise<Uint8Array> {
   if (!obterCampanha(id)) throw Error('Campanha não encontrada.');
   const raw = localStorage.getItem(chaveEstadoCampanha(id));
   if (!raw) throw Error('Campanha sem estado salvo.');
@@ -15,7 +15,12 @@ export async function exportarSessaoLocal(id: string, titulo: string, selecao: {
   }
   const dados: DadosSessao = { cenas: selecionar(estado.cenas,selecao.cenas), unidades: selecionar(estado.unidades,selecao.unidades), paginasDiario: selecionar(estado.paginasDiario,selecao.paginasDiario), arquivos: [] };
   const pacote: PacoteModular = { manifesto:{format:FORMATO_PACOTE,version:1,tipo:'sessao',titulo,id:crypto.randomUUID()},conteudo:dados,anexos:Object.create(null) };
-  for(const chave of new Set(selecao.arquivos)){
+  const prefixo=id==='principal'?'':`campanha:${id}:`;
+  const referencias=new Set<string>();
+  function coletar(v:unknown){if(typeof v==='string')referencias.add(v);else if(Array.isArray(v))v.forEach(coletar);else if(v&&typeof v==='object')Object.entries(v).forEach(([k,x])=>{referencias.add(k);coletar(x);});}
+  coletar(dados);
+  const automaticos=(await listarChavesArquivos()).filter(k=>prefixo?k.startsWith(prefixo):!k.startsWith('campanha:')&&!k.startsWith('biblioteca:')).map(k=>k.slice(prefixo.length)).filter(k=>referencias.has(k)||k.split(':').slice(1).some(parte=>parte.length>=8&&referencias.has(parte)));
+  for(const chave of new Set([...automaticos,...(selecao.arquivos??[])])){
     if(!/^[a-zA-Z0-9_:.\-]{1,250}$/.test(chave)||chave.startsWith('campanha:')||chave.startsWith('biblioteca:')) throw Error('Chave de anexo inválida.');
     const blob=await carregarArquivo(chaveArquivoCampanha(id,chave));
     if(!blob) throw Error('Anexo ausente: '+chave);
