@@ -2,7 +2,9 @@ import { criarCampanha, removerCampanha, obterCampanha, chaveEstadoCampanha, cha
 import { listarChavesArquivos, carregarArquivo, salvarArquivo, excluirArquivo } from '../lib/storage';
 import { gerarPacote, FORMATO_PACOTE, type PacoteModular } from './pacoteModular';
 import type { AnexoSessao } from './importarSessaoLocal';
-type DadosCampanha={meta:CampanhaEntrada;estado:Record<string,unknown>;arquivos:AnexoSessao[]};
+const chavesExtras=(id:string)=>['hexatombe-mesa-musicas-v031:'+id,'rpg-painel-mestre-preparacao-v1:'+id,'rpg-painel-mestre-caderno-v2:'+id];
+const prefixo3D=(id:string)=>'portal-mestre-cenario3d-v1:'+id+':';
+type DadosCampanha={extras?:Record<string,string>;meta:CampanhaEntrada;estado:Record<string,unknown>;arquivos:AnexoSessao[]};
 const chaveValida=(k:string)=>/^[a-zA-Z0-9_:.-]{1,250}$/.test(k)&&!k.startsWith('campanha:')&&!k.startsWith('biblioteca:');
 export async function exportarCampanhaLocal(id:string){
  const meta=obterCampanha(id),raw=localStorage.getItem(chaveEstadoCampanha(id));
@@ -10,6 +12,9 @@ export async function exportarCampanhaLocal(id:string){
  if(id==='principal')throw Error('A campanha legada requer migração antes da exportação completa.');
  const dados:DadosCampanha={meta,estado:JSON.parse(raw),arquivos:[]};
  const p:PacoteModular={manifesto:{format:FORMATO_PACOTE,version:1,tipo:'campanha',titulo:meta.titulo,id:crypto.randomUUID()},conteudo:dados,anexos:Object.create(null)};
+ dados.extras=Object.create(null) as Record<string,string>;
+ for(const k of chavesExtras(id)){const v=localStorage.getItem(k);if(v!==null)dados.extras[k.replace(':'+id,':@campanha')]=v;}
+ for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k?.startsWith(prefixo3D(id))){const v=localStorage.getItem(k);if(v!==null)dados.extras['portal-mestre-cenario3d-v1:@campanha:'+k.slice(prefixo3D(id).length)]=v;}}
  const prefixo='campanha:'+id+':';
  for(const k of await listarChavesArquivos()){if(!k.startsWith(prefixo))continue;const chave=k.slice(prefixo.length);if(!chaveValida(chave))throw Error('Chave de arquivo incompatível.');const blob=await carregarArquivo(k);if(!blob)throw Error('Arquivo ausente: '+chave);const caminho='anexos/'+dados.arquivos.length+'.bin';dados.arquivos.push({chave,caminho,mime:blob.type});p.anexos[caminho]=new Uint8Array(await blob.arrayBuffer());}
  if(localStorage.getItem(chaveEstadoCampanha(id))!==raw)throw Error('Campanha alterada durante a exportação.');
@@ -20,8 +25,10 @@ export async function importarCampanhaLocal(p:PacoteModular){
  if(p.manifesto.tipo!=='campanha'||!d?.meta||typeof d.meta.titulo!=='string'||!d.estado||!Array.isArray(d.estado.unidades)||!Array.isArray(d.estado.cenas)||!Array.isArray(d.arquivos))throw Error('Pacote de campanha inválido.');
  const vistos=new Set<string>();
  for(const a of d.arquivos){if(!a||typeof a.chave!=='string'||!chaveValida(a.chave)||vistos.has(a.chave)||typeof a.mime!=='string'||!Object.prototype.hasOwnProperty.call(p.anexos,a.caminho))throw Error('Anexo inválido.');vistos.add(a.chave);}
+ const extras=Object.entries(d.extras??{});
+ for(const [k,v] of extras){if(typeof v!=='string'||!(chavesExtras('@campanha').includes(k)||/^portal-mestre-cenario3d-v1:@campanha:[a-zA-Z0-9_-]+$/.test(k)))throw Error('Configuração de campanha inválida.');JSON.parse(v);}
  const nova=criarCampanha({...d.meta,fichaIds:[],colecaoId:undefined});
  const gravados:string[]=[];
- try{for(const a of d.arquivos){const k=chaveArquivoCampanha(nova.id,a.chave);await salvarArquivo(k,new Blob([new Uint8Array(p.anexos[a.caminho])],{type:a.mime}));gravados.push(k);}localStorage.setItem(chaveEstadoCampanha(nova.id),JSON.stringify(d.estado));return nova;}
+ try{for(const a of d.arquivos){const k=chaveArquivoCampanha(nova.id,a.chave);await salvarArquivo(k,new Blob([new Uint8Array(p.anexos[a.caminho])],{type:a.mime}));gravados.push(k);}for(const [k,v] of extras)localStorage.setItem(k.replace(':@campanha',':'+nova.id),v);localStorage.setItem(chaveEstadoCampanha(nova.id),JSON.stringify(d.estado));return nova;}
  catch(e){for(const k of gravados)await excluirArquivo(k);removerCampanha(nova.id);throw e;}
 }
