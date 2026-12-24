@@ -1,3 +1,4 @@
+import './PacotesSessaoPainel.css';
 import { useState } from 'react';
 import { type CampanhaMeta, chaveEstadoCampanha } from '../hexatombe/campaignLibrary';
 import { lerPacote } from './pacoteModular';
@@ -16,18 +17,18 @@ export default function PacotesSessaoPainel({campanhas}:{campanhas:CampanhaMeta[
   try {estado=JSON.parse(localStorage.getItem(chaveEstadoCampanha(id))||'{}');} catch { /* estado inválido */ }
   const grupos = [['cenas',estado.cenas],['unidades',estado.unidades],['paginasDiario',estado.paginasDiario]] as const;
   async function executar(acao:()=>Promise<void>){setOcupado(true);setMensagem('');try{await acao();}catch(e){setMensagem(e instanceof Error?e.message:String(e));}finally{setOcupado(false);}}
-  return <section style={{padding:20,border:'1px solid #635477',borderRadius:12,marginTop:20}}>
-    <h2>Pacotes de sessão — experimental</h2>
+  return <section className="pm-pacotes">
+    <header className="pm-pacotes-header"><span>GESTÃO DE CONTEÚDO</span><h2>Pacotes de sessão</h2><p>Prepare novas aventuras e preserve o progresso da sua mesa.</p></header>
     <p>Feche as mesas abertas e faça um backup antes de testar. Fichas e recursos globais ainda não são incluídos automaticamente.</p>
     <label>Campanha <select disabled={ocupado} value={id} onChange={e=>{setId(e.target.value);setSelecionados([]);}}><option value="">Selecione</option>{campanhas.map(c=><option key={c.id} value={c.id}>{c.titulo}</option>)}</select></label>
-    <h3>Importar sessão</h3>
+    <div className="pm-pacotes-grid"><div className="pm-pacotes-card"><h3>↓ Importar sessão</h3><p>Integre conteúdo à campanha selecionada.</p>
     <input type="file" accept=".zip" disabled={ocupado} onChange={e=>setArquivo(e.target.files?.[0]??null)}/>
     <button disabled={!id||!arquivo||ocupado} onClick={()=>void executar(async()=>{if(!arquivo)return;if(arquivo.size>420*1024*1024)throw Error('Arquivo muito grande.');const p=lerPacote(new Uint8Array(await arquivo.arrayBuffer()));if(!window.confirm('Integrar '+p.manifesto.titulo+' à campanha selecionada?'))return;await importarSessaoLocal(id,p);setMensagem('Sessão integrada.');})}>Importar sessão</button>
-    <h3>Exportar seleção</h3>
+    </div><div className="pm-pacotes-card"><h3>↑ Exportar sessão</h3><p>Escolha o conteúdo que deseja compartilhar.</p>
     <input value={titulo} onChange={e=>setTitulo(e.target.value)} placeholder="Título da sessão"/>
     {id&&grupos.map(([grupo,itens])=><fieldset key={grupo}><legend>{grupo}</legend>{(itens??[]).map(item=>{const chave=grupo+':'+item.id;return <label key={chave} style={{display:'block'}}><input type="checkbox" checked={selecionados.includes(chave)} onChange={e=>setSelecionados(s=>e.target.checked?[...s,chave]:s.filter(x=>x!==chave))}/>{item.nome??item.titulo??item.id}</label>;})}</fieldset>)}
     <label>Chaves de anexos (uma por linha, seleção manual)<textarea value={anexos} onChange={e=>setAnexos(e.target.value)}/></label>
     <button disabled={!id||!selecionados.length||ocupado} onClick={()=>void executar(async()=>{const ids=(g:string)=>selecionados.filter(x=>x.startsWith(g+':')).map(x=>x.slice(g.length+1));const zip=await exportarSessaoLocal(id,titulo,{cenas:ids('cenas'),unidades:ids('unidades'),paginasDiario:ids('paginasDiario'),arquivos:anexos.split('\n').map(x=>x.trim()).filter(Boolean)});const url=URL.createObjectURL(new Blob([new Uint8Array(zip)],{type:'application/zip'}));const a=document.createElement('a');a.href=url;a.download='sessao.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);setMensagem('Pacote exportado.');})}>Exportar sessão</button>
-    <p role="status">{ocupado?'Processando…':mensagem}</p>
+    </div></div><p role="status">{ocupado?'Processando…':mensagem}</p>
   </section>;
 }
