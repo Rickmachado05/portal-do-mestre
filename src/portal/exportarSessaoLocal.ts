@@ -1,3 +1,4 @@
+import { exportarFichasSessao } from './dependenciasFichas';
 import { exportarModelos } from './dependenciasModelos';
 import { carregarArquivo, listarChavesArquivos } from '../lib/storage';
 import { obterCampanha, chaveEstadoCampanha, chaveArquivoCampanha } from '../hexatombe/campaignLibrary';
@@ -30,6 +31,7 @@ export async function exportarSessaoLocal(id: string, titulo: string, selecao: {
     pacote.anexos[caminho]=new Uint8Array(await blob.arrayBuffer());
   }
   if(localStorage.getItem(chaveEstadoCampanha(id))!==raw) throw Error('Campanha alterada durante a exportação.');
+  dados.fichas=await exportarFichasSessao(pacote,dados.unidades);
   dados.modelos=await exportarModelos(pacote,dados);
   return gerarPacote(pacote);
 }
