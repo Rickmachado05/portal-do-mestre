@@ -1,3 +1,4 @@
+import { importarFichasSessao, desfazerFichasSessao, type FichaPacote } from './dependenciasFichas';
 import { importarModelos, remapearModelos, desfazerModelos, type ModeloPacote } from './dependenciasModelos';
 import { carregarArquivo, salvarArquivo, excluirArquivo } from '../lib/storage';
 import { chaveArquivoCampanha, chaveEstadoCampanha, obterCampanha } from '../hexatombe/campaignLibrary';
@@ -5,7 +6,7 @@ import { integrarSessao, type EstadoCampanhaModular, type ConteudoSessao } from 
 import type { PacoteModular } from './pacoteModular';
 
 export type AnexoSessao = { chave: string; caminho: string; mime: string };
-export type DadosSessao = ConteudoSessao & { arquivos: AnexoSessao[]; modelos?: ModeloPacote[] };
+export type DadosSessao = ConteudoSessao & { arquivos: AnexoSessao[]; modelos?: ModeloPacote[]; fichas?:FichaPacote[] };
 /** Importação aditiva de estado e arquivos locais. Executar com as mesas fechadas. */
 export async function importarSessaoLocal(id: string, pacote: PacoteModular): Promise<void> {
   if (pacote.manifesto.tipo !== 'sessao' || !obterCampanha(id)) throw Error('Campanha ou pacote incompatível.');
@@ -31,9 +32,13 @@ export async function importarSessaoLocal(id: string, pacote: PacoteModular): Pr
   }
   const gravados: string[] = [];
   const modelosCriados:string[]=[];
+  const fichasCriadas:string[]=[];
   try {
     const mapa=await importarModelos(pacote,dados.modelos??[],modelosCriados);
-    const integrado=integrarSessao(JSON.parse(original) as EstadoCampanhaModular,remapearModelos(dados,mapa));
+    const anterior=JSON.parse(original) as EstadoCampanhaModular;
+    const conteudo=remapearModelos(dados,mapa);
+    await importarFichasSessao(pacote,conteudo.unidades,anterior.unidades,conteudo.fichas??[],fichasCriadas);
+    const integrado=integrarSessao(anterior,conteudo);
     for(const a of pendentes) {
       if(await carregarArquivo(a.chave)) throw Error('Anexo alterado durante a importação.');
       await salvarArquivo(a.chave,a.blob);
@@ -43,6 +48,7 @@ export async function importarSessaoLocal(id: string, pacote: PacoteModular): Pr
     localStorage.setItem(chave,JSON.stringify(integrado));
   } catch(e) {
     for(const k of gravados.reverse()) await excluirArquivo(k);
+    await desfazerFichasSessao(fichasCriadas);
     await desfazerModelos(modelosCriados);
     throw e;
   }
