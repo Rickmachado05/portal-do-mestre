@@ -1,3 +1,4 @@
+import { exportDiceCollection } from '../hexatombe/diceCollections';
 import { selecionarMusica } from './dependenciasMusica';
 import { exportarFichasSessao } from './dependenciasFichas';
 import { exportarModelos } from './dependenciasModelos';
@@ -36,6 +37,8 @@ export async function exportarSessaoLocal(id: string, titulo: string, selecao: {
   dados.cenarios3D=Object.create(null) as Record<string,unknown>;
   for(const cena of dados.cenas){const v=localStorage.getItem('portal-mestre-cenario3d-v1:'+id+':'+cena.id);if(v!==null)dados.cenarios3D[cena.id]=JSON.parse(v);}
   dados.fichas=await exportarFichasSessao(pacote,dados.unidades);
+  const colecaoId=obterCampanha(id)?.colecaoId;
+  if(colecaoId)dados.colecao=await exportDiceCollection(colecaoId);
   dados.modelos=await exportarModelos(pacote,dados);
   return gerarPacote(pacote);
 }
