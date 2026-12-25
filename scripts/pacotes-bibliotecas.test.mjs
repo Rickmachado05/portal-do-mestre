@@ -82,6 +82,33 @@ assert.deepEqual(atualAntiga.cenas,originalAntiga.cenas);
 for(const u of atualAntiga.unidades.slice(1)){assert.ok(u.fichaId);assert.equal(u.hp,9);assert.deepEqual(u.itens,[{id:'item-antigo'}]);}
 console.log('OK: ZIP, importação, vínculo, imagens, deduplicação, exportação, preservação de jogadores e validação de itens.',quant);
 
+if(process.env.PORTAL_PACOTE_COMPLETO){
+ const completo=lerPacote(new Uint8Array(readFileSync(process.env.PORTAL_PACOTE_COMPLETO)));
+ const alvo=start();
+ const antesAntiga=JSON.parse(localStorage.getItem(chaveEstadoCampanha(meta.id)));
+ const resultado=await importarSessaoLocal(alvo.meta.id,completo);
+ const corrigidas=completo.conteudo.fichas.filter(f=>f.corrigirProvisoria);
+ assert.equal(resultado.fichasAtualizadas,corrigidas.length);
+ assert.deepEqual([resultado.fichas,resultado.tokens,resultado.itens],[0,0,0]);
+ const novo=JSON.parse(localStorage.getItem(chaveEstadoCampanha(alvo.meta.id)));
+ assert.equal(novo.cenas.length,completo.conteudo.cenas.length+1);
+ assert.deepEqual(novo.unidades[0],estado.unidades[0]);
+ for(const ficha of corrigidas){
+   const f=(await listarFichas()).find(x=>x.dados.origemPacoteId===ficha.ficha.id);
+   assert.equal(f.dados.hpMax,ficha.ficha.dados.hpMax);
+   assert.equal(f.dados.bonusAcerto,ficha.ficha.dados.bonusAcerto);
+   assert.equal(f.dados.skills.length,ficha.ficha.dados.skills.length);
+   const u=novo.unidades.find(x=>x.fichaId===f.id);assert.equal(u.hp,f.dados.hpMax);
+ }
+ const apenas=await importarSessaoLocal(meta.id,completo,true);
+ assert.equal(apenas.unidadesAtualizadas,corrigidas.length);
+ const depoisAntiga=JSON.parse(localStorage.getItem(chaveEstadoCampanha(meta.id)));
+ assert.deepEqual(depoisAntiga.cenas,antesAntiga.cenas);
+ assert.deepEqual(depoisAntiga.unidades[0],antesAntiga.unidades[0]);
+ const repetido=await importarSessaoLocal(meta.id,completo,true);
+ assert.equal(repetido.unidadesAtualizadas,0);assert.equal(repetido.fichasAtualizadas,0);
+ console.log('OK: pacote completo importado com fichas provisórias pré-existentes, mapas novos e atualização de unidades antigas sem duplicatas.');
+}
 if(process.argv[3]||!process.argv[2]){
  const patch=process.argv[3]?lerPacote(new Uint8Array(readFileSync(process.argv[3]))):lerPacote(gerarPacote({manifesto:{...fixture.manifesto,id:'correcao-teste'},conteudo:{cenas:[],unidades:[],paginasDiario:[],arquivos:[],correcoesFichas:[{origemId:'origem-npc',unidadeId:'novo-npc',nomeAnterior:'NPC Teste',dados:{name:'NPC Teste',hpMax:10,hpCurrent:10,manaMax:0,manaCurrent:0,ca:8,bonusAcerto:2,basicName:'Golpe',basicDamage:'1d6',basicDescription:'Ação principal',skills:[{name:'Maldição',type:'Controle',cost:0,damage:'',effect:'Resistência DF 18',limits:'1/combate',ativacao:'principal',exigeCA:false}]}}]},anexos:{}}));
  const correcoes=patch.conteudo.correcoesFichas;

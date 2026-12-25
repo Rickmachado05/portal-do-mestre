@@ -1,10 +1,12 @@
-import { buscarFicha, listarFichas, salvarFicha, excluirFicha, validarFicha, type FichaRegistro, type FichaDados } from '../hexatombe/fichasLibrary';
+import { buscarFicha, listarFichas, salvarFicha, salvarOuAtualizarFicha, excluirFicha, validarFicha, type FichaRegistro, type FichaDados } from '../hexatombe/fichasLibrary';
 import { chaveTokenFicha } from '../lib/bibliotecaTokens';
 import { carregarArquivo, salvarArquivo, excluirArquivo } from '../lib/storage';
 import { processarImagemConteudoItem } from '../hexatombe/imagensItens';
 import type { PacoteModular } from './pacoteModular';
 import type { AnexoSessao } from './importarSessaoLocal';
-export type FichaPacote={ficha:FichaRegistro;token?:{caminho:string;mime:string}};
+import { placeholder, igualMecanica, validarCorrecao, dadosCorrigidos } from './corrigirFichasSessao';
+export type FichaPacote={ficha:FichaRegistro;token?:{caminho:string;mime:string};corrigirProvisoria?:{nomeAnterior:string}};
+export type FichaCorrigidaImportada={unidadeId:string;fichaId:string;nomeAnterior:string;dados:FichaDados};
 type Unidade={id:string;fichaId?:string;nome?:string;tipo?:string;chefe?:boolean;elemento?:string;hp?:number;hpMax?:number;mana?:number;manaMax?:number;ca?:number;temToken?:boolean;temRetrato?:boolean};
 const idValido=(id:unknown):id is string=>typeof id==='string'&&/^[a-zA-Z0-9_-]{1,140}$/.test(id);
 export async function exportarFichasSessao(p:PacoteModular,unidades:Unidade[]):Promise<FichaPacote[]>{
@@ -36,7 +38,7 @@ export async function completarFichasSessao(p:PacoteModular,unidades:Unidade[],a
  }
  return out;
 }
-export async function importarFichasSessao(p:PacoteModular,unidades:Unidade[],existentes:Unidade[],fichas:FichaPacote[],criadas:string[]){
+export async function importarFichasSessao(p:PacoteModular,unidades:Unidade[],existentes:Unidade[],fichas:FichaPacote[],criadas:string[],atualizadas:FichaRegistro[]=[],correcoes:FichaCorrigidaImportada[]=[]){
  if(!Array.isArray(fichas))throw Error('Fichas inválidas.');
  const entrada=new Map<string,FichaPacote>();
  for(const f of fichas){
@@ -53,10 +55,33 @@ export async function importarFichasSessao(p:PacoteModular,unidades:Unidade[],ex
      const origem=item.ficha.dados.origemPacoteId??antigo;
      if(!idValido(origem))throw Error('Identidade da ficha inválida.');
      const existente=locais.find(f=>f.id===antigo||f.id===origem||f.dados.origemPacoteId===origem);
-     if(existente)novo=existente.id;
+     if(existente){
+       novo=existente.id;
+       // An explicit completed enemy sheet may upgrade a record from the previous
+       // packet, but only with the same durable source identity and untouched rules.
+       if(item.corrigirProvisoria!==undefined){
+         if(u.tipo!=='inimigo'||item.ficha.dados.papel!=='inimigo')throw Error('Correção completa aceita apenas inimigos.');
+         const d=validarCorrecao({origemId:origem,unidadeId:u.id,nomeAnterior:item.corrigirProvisoria.nomeAnterior,dados:item.ficha.dados});
+         if((existente.dados.origemPacoteId===origem||existente.id===origem)&&existente.dados.papel==='inimigo'){
+           if(placeholder(existente.dados)){
+             const nova=await salvarOuAtualizarFicha(dadosCorrigidos(existente,d,item.corrigirProvisoria.nomeAnterior),existente.id);
+             atualizadas.push(existente);locais[locais.indexOf(existente)]=nova;
+             correcoes.push({unidadeId:u.id,fichaId:nova.id,nomeAnterior:item.corrigirProvisoria.nomeAnterior,dados:d});
+           }else if(igualMecanica(existente.dados,d)){
+             correcoes.push({unidadeId:u.id,fichaId:existente.id,nomeAnterior:item.corrigirProvisoria.nomeAnterior,dados:d});
+           }
+         }
+       }
+     }
      else {
+       let d:FichaDados|undefined;
+       if(item.corrigirProvisoria!==undefined){
+         if(u.tipo!=='inimigo'||item.ficha.dados.papel!=='inimigo')throw Error('Correção completa aceita apenas inimigos.');
+         d=validarCorrecao({origemId:origem,unidadeId:u.id,nomeAnterior:item.corrigirProvisoria.nomeAnterior,dados:item.ficha.dados});
+       }
        const f=await salvarFicha({...item.ficha.dados,origemPacoteId:origem});novo=f.id;criadas.push(novo);locais.push(f);
        if(item.token){const t=item.token;await salvarArquivo(chaveTokenFicha(novo),new Blob([new Uint8Array(p.anexos[t.caminho])],{type:t.mime}));}
+       if(d&&item.corrigirProvisoria)correcoes.push({unidadeId:u.id,fichaId:f.id,nomeAnterior:item.corrigirProvisoria.nomeAnterior,dados:d});
      }
      mapa.set(antigo,novo);
    }
@@ -65,3 +90,5 @@ export async function importarFichasSessao(p:PacoteModular,unidades:Unidade[],ex
  return [...new Set(mapa.values())];
 }
 export async function desfazerFichasSessao(ids:string[]){for(const id of ids.reverse()){await excluirArquivo(chaveTokenFicha(id));await excluirFicha(id);}}
+
+export async function desfazerAtualizacoesFichas(ids:FichaRegistro[]){for(const f of ids.reverse())await salvarOuAtualizarFicha(f.dados,f.id);}

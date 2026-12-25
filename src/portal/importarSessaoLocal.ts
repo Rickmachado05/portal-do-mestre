@@ -1,6 +1,6 @@
 import { saveDiceCollection, removeDiceCollection, type DiceCollectionExport } from '../hexatombe/diceCollections';
 import { prepararMusica, type MusicaSessao } from './dependenciasMusica';
-import { completarFichasSessao, importarFichasSessao, desfazerFichasSessao, type FichaPacote } from './dependenciasFichas';
+import { completarFichasSessao, importarFichasSessao, desfazerFichasSessao, desfazerAtualizacoesFichas, type FichaPacote, type FichaCorrigidaImportada } from './dependenciasFichas';
 import { importarModelos, remapearModelos, desfazerModelos, type ModeloPacote } from './dependenciasModelos';
 import { carregarArquivo, salvarArquivo, excluirArquivo } from '../lib/storage';
 import { chaveArquivoCampanha, chaveEstadoCampanha, obterCampanha, atualizarCampanha } from '../hexatombe/campaignLibrary';
@@ -9,12 +9,13 @@ import type { PacoteModular } from './pacoteModular';
 import { importarItensSessao, importarTokensSessao, desfazerBibliotecas, validarItensPacote, type ItemPacote } from './dependenciasBibliotecas';
 import { sistemaDaCampanha } from '../hexatombe/sistemasRpg';
 import { corrigirFichasSessao, type CorrecaoFicha } from './corrigirFichasSessao';
+import type { FichaRegistro } from '../hexatombe/fichasLibrary';
 import { arquivarImagemItem } from '../hexatombe/armazenamentoItens';
 
 export type AnexoSessao = { chave: string; caminho: string; mime: string };
 export type DadosSessao = ConteudoSessao & { arquivos: AnexoSessao[]; modelos?: ModeloPacote[]; fichas?:FichaPacote[]; cenarios3D?:Record<string,unknown>; musica?:MusicaSessao; colecao?:DiceCollectionExport; itensBiblioteca?:ItemPacote[]; correcoesFichas?:CorrecaoFicha[] };
 /** Importação aditiva de estado e arquivos locais. Executar com as mesas fechadas. */
-export async function importarSessaoLocal(id: string, pacote: PacoteModular, somenteBibliotecas=false): Promise<{fichas:number;tokens:number;itens:number;reutilizados:number;corrigidas?:number;unidadesCorrigidas?:number;jaCorrigidas?:number;ignoradas?:number;avisos?:string[]}> {
+export async function importarSessaoLocal(id: string, pacote: PacoteModular, somenteBibliotecas=false): Promise<{fichas:number;tokens:number;itens:number;reutilizados:number;fichasAtualizadas?:number; unidadesAtualizadas?:number; corrigidas?:number;unidadesCorrigidas?:number;jaCorrigidas?:number;ignoradas?:number;avisos?:string[]}> {
   const executar=()=>integrarLocal(id,pacote,somenteBibliotecas);
   return typeof navigator!=='undefined'&&navigator.locks
     ? navigator.locks.request('portal-mestre-importacao-sessao',executar)
@@ -55,6 +56,8 @@ async function integrarLocal(id:string,pacote:PacoteModular,somenteBibliotecas:b
   const gravados: string[] = [];
   const modelosCriados:string[]=[];
   const fichasCriadas:string[]=[];
+  const fichasAtualizadas:FichaRegistro[]=[];
+  const correcoes:FichaCorrigidaImportada[]=[];
   const cenariosGravados:string[]=[];
   let colecaoCriada:string|undefined;
   const tokensCriados:string[]=[];
@@ -65,19 +68,25 @@ async function integrarLocal(id:string,pacote:PacoteModular,somenteBibliotecas:b
     const mapa=await importarModelos(pacote,dados.modelos??[],modelosCriados);
     const anterior=JSON.parse(original) as EstadoCampanhaModular;
     const conteudo=remapearModelos(dados,mapa);
+    if(somenteBibliotecas&&anterior.combateAtivo&&dados.fichas?.some(f=>f.corrigirProvisoria))throw Error('Encerre o combate antes de corrigir as fichas.');
     const unidadesExistentes=somenteBibliotecas?[]:anterior.unidades;
     const fichas=await completarFichasSessao(pacote,conteudo.unidades,conteudo.arquivos,conteudo.fichas??[],unidadesExistentes,sistemaDaCampanha(meta)??'impeto');
-    const vinculadas=await importarFichasSessao(pacote,conteudo.unidades,unidadesExistentes,fichas,fichasCriadas);
+    const vinculadas=await importarFichasSessao(pacote,conteudo.unidades,unidadesExistentes,fichas,fichasCriadas,fichasAtualizadas,correcoes);
     const tokensReutilizados=await importarTokensSessao(pacote,conteudo.unidades,conteudo.arquivos,fichas,tokensCriados);
     const itensReutilizados=await importarItensSessao(id,conteudo.itensBiblioteca??[],itensCriados,somenteBibliotecas?[]:conteudo.paginasDiario);
-    const resultado={fichas:fichasCriadas.length,tokens:tokensCriados.length,itens:itensCriados.length,reutilizados:tokensReutilizados+itensReutilizados+vinculadas.length-fichasCriadas.length};
+    const resultado={fichas:fichasCriadas.length,tokens:tokensCriados.length,itens:itensCriados.length,reutilizados:tokensReutilizados+itensReutilizados+vinculadas.length-fichasCriadas.length-fichasAtualizadas.length,fichasAtualizadas:fichasAtualizadas.length,unidadesAtualizadas:0};
     if(somenteBibliotecas){
       // Older imports may have the same NPC/enemy IDs but no linked sheets.
       // Only fill a missing link on an exact matching non-player unit, never replace its state.
-      type UnidadeVinculo={id:string;nome?:string;tipo?:string;fichaId?:string};
+      type UnidadeVinculo={id:string;nome?:string;tipo?:string;fichaId?:string;hp?:number;hpMax?:number;mana?:number;manaMax?:number;ca?:number;condicoes?:unknown[];turnoImpeto?:unknown};
       const novas=conteudo.unidades as UnidadeVinculo[];
       const links:string[]=[];
       const unidades=(anterior.unidades as UnidadeVinculo[]).map(u=>{
+        const cor=correcoes.find(x=>x.unidadeId===u.id&&(u.fichaId===x.fichaId||!u.fichaId&&u.nome===x.nomeAnterior));
+        if(cor&&u.tipo==='inimigo'&&u.hp===1&&u.hpMax===1&&u.mana===0&&u.manaMax===0&&u.ca===0&&!u.condicoes?.length&&!anterior.combateAtivo){
+          resultado.unidadesAtualizadas++;links.push(cor.fichaId);
+          const d=cor.dados;return {...u,fichaId:cor.fichaId,nome:u.nome===cor.nomeAnterior?d.name:u.nome,hp:d.hpCurrent,hpMax:d.hpMax,mana:d.manaCurrent,manaMax:d.manaMax,ca:d.ca,turnoImpeto:undefined};
+        }
         if(u.fichaId||!['npc','inimigo'].includes(u.tipo??''))return u;
         const n=novas.find(x=>x.id===u.id&&x.tipo===u.tipo&&x.nome===u.nome&&x.fichaId);
         if(!n?.fichaId)return u;
@@ -125,6 +134,7 @@ async function integrarLocal(id:string,pacote:PacoteModular,somenteBibliotecas:b
     for(const k of cenariosGravados)localStorage.removeItem(k);
     for(const k of gravados.reverse()) await excluirArquivo(k);
     await desfazerFichasSessao(fichasCriadas);
+    await desfazerAtualizacoesFichas(fichasAtualizadas);
     await desfazerModelos(modelosCriados);
     throw e;
   }
