@@ -8,12 +8,13 @@ import { integrarSessao, type EstadoCampanhaModular, type ConteudoSessao } from 
 import type { PacoteModular } from './pacoteModular';
 import { importarItensSessao, importarTokensSessao, desfazerBibliotecas, validarItensPacote, type ItemPacote } from './dependenciasBibliotecas';
 import { sistemaDaCampanha } from '../hexatombe/sistemasRpg';
+import { corrigirFichasSessao, type CorrecaoFicha } from './corrigirFichasSessao';
 import { arquivarImagemItem } from '../hexatombe/armazenamentoItens';
 
 export type AnexoSessao = { chave: string; caminho: string; mime: string };
-export type DadosSessao = ConteudoSessao & { arquivos: AnexoSessao[]; modelos?: ModeloPacote[]; fichas?:FichaPacote[]; cenarios3D?:Record<string,unknown>; musica?:MusicaSessao; colecao?:DiceCollectionExport; itensBiblioteca?:ItemPacote[] };
+export type DadosSessao = ConteudoSessao & { arquivos: AnexoSessao[]; modelos?: ModeloPacote[]; fichas?:FichaPacote[]; cenarios3D?:Record<string,unknown>; musica?:MusicaSessao; colecao?:DiceCollectionExport; itensBiblioteca?:ItemPacote[]; correcoesFichas?:CorrecaoFicha[] };
 /** Importação aditiva de estado e arquivos locais. Executar com as mesas fechadas. */
-export async function importarSessaoLocal(id: string, pacote: PacoteModular, somenteBibliotecas=false): Promise<{fichas:number;tokens:number;itens:number;reutilizados:number}> {
+export async function importarSessaoLocal(id: string, pacote: PacoteModular, somenteBibliotecas=false): Promise<{fichas:number;tokens:number;itens:number;reutilizados:number;corrigidas?:number;unidadesCorrigidas?:number;jaCorrigidas?:number;ignoradas?:number;avisos?:string[]}> {
   const executar=()=>integrarLocal(id,pacote,somenteBibliotecas);
   return typeof navigator!=='undefined'&&navigator.locks
     ? navigator.locks.request('portal-mestre-importacao-sessao',executar)
@@ -28,6 +29,10 @@ async function integrarLocal(id:string,pacote:PacoteModular,somenteBibliotecas:b
   const dados = pacote.conteudo as DadosSessao;
   if (!dados || !Array.isArray(dados.arquivos)) throw Error('Lista de anexos inválida.');
   if(!Array.isArray(dados.unidades)||!Array.isArray(dados.cenas)||!Array.isArray(dados.paginasDiario))throw Error('Conteúdo da sessão inválido.');
+  if(dados.correcoesFichas!==undefined){
+    if(dados.unidades.length||dados.cenas.length||dados.paginasDiario.length||dados.arquivos.length||dados.fichas?.length||dados.itensBiblioteca?.length||dados.modelos?.length||dados.colecao||dados.musica||Object.keys(dados.cenarios3D??{}).length||Object.keys(pacote.anexos).length)throw Error('Pacote de correção não pode incluir outros recursos.');
+    return corrigirFichasSessao(id,dados.correcoesFichas);
+  }
   validarItensPacote(dados.itensBiblioteca??[]);
   if(!somenteBibliotecas)integrarSessao(JSON.parse(original) as EstadoCampanhaModular, dados);
   const vistos = new Set<string>();

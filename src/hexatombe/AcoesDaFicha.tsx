@@ -1,3 +1,4 @@
+import { formulaAcerto } from './bonusAcerto.mjs';
 import { useState } from 'react';
 import type { FichaDados } from './fichasLibrary';
 import { formulaRolavelDaFicha } from './rolagensDaFicha';
@@ -62,10 +63,10 @@ function CartaoAcao({
         {podeTeste && (
           <button
             type="button"
-            onClick={() => onRolar('1d20', `${acao.titulo} · acerto contra CA`, acao.icone)}
+            onClick={() => onRolar(formulaAcerto(acao.bonusAcerto), `${acao.titulo} · acerto contra CA`, acao.icone)}
             title="Teste contra CA; não aplica dano automaticamente"
           >
-            ⚄ Teste CA
+            ⚄ Teste CA{acao.bonusAcerto ? ` (${formulaAcerto(acao.bonusAcerto)})` : ''}
           </button>
         )}
         {formula && (

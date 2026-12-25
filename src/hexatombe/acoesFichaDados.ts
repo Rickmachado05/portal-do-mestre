@@ -1,6 +1,7 @@
 import type { FichaDados } from './fichasLibrary';
 import { acoesUniversais } from '../impeto/universal.mjs';
-import { categoriaDaHabilidade, type CategoriaAcao } from './logicaAcoesDaFicha';
+import { normalizarBonusAcerto } from './bonusAcerto.mjs';
+import { categoriaDaHabilidade, precisaTesteContraCA, type CategoriaAcao } from './logicaAcoesDaFicha';
 import { custoPC, custoPX, custoPassiva } from '../impeto/custos';
 import {
   energiaDaAtiva,
@@ -26,6 +27,7 @@ export type AcaoDaFicha = {
   px?: number;
   enIndefinida?: boolean;
   exigeCA?: boolean;
+  bonusAcerto?: number;
   alvos?: number;
   gatilho?: string;
   debuffsAplicaveis?: import('./efeitosCombate').DebuffAplicavel[];
@@ -50,6 +52,10 @@ function categoriaA01(efeito: string): CategoriaAcao {
   return 'utilidade';
 }
 export function listarAcoesDaFicha(ficha?: FichaDados): AcaoDaFicha[] {
+  const bonus = normalizarBonusAcerto(ficha?.bonusAcerto);
+  return listarAcoesInternas(ficha).map(acao => (acao.exigeCA ?? precisaTesteContraCA(acao.categoria)) && acao.ativacao !== 'exploracao' ? {...acao, bonusAcerto: bonus} : acao);
+}
+function listarAcoesInternas(ficha?: FichaDados): AcaoDaFicha[] {
   if (!ficha) return [];
   if (ficha.impeto?.escala === 'universal-v1') return acoesUniversais(ficha);
   if (ficha.impeto) {
@@ -170,7 +176,7 @@ export function listarAcoesDaFicha(ficha?: FichaDados): AcaoDaFicha[] {
             {
               id: `skill-${i}`,
               titulo: h.name,
-              tipo: h.type || 'Habilidade',
+              tipo: (h.type || 'Habilidade') + (h.ativacao === 'principal' ? ' · Ação principal' : h.ativacao === 'buff' ? ' · Buff / ação extra' : ''),
               categoria: categoriaDaHabilidade(h.type),
               custo: h.cost,
               valor: h.damage,
@@ -178,7 +184,8 @@ export function listarAcoesDaFicha(ficha?: FichaDados): AcaoDaFicha[] {
               restricoes: h.limits,
               icone: h.icon,
               fonte: fonteManual,
-              ativacao: ehExploracaoManual(h.type) ? 'exploracao' : undefined,
+              ativacao: ehExploracaoManual(h.type) ? 'exploracao' : h.ativacao,
+              exigeCA: h.exigeCA,
             },
           ]
         : [],

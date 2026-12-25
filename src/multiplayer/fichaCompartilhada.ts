@@ -114,6 +114,7 @@ function fichaAcoes(ficha?: FichaDados): FichaCompartilhada['acoes'] {
       ...(a.pc !== undefined ? { pc: a.pc } : {}),
       ...(a.px !== undefined ? { px: a.px } : {}),
       ...(a.enIndefinida !== undefined ? { enIndefinida: a.enIndefinida } : {}),
+      ...(a.bonusAcerto ? { bonusAcerto: a.bonusAcerto } : {}),
       ...(a.exigeCA !== undefined ? { exigeCA: a.exigeCA } : {}),
     }));
 }

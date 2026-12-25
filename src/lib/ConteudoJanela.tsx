@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 
 /** Área rolável comum às janelas flutuantes. Não intercepta teclas de campos internos. */
-export default function ConteudoJanela({children, titulo, oculto=false, className=''}:{
-  children:ReactNode; titulo:string; oculto?:boolean; className?:string;
+export default function ConteudoJanela({children, titulo, oculto=false, className='', mostrarNavegacao=false}:{
+  children:ReactNode; titulo:string; oculto?:boolean; className?:string; mostrarNavegacao?:boolean;
 }) {
   const corpo=useRef<HTMLDivElement>(null);
   const id=useId();
@@ -46,7 +46,7 @@ export default function ConteudoJanela({children, titulo, oculto=false, classNam
       }}>
       {children}
     </div>
-    {!oculto&&rolagem.excedente&&<div className="pm-janela-rolagem" role="group" aria-label={`Navegação: ${titulo}`}>
+    {!oculto&&(mostrarNavegacao||rolagem.excedente)&&<div className="pm-janela-rolagem" role="group" aria-label={`Navegação: ${titulo}`}>
       <button type="button" aria-label="Subir conteúdo" aria-controls={id} disabled={rolagem.inicio} onClick={()=>mover(-1)}>▲ Subir</button>
       <span aria-label={`${rolagem.percentual}% da rolagem`}>{rolagem.percentual}%</span>
       <button type="button" aria-label="Descer conteúdo" aria-controls={id} disabled={rolagem.fim} onClick={()=>mover(1)}>Descer ▼</button>

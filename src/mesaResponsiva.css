@@ -398,3 +398,8 @@ body:has(.pm-bib-documento.pm-bib-expandido) .hd-dados-central{display:none!impo
   .janela-musica .musica-faixa-selecionar>small{display:none}
   .janela-musica .musica-selo{width:32px;height:32px;font-size:20px}
 }
+
+/* Convidados 2D/3D: rodapé fora da rolagem, mesmo em janelas baixas. */
+.pm-jogo .pm-jogo-janela.janela-flutuante:not(.minimizada){display:flex;flex-direction:column;}
+.pm-jogo .pm-jogo-janela.janela-flutuante > .pm-conteudo-rolavel{flex:1 1 auto;min-height:0;overflow-y:auto;}
+.pm-jogo .pm-jogo-janela.janela-flutuante > .pm-janela-rolagem{flex:0 0 auto;position:relative;z-index:1;}

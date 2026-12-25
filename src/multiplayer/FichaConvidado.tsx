@@ -1,3 +1,4 @@
+import { formulaAcerto } from '../hexatombe/bonusAcerto.mjs';
 import { useState, useRef, useLayoutEffect } from 'react';
 import { formulaRolavelDaFicha } from '../hexatombe/rolagensDaFicha';
 import {
@@ -396,7 +397,7 @@ export default function FichaConvidado({
                             disabled={rolando}
                             onClick={() => onRolarAcao(acao.id, 'teste')}
                           >
-                            ⚄ Teste CA
+                            ⚄ Teste CA{acao.bonusAcerto ? ` (${formulaAcerto(acao.bonusAcerto)})` : ''}
                           </button>
                         )}
                         {formula && (

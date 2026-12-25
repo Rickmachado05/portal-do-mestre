@@ -71,6 +71,7 @@ export default function HudTurnoConvidado({
     px: a.px,
     enIndefinida: a.enIndefinida,
     exigeCA: a.exigeCA,
+    bonusAcerto: a.bonusAcerto,
   }));
   const itens: ItemInventario[] =
     inventario?.id === personagemId

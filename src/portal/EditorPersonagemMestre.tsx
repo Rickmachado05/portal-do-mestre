@@ -1,3 +1,4 @@
+import { normalizarBonusAcerto } from '../hexatombe/bonusAcerto.mjs';
 import { useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import type { FichaDados, FichaRegistro, PapelFicha } from '../hexatombe/fichasLibrary';
@@ -7,7 +8,7 @@ import TokenPadraoFicha from '../lib/TokenPadraoFicha';
 import { lerArquivoRetrato, RETRATO_ACEITOS } from '../lib/retratoFicha';
 
 const PAPEIS_MESTRE: readonly PapelFicha[] = ['npc', 'inimigo', 'chefe'];
-const criarTecnica = () => ({ name: '', type: '', cost: 0, damage: '', effect: '', limits: '' });
+const criarTecnica = () => ({ name: '', type: '', cost: 0, damage: '', effect: '', limits: '', ativacao: undefined as 'principal' | 'buff' | undefined, exigeCA: undefined as boolean | undefined });
 type Tecnica = ReturnType<typeof criarTecnica>;
 type Props = {
   papelInicial: PapelFicha;
@@ -44,6 +45,7 @@ export default function EditorPersonagemMestre({
   const [ca, setCa] = useState(original?.ca ?? 0);
   const [regeneracao, setRegeneracao] = useState(original?.regen ?? '0');
   const [nomeAtaque, setNomeAtaque] = useState(original?.basicName ?? '');
+  const [bonusAcerto, setBonusAcerto] = useState(original?.bonusAcerto ?? 0);
   const [danoAtaque, setDanoAtaque] = useState(original?.basicDamage ?? '');
   const [descricaoAtaque, setDescricaoAtaque] = useState(original?.basicDescription ?? '');
   const [passiva, setPassiva] = useState(original?.passiveName ?? '');
@@ -58,6 +60,8 @@ export default function EditorPersonagemMestre({
         damage: t.damage ?? '',
         effect: t.effect ?? '',
         limits: t.limits ?? '',
+        ativacao: t.ativacao,
+        exigeCA: t.exigeCA,
       })) ?? []
     )
       .filter((t) => t.name || t.effect)
@@ -135,6 +139,7 @@ export default function EditorPersonagemMestre({
       ca,
       regen: regeneracao,
       basicName: nomeAtaque,
+      bonusAcerto: normalizarBonusAcerto(bonusAcerto),
       basicDamage: danoAtaque,
       basicDescription: descricaoAtaque,
       skills: tecnicas
@@ -389,6 +394,10 @@ export default function EditorPersonagemMestre({
                   onChange={(e) => setNomeAtaque(e.target.value)}
                   placeholder="Nome do ataque"
                 />
+              </label>
+              <label>
+                Bônus de acerto
+                <input type="number" min={-9999} max={9999} step={1} value={bonusAcerto} onChange={e=>setBonusAcerto(Number(e.target.value))} />
               </label>
               <label>
                 Dano / efeito{' '}

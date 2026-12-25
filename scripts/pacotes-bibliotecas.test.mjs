@@ -44,8 +44,8 @@ const {decodificarGifIdle}=await import('../src/lib/tokenIdleGif.mjs');
 const stamp='2026-01-01T00:00:00Z';
 const png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y0s2eQAAAAASUVORK5CYII=';
 const fixture={manifesto:{format:FORMATO_PACOTE,version:1,tipo:'sessao',titulo:'Teste',id:'sessao-teste'},conteudo:{
- cenas:[{id:'nova-cena',tokens:{'novo-npc':{oculto:true}}}],unidades:[{id:'novo-npc',nome:'NPC Teste',tipo:'npc',fichaId:'origem-npc'}],paginasDiario:[{id:'novo-doc',imagem:png}],arquivos:[{chave:'token:novo-npc',caminho:'anexos/0.bin',mime:'image/png'}],
- fichas:[{ficha:{id:'origem-npc',nome:'NPC Teste',criadoEm:stamp,atualizadoEm:stamp,dados:{name:'NPC Teste',element:'',class:'',papel:'npc',hpMax:10,hpCurrent:10,manaMax:0,manaCurrent:0,ca:8,temTokenPadrao:true,photo:png}},token:{caminho:'anexos/0.bin',mime:'image/png'}}],
+ cenas:[{id:'nova-cena',tokens:{'novo-npc':{oculto:true}}}],unidades:[{id:'novo-npc',nome:'NPC Teste',tipo:'inimigo',fichaId:'origem-npc',hp:1,hpMax:1,mana:0,manaMax:0,ca:0}],paginasDiario:[{id:'novo-doc',imagem:png}],arquivos:[{chave:'token:novo-npc',caminho:'anexos/0.bin',mime:'image/png'}],
+ fichas:[{ficha:{id:'origem-npc',nome:'NPC Teste',criadoEm:stamp,atualizadoEm:stamp,dados:{name:'NPC Teste',element:'',class:'',papel:'inimigo',hpMax:1,hpCurrent:1,manaMax:0,manaCurrent:0,ca:0,temTokenPadrao:true,photo:png}},token:{caminho:'anexos/0.bin',mime:'image/png'}}],
  itensBiblioteca:[{id:'origem-doc',diarioId:'novo-doc',dados:{nome:'Documento Teste',categoria:'documento',efeito:'nenhum',valor:'',descricao:'Documento',consumivel:false,imagem:png,imagemConteudo:png,conteudo:'Texto de teste.'}}]
 },anexos:{'anexos/0.bin':Uint8Array.from(Buffer.from(png.split(',')[1],'base64'))}};
 const p=process.argv[2]?lerPacote(new Uint8Array(readFileSync(process.argv[2]))):lerPacote(gerarPacote(fixture));
@@ -81,3 +81,43 @@ const atualAntiga=JSON.parse(localStorage.getItem(chaveEstadoCampanha(antiga.met
 assert.deepEqual(atualAntiga.cenas,originalAntiga.cenas);
 for(const u of atualAntiga.unidades.slice(1)){assert.ok(u.fichaId);assert.equal(u.hp,9);assert.deepEqual(u.itens,[{id:'item-antigo'}]);}
 console.log('OK: ZIP, importação, vínculo, imagens, deduplicação, exportação, preservação de jogadores e validação de itens.',quant);
+
+if(process.argv[3]||!process.argv[2]){
+ const patch=process.argv[3]?lerPacote(new Uint8Array(readFileSync(process.argv[3]))):lerPacote(gerarPacote({manifesto:{...fixture.manifesto,id:'correcao-teste'},conteudo:{cenas:[],unidades:[],paginasDiario:[],arquivos:[],correcoesFichas:[{origemId:'origem-npc',unidadeId:'novo-npc',nomeAnterior:'NPC Teste',dados:{name:'NPC Teste',hpMax:10,hpCurrent:10,manaMax:0,manaCurrent:0,ca:8,bonusAcerto:2,basicName:'Golpe',basicDamage:'1d6',basicDescription:'Ação principal',skills:[{name:'Maldição',type:'Controle',cost:0,damage:'',effect:'Resistência DF 18',limits:'1/combate',ativacao:'principal',exigeCA:false}]}}]},anexos:{}}));
+ const correcoes=patch.conteudo.correcoesFichas;
+ const {listarAcoesDaFicha}=await import('../src/hexatombe/acoesFichaDados.ts');
+ const {salvarOuAtualizarFicha}=await import('../src/hexatombe/fichasLibrary.ts');
+ const {formulaAcerto}=await import('../src/hexatombe/bonusAcerto.mjs');
+ const chave=chaveEstadoCampanha(meta.id);
+ const original=localStorage.getItem(chave);
+ localStorage.setItem(chave,JSON.stringify({...JSON.parse(original),combateAtivo:true}));
+ await assert.rejects(importarSessaoLocal(meta.id,patch),/Encerre o combate/);
+ localStorage.setItem(chave,original);
+ const r=await importarSessaoLocal(meta.id,patch);
+ assert.equal(r.corrigidas,correcoes.length);assert.equal(r.unidadesCorrigidas,correcoes.length);
+ const atualizado=JSON.parse(localStorage.getItem(chave));
+ assert.deepEqual(atualizado.unidades[0],estado.unidades[0]);
+ assert.deepEqual(atualizado.cenas,after.cenas);
+ for(const c of correcoes){
+   const u=atualizado.unidades.find(x=>x.id===c.unidadeId);
+   const f=(await listarFichas()).find(x=>x.dados.origemPacoteId===c.origemId);
+   assert.ok(f&&u);
+   assert.equal(f.id,u.fichaId);assert.equal(f.dados.name,c.dados.name);
+   assert.equal(u.hp,c.dados.hpMax);assert.equal(u.ca,c.dados.ca);assert.equal(u.mana,0);
+   assert.equal(f.dados.hpMax,c.dados.hpMax);assert.equal(f.dados.manaMax,0);
+   assert.equal(f.dados.bonusAcerto,c.dados.bonusAcerto);assert.equal(f.dados.skills.length,c.dados.skills.length);
+   assert.ok(f.dados.photo&&f.dados.temTokenPadrao&&await carregarArquivo(chaveTokenFicha(f.id)));
+   const acoes=listarAcoesDaFicha(f.dados);
+   assert.equal(acoes[0].bonusAcerto,c.dados.bonusAcerto);
+   assert.equal(formulaAcerto(acoes[0].bonusAcerto),c.dados.bonusAcerto?'1d20+'+c.dados.bonusAcerto:'1d20');
+   for(const sk of c.dados.skills){const acao=acoes.find(x=>x.titulo===sk.name);assert.equal(acao.ativacao,sk.ativacao);assert.equal(acao.exigeCA,sk.exigeCA);}
+ }
+ const again=await importarSessaoLocal(meta.id,patch);assert.equal(again.corrigidas,0);assert.equal(again.jaCorrigidas,correcoes.length);
+ const outra=await importarSessaoLocal(segunda.meta.id,patch);assert.equal(outra.corrigidas,0);assert.equal(outra.unidadesCorrigidas,correcoes.length);
+ const preservada=await importarSessaoLocal(antiga.meta.id,patch);assert.equal(preservada.unidadesCorrigidas,0);
+ const edited=(await listarFichas()).find(x=>x.dados.origemPacoteId===correcoes[0].origemId);
+ await salvarOuAtualizarFicha({...edited.dados,basicDamage:'9d6'},edited.id);
+ const ignorada=await importarSessaoLocal(meta.id,patch);assert.equal(ignorada.ignoradas,1);
+ assert.equal((await listarFichas()).find(x=>x.id===edited.id).dados.basicDamage,'9d6');
+ console.log('OK: correção das '+correcoes.length+' fichas reais; atributos, skills, bônus, resistência sem CA, retratos/tokens e progresso preservado; reimportação e ficha editada protegidas.');
+}

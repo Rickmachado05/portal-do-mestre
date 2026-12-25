@@ -291,6 +291,18 @@ export default function GestaoPersonagens({ fichas, campanhas, onChange }: Props
       setProcessando(false);
     }
   }
+  async function alterarBonusAcerto(f: FichaRegistro, valor: number) {
+    if (processando || valor === (f.dados.bonusAcerto ?? 0)) return;
+    if (!Number.isInteger(valor) || Math.abs(valor)>9999) { setFeedback('Bônus de acerto inválido.'); return; }
+    setProcessando(true);
+    try {
+      const nova = await salvarOuAtualizarFicha({...f.dados, bonusAcerto: valor}, f.id);
+      setSelecionada(nova);
+      setFeedback(`Bônus de acerto de ${nova.nome} salvo.`);
+      await onChange();
+    } catch(e) { setFeedback(e instanceof Error ? e.message : 'Não foi possível salvar o bônus.'); }
+    finally { setProcessando(false); }
+  }
   async function salvarNoAcervo(dados: FichaDados, id?: string, tokenPadrao?: Blob | null) {
     if (dados.impeto) {
       setFeedback(
@@ -1183,6 +1195,10 @@ export default function GestaoPersonagens({ fichas, campanhas, onChange }: Props
               </div>
             </div>
             <footer className="hx-character-modalactions">
+              <label className="hx-mestre-mudar-papel">
+                Bônus de acerto
+                <input key={`${selecionada.id}:${selecionada.dados.bonusAcerto ?? 0}`} type="number" min={-9999} max={9999} step={1} disabled={processando} defaultValue={selecionada.dados.bonusAcerto ?? 0} aria-label="Bônus de acerto" title="Salva ao sair do campo; não modifica o dano" onBlur={e=>{if(e.currentTarget.value!=='' && e.currentTarget.validity.valid) void alterarBonusAcerto(selecionada,Number(e.currentTarget.value)); else e.currentTarget.value=String(selecionada.dados.bonusAcerto ?? 0);}} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();}} />
+              </label>
               <label className="hx-mestre-mudar-papel">
                 Categoria
                 <select

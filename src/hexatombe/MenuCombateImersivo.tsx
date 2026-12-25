@@ -1,3 +1,4 @@
+import { formulaAcerto } from './bonusAcerto.mjs';
 import { useState, useEffect, useRef } from 'react';
 import type {
   CSSProperties,
@@ -561,10 +562,10 @@ export default function MenuCombateImersivo({
                       onClick={() =>
                         onRolarAcaoPublicada
                           ? onRolarAcaoPublicada(acao.id, 'teste')
-                          : onRolar('1d20', `${acao.titulo} · acerto contra CA`, acao.icone)
+                          : onRolar(formulaAcerto(acao.bonusAcerto), `${acao.titulo} · acerto contra CA`, acao.icone)
                       }
                     >
-                      ⚄ Teste CA
+                      ⚄ Teste CA{acao.bonusAcerto ? ` (${formulaAcerto(acao.bonusAcerto)})` : ''}
                     </button>
                   )}
                   {formula && (
