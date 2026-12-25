@@ -30,6 +30,7 @@ export type ModeloItem = {
   imagemConteudo?: string;
   /** Vínculo de origem para atualizar o item do catálogo sem gerar duplicatas. */
   origemDiarioId?: string;
+  origemPacoteId?: string;
   origemCampanhaId?: string;
   /** Ausente = item global; vínculos restringem o catálogo de entrega. */
   campanhaIds?: string[];
@@ -99,6 +100,7 @@ function validar(value: unknown): ModeloItem | null {
       ? { conteudo: value.conteudo.slice(0, 18000) }
       : {}),
     ...((imagemConteudoValida(value.imagemConteudo) || referenciaImagemItem(value.imagemConteudo)) ? { imagemConteudo: value.imagemConteudo } : {}),
+    ...(typeof value.origemPacoteId === 'string' && /^[a-zA-Z0-9_-]{1,140}$/.test(value.origemPacoteId) ? { origemPacoteId: value.origemPacoteId } : {}),
     ...(typeof value.origemDiarioId === 'string' && value.origemDiarioId.length <= 140
       ? { origemDiarioId: value.origemDiarioId }
       : {}),
@@ -174,7 +176,7 @@ export async function salvarItem(
     | 'conteudo'
     | 'imagemConteudo'
   > &
-    Partial<Pick<ModeloItem, 'origemDiarioId' | 'origemCampanhaId' | 'campanhaIds'>>,
+    Partial<Pick<ModeloItem, 'origemDiarioId' | 'origemCampanhaId' | 'campanhaIds' | 'origemPacoteId'>>,
   itemId?: string,
 ): Promise<ModeloItem> {
   return comCatalogo(async () => {
@@ -195,6 +197,7 @@ export async function salvarItem(
   const agora = new Date().toISOString();
   const item = validar({
     ...dadosValidados,
+    origemPacoteId: anterior?.origemPacoteId ?? dados.origemPacoteId,
     origemDiarioId: dados.origemDiarioId ?? anterior?.origemDiarioId,
     origemCampanhaId: dados.origemCampanhaId ?? anterior?.origemCampanhaId,
     campanhaIds: dados.campanhaIds ?? anterior?.campanhaIds ?? (dados.origemCampanhaId ? [dados.origemCampanhaId] : undefined),

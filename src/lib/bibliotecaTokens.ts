@@ -21,6 +21,7 @@ export type TokenBiblioteca = {
   mime: string;
   animado: boolean;
   legado?: boolean;
+  origemHash?: string;
 };
 const idValido = (id: string) => /^token-[a-z0-9-]{6,80}$/i.test(id);
 export const chaveTokenBiblioteca = (id: string) => `biblioteca-token:${id}`;
@@ -95,12 +96,14 @@ export async function validarTokenArquivo(blob: Blob): Promise<void> {
 export async function adicionarTokenBiblioteca(
   arquivo: File,
   nome: string,
+  origemHash?: string,
 ): Promise<TokenBiblioteca> {
   const atuais = lerTokensNovos(),
     total = lerBibliotecaTokens().length;
   if (total >= MAX_TOKENS_BIBLIOTECA)
     throw Error(`Biblioteca cheia: até ${MAX_TOKENS_BIBLIOTECA} tokens.`);
   await validarTokenArquivo(arquivo);
+  const hash = origemHash ?? Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await arquivo.arrayBuffer())), b => b.toString(16).padStart(2, '0')).join('');
   const blob = await otimizarImagemSkin(arquivo);
   const usados = lerBibliotecaTokens().reduce((s, t) => s + t.tamanho, 0);
   if (usados + blob.size > MAX_BYTES_BIBLIOTECA_TOKENS)
@@ -109,6 +112,7 @@ export async function adicionarTokenBiblioteca(
     );
   const registro: TokenBiblioteca = {
     id: `token-${crypto.randomUUID()}`,
+    origemHash: hash,
     nome: (nome.trim() || arquivo.name.replace(/\.[^.]+$/, '') || 'Token').slice(0, 64),
     mime: blob.type || arquivo.type,
     animado: arquivo.type === 'image/gif',
@@ -152,3 +156,18 @@ export async function copiarTokenDaFicha(
   return blob;
 }
 export const MAX_IDLES_LEGADOS = MAX_IDLES_BIBLIOTECA;
+
+/** Reutiliza arquivos idênticos e importações anteriores, sem sobrescrever nomes ou tokens. */
+export async function importarTokenBiblioteca(arquivo: File, nome: string): Promise<{ token: TokenBiblioteca; criado: boolean }> {
+  const bytes = await arquivo.arrayBuffer();
+  const sha = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), b => b.toString(16).padStart(2, '0')).join('');
+  for (const token of lerBibliotecaTokens()) {
+    if (token.origemHash !== sha && (token.mime !== arquivo.type || token.tamanho !== arquivo.size)) continue;
+    let blob: Blob;
+    try { blob = await carregarTokenBiblioteca(token); } catch { continue; }
+    if (token.origemHash === sha) return { token, criado: false };
+    const a = new Uint8Array(bytes), b = new Uint8Array(await blob.arrayBuffer());
+    if (a.length === b.length && a.every((x, i) => x === b[i])) return { token, criado: false };
+  }
+  return { token: await adicionarTokenBiblioteca(arquivo, nome, sha), criado: true };
+}

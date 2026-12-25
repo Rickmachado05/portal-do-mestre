@@ -1,3 +1,5 @@
+import { exportarItensSessao } from './dependenciasBibliotecas';
+import { resolverImagemItem } from '../hexatombe/armazenamentoItens';
 import { exportDiceCollection } from '../hexatombe/diceCollections';
 import { selecionarMusica } from './dependenciasMusica';
 import { exportarFichasSessao } from './dependenciasFichas';
@@ -7,7 +9,7 @@ import { obterCampanha, chaveEstadoCampanha, chaveArquivoCampanha } from '../hex
 import { gerarPacote, FORMATO_PACOTE, type PacoteModular } from './pacoteModular';
 import type { DadosSessao } from './importarSessaoLocal';
 /** Exporta uma seleção explícita de conteúdo e anexos, sem incluir outras campanhas. */
-export async function exportarSessaoLocal(id: string, titulo: string, selecao: { cenas: string[]; unidades: string[]; paginasDiario: string[]; arquivos?: string[] }): Promise<Uint8Array> {
+export async function exportarSessaoLocal(id: string, titulo: string, selecao: { cenas: string[]; unidades: string[]; paginasDiario: string[]; itens?:string[]; arquivos?: string[] }): Promise<Uint8Array> {
   if (!obterCampanha(id)) throw Error('Campanha não encontrada.');
   const raw = localStorage.getItem(chaveEstadoCampanha(id));
   if (!raw) throw Error('Campanha sem estado salvo.');
@@ -18,6 +20,8 @@ export async function exportarSessaoLocal(id: string, titulo: string, selecao: {
     return selecionados as T[];
   }
   const dados: DadosSessao = { cenas: selecionar(estado.cenas,selecao.cenas), unidades: selecionar(estado.unidades,selecao.unidades), paginasDiario: selecionar(estado.paginasDiario,selecao.paginasDiario), arquivos: [] };
+  dados.itensBiblioteca=await exportarItensSessao(selecao.itens??[]);
+  for(const pagina of dados.paginasDiario as {id:string;imagem?:string}[])if(pagina.imagem)pagina.imagem=await resolverImagemItem(pagina.imagem);
   const pacote: PacoteModular = { manifesto:{format:FORMATO_PACOTE,version:1,tipo:'sessao',titulo,id:crypto.randomUUID()},conteudo:dados,anexos:Object.create(null) };
   const prefixo=id==='principal'?'':`campanha:${id}:`;
   const referencias=new Set<string>();

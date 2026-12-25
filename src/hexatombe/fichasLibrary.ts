@@ -27,6 +27,8 @@ export type FichaDados = {
   /** Identificador estável do sistema de regras; legado sem campo pertence a Ímpeto. */
   impeto?: FichaPortalImpeto; // novo contrato Ímpeto, não substitui os campos legados
   sistemaId?: string;
+  /** Identidade original para reutilização segura em pacotes. */
+  origemPacoteId?: string;
   /** Não interfere no sistema de regras nem no cálculo de recursos. */
   papel?: PapelFicha;
   /** Token padrão salvo separadamente no IndexedDB (ficha-token:<id>). */
@@ -252,6 +254,7 @@ export function validarFicha(input: unknown): FichaDados {
       : '';
   return {
     version: 1,
+    ...(typeof v.origemPacoteId === 'string' && /^[a-zA-Z0-9_-]{1,140}$/.test(v.origemPacoteId) ? { origemPacoteId: v.origemPacoteId } : {}),
     sistemaId:
       typeof v.sistemaId === 'string' && /^[a-z0-9][a-z0-9_-]{0,63}$/i.test(v.sistemaId)
         ? v.sistemaId
@@ -391,6 +394,7 @@ export async function salvarOuAtualizarFicha(dados: unknown, id?: string): Promi
   if (id && !anterior)
     throw new Error('Ficha não encontrada. Reabra pela biblioteca para salvar com segurança.');
   // Editores de regras podem enviar só os campos que conhecem.
+  if (anterior?.dados.origemPacoteId) safe.origemPacoteId = anterior.dados.origemPacoteId;
   if (anterior?.dados.modelo3DId && !Object.hasOwn(dados as object, 'modelo3DId'))
     safe.modelo3DId = anterior.dados.modelo3DId;
   if (anterior?.dados.skins3DIds && !Object.hasOwn(dados as object, 'skins3DIds'))
